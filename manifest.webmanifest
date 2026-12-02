@@ -4,12 +4,22 @@
   "description": "Estudo estatístico dos sorteios: frequência das dezenas, combinações e jogos sugeridos.",
   "lang": "pt-BR",
   "start_url": "./index.html",
-  "scope": "./",
+  "scope": "./index.html",
   "display": "standalone",
   "background_color": "#070b18",
   "theme_color": "#070b18",
   "icons": [
-    {"src": "icone-v2-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icone-v2-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {
+      "src": "icone-v2-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icone-v2-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
