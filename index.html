@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#070b18">
 <title>Estudo Estatístico</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icone-192.png">
-<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="icon" href="icone-v2-192.png">
+<link rel="apple-touch-icon" href="icone-v2-192.png">
 <style>
 :root{
   --bg:#070b18; --bg2:#0d1430; --vidro:rgba(255,255,255,.055); --vidro2:rgba(255,255,255,.09);
@@ -509,7 +509,10 @@ function baixarHistorico() {
 
 /* ------------------------------------------------------------ acesso por convite e administrador */
 const CFG = window.ESTUDO_CFG || null;            // config.js: endereço do servidor de acessos
-const CH_TOKEN = "estudo_convite", CH_ADMIN = "estudo_admin", CH_OK = "estudo_ultimo_ok";
+const CH_TOKEN = "estudo_convite", CH_ADMIN = "estudo_admin", CH_OK = "estudo_ultimo_ok", CH_CONV_ADMIN = "estudo_convite_admin";
+// credencial do administrador: chave mestra (computador do dono / link de admin) ou convite de administrador neste aparelho
+const credAdmin = () => localStorage.getItem(CH_ADMIN) ? { chave: localStorage.getItem(CH_ADMIN) }
+  : { token: localStorage.getItem(CH_TOKEN), aparelho_id: meuAparelhoId() };
 const DIAS_SEM_INTERNET = 3;
 let SOU_ADMIN = false, MEU_NOME = "";
 const CH_APARELHO = "estudo_aparelho_id";
@@ -546,7 +549,8 @@ async function verificarAcesso() {
     }
     if (!token) { travar("Acesso somente por convite", "Este sistema é liberado por convite. Peça o seu link ao administrador.", false); return false; }
     const r = await rpc("/verificar", { token, aparelho_id: meuAparelhoId(), aparelho: aparelho() });
-    if (r.ok) { MEU_NOME = r.nome; localStorage.setItem(CH_OK, Date.now()); return true; }
+    if (r.ok) { MEU_NOME = r.nome; SOU_ADMIN = !!r.admin; localStorage.setItem(CH_CONV_ADMIN, r.admin ? "1" : "");
+      localStorage.setItem(CH_OK, Date.now()); return true; }
     if (r.motivo === "bloqueado") {
       [CHAVE, CHAVE_IA, CH_OK].forEach(k => localStorage.removeItem(k));
       travar("Acesso bloqueado", `O acesso${r.nome ? " de " + r.nome : ""} foi bloqueado pelo administrador.`);
@@ -556,7 +560,7 @@ async function verificarAcesso() {
     return false;
   } catch (e) {   // sem internet: libera por alguns dias desde a última confirmação
     const ok = +localStorage.getItem(CH_OK) || 0;
-    if ((token || chaveAdm) && Date.now() - ok < DIAS_SEM_INTERNET * 864e5) { SOU_ADMIN = !!chaveAdm; return true; }
+    if ((token || chaveAdm) && Date.now() - ok < DIAS_SEM_INTERNET * 864e5) { SOU_ADMIN = !!chaveAdm || localStorage.getItem(CH_CONV_ADMIN) === "1"; return true; }
     if (location.protocol === "file:" && window.ESTUDO_ADMIN) { SOU_ADMIN = true; return true; }   // computador do dono
     travar("Sem conexão", "Conecte-se à internet para confirmar o seu acesso.");
     return false;
@@ -568,7 +572,7 @@ let PESSOAS = [], ULTIMO_LINK = null;
 const linkConvite = t => `${CFG ? CFG.endereco : location.origin + location.pathname}?convite=${t}`;
 const textoConvite = (nome, link) => `Olá${nome ? ", " + nome.split(" ")[0] : ""}! Aqui está o seu acesso ao Estudo Estatístico:\n${link}\n\nAbra no celular (Chrome) e toque em ⋮ › "Instalar app" ou "Adicionar à tela inicial". No computador, abra no Chrome ou Edge e clique em "Instalar".`;
 const whats = (tel, txt) => `https://wa.me/${(tel || "").replace(/\D/g, "").replace(/^(?!55)(\d{10,11})$/, "55$1")}?text=${encodeURIComponent(txt)}`;
-async function carregarPessoas() { if (!CFG || !SOU_ADMIN) return; try { PESSOAS = await rpc("/admin/listar", { chave: localStorage.getItem(CH_ADMIN) }); } catch (e) { PESSOAS = null; } }
+async function carregarPessoas() { if (!CFG || !SOU_ADMIN) return; try { PESSOAS = await rpc("/admin/listar", { ...credAdmin() }); } catch (e) { PESSOAS = null; } }
 function htmlAdmin() {
   if (!CFG) return `<section class="card w12"><h2>Administrador</h2><p class="nota">O servidor de acessos ainda não está configurado (arquivo config.js).</p></section>`;
   const fmt = d => d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "nunca";
@@ -581,16 +585,17 @@ function htmlAdmin() {
     <div id="admNovo">${ULTIMO_LINK ? caixaLink(ULTIMO_LINK) : ""}</div></section>
   <section class="card w12"><h2>Quem tem acesso <span class="selo">${(PESSOAS || []).length} convite(s) · ${ativos} liberado(s)</span></h2>
     ${PESSOAS === null ? `<p class="nota">Não consegui carregar a lista agora. Verifique a internet.</p>` : !PESSOAS.length ? `<p class="nota">Nenhum convite criado ainda.</p>` :
-      PESSOAS.map(p => `<div class="pessoa"><div class="info"><b>${p.nome.replace(/</g, "&lt;")}</b><span class="estado ${p.bloqueado ? "bloq" : "ok"}">${p.bloqueado ? "BLOQUEADO" : "LIBERADO"}</span>
+      PESSOAS.map(p => `<div class="pessoa"><div class="info"><b>${p.nome.replace(/</g, "&lt;")}</b><span class="estado ${p.bloqueado ? "bloq" : "ok"}">${p.bloqueado ? "BLOQUEADO" : "LIBERADO"}</span>${p.admin ? '<span class="estado" style="background:rgba(124,108,255,.18);color:#b3a8ff">ADMIN</span>' : ""}
         <div>Criado em ${fmt(p.criado_em)} · último acesso: ${fmt(p.ultimo_acesso)} · ${p.acessos} acesso(s)</div>
         <div>${p.preso ? "📱 Preso a 1 aparelho" + (p.aparelho ? " (" + p.aparelho.replace(/</g, "&lt;") + ")" : "") : "Ainda não foi aberto"}${p.tentativas_outro_aparelho ? ` · <b style="color:var(--amar)">${p.tentativas_outro_aparelho} tentativa(s) de abrir em outro aparelho</b>` : ""}</div></div>
         <div class="bts"><button class="btn sec mini" data-copiar="${p.token}">Copiar link</button>
         <a class="btn sec mini" style="text-decoration:none" target="_blank" rel="noopener" href="${whats(p.telefone, textoConvite(p.nome, linkConvite(p.token)))}">WhatsApp</a>
+        <button class="btn sec mini" data-admin="${p.id}" data-v="${!p.admin}">${p.admin ? "Tirar admin" : "Tornar admin"}</button>
         ${p.preso ? `<button class="btn sec mini" data-liberar="${p.id}">Liberar novo aparelho</button>` : ""}
         <button class="btn mini ${p.bloqueado ? "" : "perigo"}" data-bloq="${p.id}" data-v="${!p.bloqueado}">${p.bloqueado ? "Desbloquear" : "Bloquear"}</button></div></div>`).join("")}
     <div class="acoes"><button class="btn sec mini" id="admRecarregar">Atualizar lista</button></div></section>
-  <section class="card w12"><h2>Seu acesso de administrador</h2><p class="nota">Este aparelho está como administrador. Para abrir o painel em outro aparelho, use o seu link de administrador
-    (guardado no computador, no arquivo ACESSO_ADMIN.txt da pasta Estudo_Estatistico). Não envie esse link para ninguém.</p></section>`;
+  <section class="card w12"><h2>Seu acesso de administrador</h2><p class="nota">Este aparelho está como administrador. Para ter outro aparelho como administrador, crie um convite para você mesmo e toque em
+    "Tornar admin" ao lado dele (ou use o link do arquivo ACESSO_ADMIN.txt, no computador). Não envie o link de administrador para ninguém.</p></section>`;
 }
 function caixaLink(p) {
   const link = linkConvite(p.token), txt = textoConvite(p.nome, link);
@@ -605,7 +610,7 @@ function ligarAdmin() {
     const nome = $("admNome").value.trim(), tel = $("admTel").value.trim();
     if (!nome) { $("admNome").focus(); return; }
     criar.disabled = true;
-    try { ULTIMO_LINK = await rpc("/admin/criar", { chave: localStorage.getItem(CH_ADMIN), nome, telefone: tel || null }); await carregarPessoas(); render(); }
+    try { ULTIMO_LINK = await rpc("/admin/criar", { ...credAdmin(), nome, telefone: tel || null }); await carregarPessoas(); render(); }
     catch (e) { alert("Não consegui criar o convite agora. Verifique a internet."); }
     finally { criar.disabled = false; }
   };
@@ -617,14 +622,21 @@ function ligarAdmin() {
     const bloquear = b.dataset.v === "true", p = PESSOAS.find(x => x.id === b.dataset.bloq);
     if (bloquear && !confirm(`Bloquear o acesso de ${p.nome}? Na próxima vez que abrir, o app ficará travado para essa pessoa.`)) return;
     b.disabled = true;
-    try { await rpc("/admin/bloquear", { chave: localStorage.getItem(CH_ADMIN), id: b.dataset.bloq, bloqueado: bloquear }); await carregarPessoas(); render(); }
+    try { await rpc("/admin/bloquear", { ...credAdmin(), id: b.dataset.bloq, bloqueado: bloquear }); await carregarPessoas(); render(); }
     catch (e) { alert("Não consegui alterar agora. Verifique a internet."); b.disabled = false; }
   });
   document.querySelectorAll("[data-liberar]").forEach(b => b.onclick = async () => {
     const p = PESSOAS.find(x => x.id === b.dataset.liberar);
     if (!confirm(`Liberar o convite de ${p.nome} para um aparelho novo? O aparelho atual deixa de funcionar com este convite e o próximo aparelho que abrir o link fica preso a ele.`)) return;
     b.disabled = true;
-    try { await rpc("/admin/liberar-aparelho", { chave: localStorage.getItem(CH_ADMIN), id: b.dataset.liberar }); await carregarPessoas(); render(); }
+    try { await rpc("/admin/liberar-aparelho", { ...credAdmin(), id: b.dataset.liberar }); await carregarPessoas(); render(); }
+    catch (e) { alert("Não consegui alterar agora. Verifique a internet."); b.disabled = false; }
+  });
+  document.querySelectorAll("[data-admin]").forEach(b => b.onclick = async () => {
+    const tornar = b.dataset.v === "true", p = PESSOAS.find(x => x.id === b.dataset.admin);
+    if (!confirm(tornar ? `Tornar ${p.nome} administrador? Essa pessoa poderá criar convites e bloquear acessos.` : `Tirar o administrador de ${p.nome}?`)) return;
+    b.disabled = true;
+    try { await rpc("/admin/tornar-admin", { ...credAdmin(), id: b.dataset.admin, admin: tornar }); await carregarPessoas(); render(); }
     catch (e) { alert("Não consegui alterar agora. Verifique a internet."); b.disabled = false; }
   });
   const rec = $("admRecarregar"); if (rec) rec.onclick = async () => { await carregarPessoas(); render(); };
