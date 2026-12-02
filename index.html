@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a8f5a">
+<title>Estudo Estatístico</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+:root { --fundo:#f6f6f3; --card:#fff; --tinta:#1b1b1a; --tinta2:#5c5b57; --linha:#e4e3de;
+  --verde:#1a8f5a; --verde2:#e3f3ea; --laranja:#d4572a; }
+* { box-sizing:border-box }
+body { margin:0; font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif; background:var(--fundo); color:var(--tinta); }
+header { background:var(--verde); color:#fff; padding:20px 18px 22px; }
+header h1 { margin:0 0 4px; font-size:22px }
+header .sub { opacity:.9; font-size:13.5px }
+.ultimo { margin-top:14px; display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.ultimo .bola { background:#fff; color:var(--verde); }
+.barra-status { margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.status { font-size:13px; background:rgba(255,255,255,.16); padding:5px 11px; border-radius:20px }
+button { font:inherit; font-size:13px; border:0; border-radius:20px; padding:6px 13px; background:#fff; color:var(--verde); font-weight:600; cursor:pointer }
+main { max-width:1100px; margin:0 auto; padding:16px; display:grid; gap:14px;
+  grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+.card { background:var(--card); border:1px solid var(--linha); border-radius:12px; padding:15px 16px; min-width:0 }
+.largo { grid-column:1/-1 }
+h2 { font-size:16px; margin:0 0 6px } h3 { margin:0 0 4px; font-size:14.5px }
+.nota { color:var(--tinta2); font-size:13px; margin:0 0 10px; line-height:1.4 }
+.bola { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px;
+  border-radius:50%; background:var(--verde); color:#fff; font-weight:700; font-size:16px; margin:2px; flex:none }
+.bola.p { width:31px; height:31px; font-size:13px }
+.destaque { display:flex; flex-wrap:wrap; gap:2px; margin:6px 0 2px }
+table { width:100%; border-collapse:collapse; font-size:14px }
+td { padding:4px 5px; border-bottom:1px solid var(--linha); vertical-align:middle }
+tr:last-child td { border-bottom:none }
+.pos { color:var(--tinta2); width:30px }
+.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums }
+.fraco { color:var(--tinta2); font-size:12px }
+.barra { width:34% } .barra div { height:10px; background:var(--verde); border-radius:0 4px 4px 0; min-width:3px }
+.sobe { color:var(--verde); font-size:12px } .desce { color:var(--laranja); font-size:12px } .igual { color:#aaa }
+.grade { display:grid; grid-template-columns:repeat(10,1fr); gap:4px }
+.cel { border-radius:7px; padding:5px 0; text-align:center; font-size:13px }
+.cel b { display:block } .cel small { font-size:10.5px; opacity:.85 }
+.aviso { background:#fff8e6; border-color:#f0d58a }
+.jogos { border:2px solid var(--verde) }
+.jogos-grade { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)) }
+.jogo { background:var(--verde2); border-radius:10px; padding:11px 13px }
+.jogo .nota { margin:6px 0 0 } .jogo .hist { font-size:12px }
+footer { text-align:center; color:var(--tinta2); font-size:12px; padding:6px 18px 30px }
+@media (max-width:420px) { .bola { width:36px; height:36px; font-size:15px } .bola.p { width:28px; height:28px; font-size:12px }
+  main { padding:10px; gap:10px } .card { padding:13px 12px } .barra { width:26% } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Estudo Estatístico</h1>
+  <div class="sub" id="sub">Carregando…</div>
+  <div class="ultimo" id="ultimo"></div>
+  <div class="barra-status"><span class="status" id="status">Verificando sorteios novos…</span>
+    <button id="btnAtualizar" type="button">Atualizar agora</button></div>
+</header>
+<main id="conteudo"></main>
+<footer>Dados oficiais do Portal de Loterias da CAIXA. Atualiza sozinho ao abrir.<br>
+Base guardada neste aparelho; os sorteios novos são buscados direto na fonte oficial.</footer>
+
+<script src="dados.js"></script>
+<script>
+"use strict";
+const API = "https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/";
+const CHAVE = "estudo_estatistico_extra_v1";
+const RECENTES = 100;
+const $ = id => document.getElementById(id);
+const dd = n => String(n).padStart(2, "0");
+const br = (x, c = 1) => x.toFixed(c).replace(".", ",");
+const dataBr = iso => iso.split("-").reverse().join("/");
+const bolas = (l, cls = "bola") => l.map(d => `<span class="${cls}">${dd(d)}</span>`).join("");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- dados: base embutida (gerada pelo computador) + sorteios novos guardados no aparelho
+function carregar() {
+  const mapa = new Map();
+  for (const r of (window.DADOS_BASE || [])) mapa.set(r[0], r);
+  try { for (const r of JSON.parse(localStorage.getItem(CHAVE) || "[]")) if (!mapa.has(r[0])) mapa.set(r[0], r); } catch (e) {}
+  return [...mapa.values()].sort((a, b) => a[0] - b[0]);
+}
+function guardarExtra(lista) {
+  const base = new Set((window.DADOS_BASE || []).map(r => r[0]));
+  const extra = lista.filter(r => !base.has(r[0]));
+  try { localStorage.setItem(CHAVE, JSON.stringify(extra)); } catch (e) {}
+}
+function deJson(j) {
+  const dez = j.listaDezenas.map(Number).sort((a, b) => a - b);
+  const [d, m, a] = j.dataApuracao.split("/");
+  if (dez.length !== 6 || new Set(dez).size !== 6 || dez.some(x => x < 1 || x > 60)) throw new Error("dezenas inválidas");
+  return [j.numero, `${a}-${m}-${d}`, ...dez];
+}
+const espera = ms => new Promise(r => setTimeout(r, ms));
+async function buscar(n) {
+  const r = await fetch(API + (n || ""), { cache: "no-store" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+async function atualizar(lista) {
+  const btn = $("btnAtualizar"); btn.disabled = true;
+  try {
+    const ult = await buscar("");
+    const tem = new Set(lista.map(r => r[0]));
+    const faltam = [];
+    for (let n = 1; n <= ult.numero; n++) if (!tem.has(n)) faltam.push(n);
+    if (!faltam.length) { $("status").textContent = `Tudo em dia · último concurso ${ult.numero}`; return lista; }
+    let novos = 0;
+    for (const n of faltam.slice(-60)) {        // no máximo 60 de uma vez, devagar, para não ser bloqueado
+      $("status").textContent = `Buscando concurso ${n}…`;
+      const j = n === ult.numero ? ult : await buscar(n);
+      lista.push(deJson(j)); novos++;
+      if (n !== ult.numero) await espera(1200);
+    }
+    lista.sort((a, b) => a[0] - b[0]);
+    guardarExtra(lista);
+    $("status").textContent = `${novos} sorteio(s) novo(s) · último concurso ${ult.numero}`;
+    return lista;
+  } catch (e) {
+    $("status").textContent = navigator.onLine === false ? "Sem internet · mostrando o que já está guardado"
+      : "Não deu para consultar agora · mostrando o que já está guardado";
+    return lista;
+  } finally { btn.disabled = false; }
+}
+
+// ---------- contas
+function combinacoes(arr, k, cb, ini = 0, atual = []) {
+  if (atual.length === k) { cb(atual); return; }
+  for (let i = ini; i < arr.length; i++) { atual.push(arr[i]); combinacoes(arr, k, cb, i + 1, atual); atual.pop(); }
+}
+function contar(sorteios) {
+  const c = new Array(61).fill(0);
+  for (const s of sorteios) for (const d of s) c[d]++;
+  return c;
+}
+function rankingDe(c) {
+  return Array.from({ length: 60 }, (_, i) => i + 1).sort((a, b) => c[b] - c[a] || a - b);
+}
+function analisar(lista) {
+  const N = lista.length;
+  const S = lista.map(r => r.slice(2, 8));
+  const f = contar(S), fAntes = contar(S.slice(0, -1));
+  const rk = rankingDe(f), rkAntes = rankingDe(fAntes);
+  const posAntes = {}; rkAntes.forEach((d, i) => posAntes[d] = i + 1);
+  const top10 = rk.slice(0, 10).map((d, i) => ({ d, v: f[d], pct: f[d] / N * 100, pos: i + 1, mudou: posAntes[d] - (i + 1) }));
+  const menos10 = rk.slice().reverse().slice(0, 10).map(d => ({ d, v: f[d] }));
+  const rec = S.slice(-RECENTES), fr = contar(rec), rkr = rankingDe(fr);
+  const top10r = rkr.slice(0, 10).map(d => ({ d, v: fr[d] }));
+  const top6 = rk.slice(0, 6).sort((a, b) => a - b), top6r = rkr.slice(0, 6).sort((a, b) => a - b);
+  const ultimaVez = {}; S.forEach((s, i) => s.forEach(d => ultimaVez[d] = i));
+  const atrasadas = Array.from({ length: 60 }, (_, i) => i + 1)
+    .map(d => ({ d, v: N - 1 - (ultimaVez[d] ?? -1) })).sort((a, b) => b.v - a.v || a.d - b.d).slice(0, 10);
+
+  function combos(k) {
+    const c = new Map(), ult = new Map();
+    S.forEach((s, i) => combinacoes(s, k, cb => { const key = cb.join("-"); c.set(key, (c.get(key) || 0) + 1); ult.set(key, lista[i][0]); }));
+    const top = [...c.entries()].sort((a, b) => b[1] - a[1] || ult.get(b[0]) - ult.get(a[0])).slice(0, 10);
+    const corte = top[top.length - 1][1];
+    let empatadas = 0; for (const v of c.values()) if (v === corte) empatadas++;
+    return { lista: top.map(([k_, v]) => ({ itens: k_.split("-").map(Number), v, ult: ult.get(k_) })), corte, empatadas,
+             mostradas: top.filter(t => t[1] === corte).length, repetidos: [...c.values()].filter(v => v > 1).length };
+  }
+  const duplas = combos(2), trincas = combos(3), quadras = combos(4);
+  const seis = new Map(); S.forEach(s => { const k = s.join("-"); seis.set(k, (seis.get(k) || 0) + 1); });
+  const rep6 = [...seis.entries()].filter(([, v]) => v > 1);
+
+  const viz = new Map(); let comViz = 0, comTres = 0, maior = [1, null];
+  S.forEach((s, i) => {
+    let tem = false, run = 1, best = 1;
+    for (let j = 0; j < 5; j++) {
+      if (s[j + 1] === s[j] + 1) { const k = s[j] + "-" + s[j + 1]; viz.set(k, (viz.get(k) || 0) + 1); tem = true; run++; best = Math.max(best, run); }
+      else run = 1;
+    }
+    if (tem) comViz++; if (best >= 3) comTres++; if (best > maior[0]) maior = [best, lista[i][0]];
+  });
+  const vizinhos = [...viz.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10)
+    .map(([k, v]) => ({ itens: k.split("-").map(Number), v }));
+
+  // jogos sugeridos
+  const z = c => { const v = []; for (let d = 1; d <= 60; d++) v.push(c[d]); const m = v.reduce((a, b) => a + b) / 60;
+    const sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / 60) || 1; const o = {}; for (let d = 1; d <= 60; d++) o[d] = (c[d] - m) / sd; return o; };
+  const zt = z(f), zr = z(fr);
+  const igual = (a, b) => a.join() === b.join();
+  // Jogo 3: "tendência" — cada sorteio pesa menos quanto mais antigo (meia-vida de 150 sorteios),
+  // sem cortar a história (ideia de frequência ponderada exponencial usada em projetos do GitHub).
+  const MEIA_VIDA = 150, fp = new Array(61).fill(0);
+  S.forEach((s, i) => { const w = Math.pow(0.5, (N - 1 - i) / MEIA_VIDA); s.forEach(d => fp[d] += w); });
+  const tend = rankingDe(fp);
+  let jogo3 = tend.slice(0, 6).sort((a, b) => a - b), k = 6;
+  while ((igual(jogo3, top6) || igual(jogo3, top6r)) && k < 60) { jogo3 = tend.slice(0, 5).concat(tend[k]).sort((a, b) => a - b); k++; }
+  // Jogo 4: "anti-divisão" — parte das mais fortes (histórico + recentes), mas prefere dezenas acima de 31
+  // e evita números vizinhos: não muda a chance de ganhar, mas reduz a chance de dividir o prêmio,
+  // porque muita gente joga datas de aniversário (1 a 31) e sequências.
+  const mix = Array.from({ length: 60 }, (_, i) => i + 1).sort((a, b) => (zt[b] + zr[b]) - (zt[a] + zr[a]) || a - b);
+  const jogo4 = [];
+  const pode = d => !jogo4.includes(d) && !jogo4.includes(d - 1) && !jogo4.includes(d + 1);
+  for (const d of mix) { if (jogo4.length >= 4) break; if (d > 31 && pode(d)) jogo4.push(d); }
+  for (const d of mix) { if (jogo4.length >= 6) break; if (pode(d)) jogo4.push(d); }
+  jogo4.sort((a, b) => a - b);
+  // "Acima do acaso?" — simulação (Monte Carlo) de 400 históricos de sorteios perfeitamente justos,
+  // com o mesmo número de concursos. Para cada posição do ranking (1º, 2º, ...), vê com que frequência
+  // o acaso puro já produz uma contagem tão alta naquela posição. Corrige o engano de olhar só o topo.
+  let semente = 20261201;
+  const rnd = () => { semente |= 0; semente = semente + 0x6D2B79F5 | 0; let t = Math.imul(semente ^ semente >>> 15, 1 | semente);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const SIM = 400, ordenadas = [];
+  const urna = Array.from({ length: 60 }, (_, i) => i + 1);
+  for (let s_ = 0; s_ < SIM; s_++) {
+    const c = new Array(61).fill(0);
+    for (let n = 0; n < N; n++) { for (let j = 0; j < 6; j++) { const r = j + Math.floor(rnd() * (60 - j)); const tmp = urna[j]; urna[j] = urna[r]; urna[r] = tmp; c[urna[j]]++; } }
+    ordenadas.push(c.slice(1).sort((x, y) => y - x));
+  }
+  top10.forEach((t, i) => { const vezes = ordenadas.filter(o => o[i] >= t.v).length; t.certeza = 1 - vezes / SIM; });
+  const historico = jogo => { const js = new Set(jogo); const c = [0,0,0,0,0,0,0]; let melhor = 0;
+    for (const s of S) { const ac = s.filter(d => js.has(d)).length; c[ac]++; melhor = Math.max(melhor, ac); }
+    return { quadras: c[4], quinas: c[5], senas: c[6], melhor }; };
+  const sugestoes = [
+    { nome: "Jogo 1 — As campeãs de sempre", como: `As 6 dezenas que mais saíram em todos os ${N} sorteios desde 1996.`, d: top6 },
+    { nome: "Jogo 2 — As quentes do momento", como: `As 6 que mais saíram nos últimos ${rec.length} sorteios.`, d: top6r },
+    { nome: "Jogo 3 — A tendência", como: `Toda a história conta, mas cada sorteio vale menos quanto mais antigo (um sorteio de ${MEIA_VIDA} concursos atrás vale metade de um de hoje).`, d: jogo3 },
+    { nome: "Jogo 4 — O anti-divisão", como: "Das mais fortes, prefere dezenas acima de 31 e sem vizinhas. Não aumenta a chance de ganhar, mas, se ganhar, é menos provável dividir o prêmio: muita gente joga datas de aniversário (1 a 31) e sequências.", d: jogo4 },
+  ].map(s => ({ ...s, h: historico(s.d) }));
+
+  // estatística por dia do sorteio (dias atuais = dias que aparecem nos últimos 12 sorteios)
+  const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const diaDe = iso => new Date(iso + "T12:00:00").getDay();
+  const cont12 = {}; lista.slice(-12).forEach(r => { const w = diaDe(r[1]); cont12[w] = (cont12[w] || 0) + 1; });
+  const ordemSemana = w => (w + 6) % 7;                 // semana começando na segunda
+  const diasAtuais = Object.keys(cont12).map(Number).filter(w => cont12[w] >= 2).sort((x, y) => ordemSemana(x) - ordemSemana(y));
+  const ultimoDia = new Date(lista[lista.length - 1][1] + "T12:00:00");
+  let proximo = null;
+  for (let i = 1; i <= 7 && proximo === null; i++) { const t = new Date(ultimoDia); t.setDate(t.getDate() + i); if (diasAtuais.includes(t.getDay())) proximo = t; }
+  const REC_DIA = 50;
+  const porDia = diasAtuais.map((w, i) => {
+    const doDia = S.filter((_, j) => diaDe(lista[j][1]) === w);
+    const c = contar(doDia), cr = contar(doDia.slice(-REC_DIA));
+    return { dia: DIAS[w], ordem: i + 1, n: doDia.length, nRec: Math.min(REC_DIA, doDia.length),
+             top6: rankingDe(c).slice(0, 6).sort((a, b) => a - b), top6r: rankingDe(cr).slice(0, 6).sort((a, b) => a - b),
+             proximo: proximo && proximo.getDay() === w };
+  });
+  const proximoTxt = proximo ? `${DIAS[proximo.getDay()]}, ${String(proximo.getDate()).padStart(2, "0")}/${String(proximo.getMonth() + 1).padStart(2, "0")}` : "";
+
+  return { N, lista, f, top10, porDia, proximoTxt, menos10, top10r, top6, top6r, atrasadas, duplas, trincas, quadras, rep6, vizinhos,
+           pctViz: comViz / N * 100, comTres, maior, sugestoes, nRec: rec.length };
+}
+
+// ---------- tela
+function render(a) {
+  const u = a.lista[a.lista.length - 1];
+  $("sub").textContent = `${a.N} sorteios analisados, de ${dataBr(a.lista[0][1])} até ${dataBr(u[1])}`;
+  $("ultimo").innerHTML = `<span>Último — concurso <b>${u[0]}</b> (${dataBr(u[1])}):</span>${bolas(u.slice(2, 8))}`;
+  const vmax = Math.max(...a.f.slice(1)), vmin = Math.min(...a.f.slice(1));
+  const seta = m => m > 0 ? `<span class="sobe" title="subiu ${m} com o último sorteio">▲${m}</span>`
+    : m < 0 ? `<span class="desce" title="caiu ${-m} com o último sorteio">▼${-m}</span>` : `<span class="igual">–</span>`;
+  const histTxt = h => h.senas ? `Já teria acertado as 6 dezenas ${h.senas} vez(es)!` :
+    "Nunca saiu completo. " + ((h.quinas || h.quadras)
+      ? "Jogado em todos os sorteios desde 1996, teria acertado " + [h.quinas ? `5 dezenas ${h.quinas} vez(es)` : "", h.quadras ? `4 dezenas ${h.quadras} vez(es)` : ""].filter(Boolean).join(" e ") + "."
+      : `O máximo que acertaria num sorteio foi ${h.melhor} dezenas.`);
+  const simples = (l, suf) => `<table>${l.map(x => `<tr><td>${bolas([x.d], "bola p")}</td><td class="num">${x.v}${suf}</td></tr>`).join("")}</table>`;
+  const tabCombo = (info, titulo, nota) => {
+    if (info.empatadas > info.mostradas) nota += ` Há ${info.empatadas} empatadas com ${info.corte} vezes; aparecem as mais recentes.`;
+    return `<section class="card"><h2>${titulo}</h2><p class="nota">${nota}</p><table>${info.lista.map((c, i) =>
+      `<tr><td class="pos">${i + 1}º</td><td>${bolas(c.itens, "bola p")}</td><td class="num">${c.v}x</td><td class="num fraco">últ.: ${c.ult}</td></tr>`).join("")}</table></section>`;
+  };
+  const cor = t => `background:color-mix(in srgb, var(--verde) ${(t * 85 + 6).toFixed(0)}%, #fff);color:${t > .45 ? "#fff" : "var(--tinta)"}`;
+  const rep6txt = a.rep6.length ? "Combinações de 6 que já se repetiram: " + a.rep6.map(([k, v]) => `${k} (${v}x)`).join("; ")
+    : "Nenhuma combinação de 6 dezenas se repetiu até hoje: cada resultado completo foi único. Por isso não existe uma “sequência de 6” campeã. Abaixo estão as quadras, trincas e duplas que mais repetiram, que é o mais perto disso.";
+
+  $("conteudo").innerHTML = `
+  <section class="card largo jogos"><h2>Jogos sugeridos pelo levantamento</h2>
+    <p class="nota">Quatro jogos de 6 dezenas montados com as que <b>mais saíram</b>. Mudam sozinhos a cada sorteio novo.
+    Lembrete: o sorteio não tem memória — estes jogos têm a mesma chance de qualquer outro.</p>
+    <div class="jogos-grade">${a.sugestoes.map(s => `<div class="jogo"><h3>${s.nome}</h3><div class="destaque">${bolas(s.d)}</div>
+      <p class="nota">${s.como}</p><p class="nota hist">${histTxt(s.h)}</p></div>`).join("")}</div></section>
+
+  <section class="card largo jogos"><h2>Estatística por dia do sorteio</h2>
+    <p class="nota">Hoje há ${a.porDia.length} sorteios por semana (${a.porDia.map(p => p.dia).join(", ")}).
+    Para cada dia, as dezenas que mais saíram <b>só nos sorteios daquele dia da semana</b>.
+    ${a.proximoTxt ? `Próximo sorteio: <b>${a.proximoTxt}</b>.` : ""}</p>
+    <div class="jogos-grade">${a.porDia.map(p => `<div class="jogo"${p.proximo ? ' style="outline:2px solid var(--verde)"' : ""}>
+      <h3>Estatística de ${p.dia} — ${p.ordem}º sorteio da semana${p.proximo ? " · <span style=\"color:var(--verde)\">próximo</span>" : ""}</h3>
+      <p class="nota">Sequência 1 — as que mais saíram em todos os ${p.n} sorteios de ${p.dia}:</p>
+      <div class="destaque">${bolas(p.top6)}</div>
+      <p class="nota">Sequência 2 — as que mais saíram nos últimos ${p.nRec} sorteios de ${p.dia}:</p>
+      <div class="destaque">${bolas(p.top6r)}</div></div>`).join("")}</div></section>
+
+  <section class="card largo"><h2>As 10 dezenas que mais saíram</h2>
+    <p class="nota">Em todos os ${a.N} sorteios (o esperado seria ${br(a.N / 10, 0)} vezes cada). A seta mostra se subiu ou caiu com o último sorteio.</p>
+    <table>${a.top10.map(t => `<tr><td class="pos">${t.pos}º</td><td>${bolas([t.d], "bola p")}</td>
+      <td class="barra"><div style="width:${((t.v - vmin) / (vmax - vmin) * 100).toFixed(1)}%"></div></td>
+      <td class="num">${t.v}x</td><td class="num fraco">${br(t.pct)}%</td>
+      <td class="num fraco" title="Em 400 simulações de sorteios justos, em quantas a dezena nesta posição saiu MENOS vezes que esta">${br(t.certeza * 100, 0)}%</td><td>${seta(t.mudou)}</td></tr>`).join("")}</table>
+    <p class="nota" style="margin:8px 0 0">Penúltima coluna — <b>acima do acaso?</b> Simulei 400 vezes a história inteira com um sorteio perfeitamente justo.
+    O número diz em quantas % dessas simulações a dezena naquela posição do ranking saiu <b>menos</b> vezes que esta.
+    Perto de 50% = normal, o acaso explica. Acima de 95% = incomum. Mesmo incomum, não prevê o próximo sorteio.</p></section>
+
+  <section class="card"><h2>10 mais dos últimos ${a.nRec}</h2>${simples(a.top10r, "x")}</section>
+  <section class="card"><h2>10 que menos saíram</h2>${simples(a.menos10, "x")}</section>
+  <section class="card"><h2>Mais atrasadas</h2><p class="nota">Há quantos sorteios não saem.</p>${simples(a.atrasadas, " sorteios")}</section>
+
+  <section class="card largo"><h2>Sequência de 6</h2><p class="nota" style="margin:0">${esc(rep6txt)}</p></section>
+  ${tabCombo(a.quadras, "Quadras que mais saíram juntas", "Quatro dezenas no mesmo sorteio.")}
+  ${tabCombo(a.trincas, "Trincas que mais saíram juntas", "Três dezenas no mesmo sorteio.")}
+  ${tabCombo(a.duplas, "Duplas que mais saíram juntas", "Duas dezenas no mesmo sorteio.")}
+
+  <section class="card"><h2>Números em sequência (vizinhos)</h2>
+    <p class="nota">Dezenas seguidas, como 23-24, no mesmo sorteio. ${br(a.pctViz)}% dos sorteios tiveram pelo menos um par seguido
+    (a matemática prevê 42,1%). ${a.comTres} sorteios tiveram 3 ou mais seguidas; a maior sequência foi de ${a.maior[0]} dezenas (concurso ${a.maior[1]}).</p>
+    <table>${a.vizinhos.map((v, i) => `<tr><td class="pos">${i + 1}º</td><td>${bolas(v.itens, "bola p")}</td><td class="num">${v.v}x</td></tr>`).join("")}</table></section>
+
+  <section class="card largo"><h2>Mapa das 60 dezenas</h2><p class="nota">Quanto mais escuro, mais vezes saiu.</p>
+    <div class="grade">${Array.from({ length: 60 }, (_, i) => i + 1).map(d =>
+      `<div class="cel" style="${cor((a.f[d] - vmin) / (vmax - vmin))}" title="${dd(d)}: ${a.f[d]} vezes"><b>${dd(d)}</b><small>${a.f[d]}</small></div>`).join("")}</div></section>
+
+  <section class="card largo aviso"><h2>Importante</h2><p class="nota" style="margin:0">Isto é estatística do que <b>já aconteceu</b>.
+    Num sorteio justo, cada dezena tem a mesma chance em todo concurso: ter saído muito no passado <b>não aumenta</b> a chance de sair no próximo. Use como estudo e curiosidade.</p></section>`;
+}
+
+let LISTA = carregar();
+if (LISTA.length) render(analisar(LISTA));
+async function ciclo() { LISTA = await atualizar(LISTA); if (LISTA.length) render(analisar(LISTA)); }
+$("btnAtualizar").addEventListener("click", ciclo);
+ciclo();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
