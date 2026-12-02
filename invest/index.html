@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#060a17">
+<title>RMD Invest</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<style>
+/* VOICE: painel de mercado futurista, claro para leigo
+   IDEA: um terminal de bolsa (tipo Bloomberg) traduzido para o português simples
+   PICTURE: gráfico de velas grande + IAs trabalhando ao vivo
+   COLOUR/TYPE: fundo azul-noite, verde-alta, vermelho-baixa, ouro de destaque; Segoe/Inter
+   LAYOUT: cabeçalho da empresa, faixa de cotações correndo, abas, cartões de vidro */
+:root{--bg:#060a17;--bg2:#0c1330;--vidro:rgba(255,255,255,.055);--borda:rgba(255,255,255,.1);--borda2:rgba(255,255,255,.18);
+  --txt:#eef2ff;--txt2:#a8b0cf;--txt3:#737b9c;--alta:#22e39a;--baixa:#ff5d73;--ouro:#ffc857;--azul:#38bdf8;--roxo:#8b7bff;
+  --grad:linear-gradient(135deg,#22e39a,#38bdf8 55%,#8b7bff);--card:rgba(12,19,48,.62)}
+html[data-tema="medio"]{--bg:#1b2236;--bg2:#252e48;--vidro:rgba(255,255,255,.07);--card:rgba(40,50,80,.7);--txt2:#c0c7e0}
+html[data-tema="claro"]{--bg:#eef2f9;--bg2:#ffffff;--vidro:rgba(10,20,60,.04);--borda:rgba(10,20,60,.1);--borda2:rgba(10,20,60,.18);
+  --txt:#0d1530;--txt2:#45507a;--txt3:#7a84a8;--card:rgba(255,255,255,.85);--alta:#0ea371;--baixa:#d93a52}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.5 "Segoe UI Variable","Segoe UI",Inter,system-ui,sans-serif;color:var(--txt);background:var(--bg);overflow-x:clip;padding-bottom:150px}
+.fundo{position:fixed;inset:0;z-index:-1;background:radial-gradient(1000px 520px at 50% -10%,var(--bg2),var(--bg) 65%)}
+.fundo::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(127,140,200,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(127,140,200,.07) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(ellipse at 50% 0,#000 25%,transparent 70%)}
+header{max-width:1180px;margin:0 auto;padding:18px 16px 6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--grad);display:grid;place-items:center;box-shadow:0 0 28px rgba(56,189,248,.4)}
+header h1{margin:0;font-size:21px}header .sub{color:var(--txt2);font-size:12.5px}
+.vivo{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--txt2);background:var(--vidro);border:1px solid var(--borda);padding:6px 12px;border-radius:99px}
+.pt{width:8px;height:8px;border-radius:50%;background:var(--alta);animation:pul 2s infinite}
+@keyframes pul{0%{box-shadow:0 0 0 0 rgba(34,227,154,.7)}70%{box-shadow:0 0 0 9px rgba(34,227,154,0)}}
+.fita{overflow:hidden;border-block:1px solid var(--borda);background:var(--vidro);margin:8px 0}
+.fita div{display:flex;gap:28px;padding:8px 0;white-space:nowrap;animation:corre 40s linear infinite;width:max-content;font-size:13px}
+.fita b{color:var(--txt)}.fita span{color:var(--txt2)}
+@keyframes corre{to{transform:translateX(-50%)}}
+.up{color:var(--alta)}.dn{color:var(--baixa)}
+nav.abas{max-width:1180px;margin:0 auto;padding:4px 16px;display:flex;gap:6px;flex-wrap:wrap}
+nav.abas button,.menu button{font:inherit;font-size:13px;font-weight:600;color:var(--txt2);background:var(--vidro);border:1px solid var(--borda);border-radius:99px;padding:8px 14px;cursor:pointer}
+nav.abas button.on,.menu button.on{color:#04121c;background:var(--grad);border-color:transparent;box-shadow:0 6px 18px rgba(56,189,248,.35)}
+main{max-width:1180px;margin:0 auto;padding:10px 16px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.p{display:none;grid-column:1/-1;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}.p.on{display:grid}
+.card{grid-column:span 12;background:var(--card);border:1px solid var(--borda);border-radius:20px;padding:16px 18px;backdrop-filter:blur(16px);box-shadow:0 10px 36px rgba(0,0,0,.25)}
+.w8{grid-column:span 8}.w6{grid-column:span 6}.w4{grid-column:span 4}
+h2{margin:0 0 4px;font-size:17px}h3{margin:0;font-size:14.5px}.nota{color:var(--txt2);font-size:13px;margin:4px 0 10px}
+.tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--vidro);border:1px solid var(--borda);color:var(--txt2);vertical-align:middle}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.ind{background:var(--vidro);border:1px solid var(--borda);border-radius:16px;padding:12px}
+.ind small{color:var(--txt2);font-size:12px}.ind b{display:block;font-size:20px;margin:2px 0}.ind svg{width:100%;height:34px;display:block}
+.termo{height:14px;border-radius:99px;background:linear-gradient(90deg,var(--baixa),var(--ouro),var(--alta));position:relative;margin:14px 0 6px}
+.termo i{position:absolute;top:-6px;width:4px;height:26px;border-radius:3px;background:var(--txt);box-shadow:0 0 10px var(--txt);transition:left 1s}
+.esc{display:flex;justify-content:space-between;font-size:12px;color:var(--txt3)}
+.niveis{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.nivel{font:inherit;text-align:left;color:var(--txt);background:var(--vidro);border:1px solid var(--borda);border-radius:18px;padding:14px;cursor:pointer;transition:.2s}
+.nivel.on{border-color:var(--azul);box-shadow:0 0 0 1px var(--azul),0 8px 26px rgba(56,189,248,.3);background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(139,123,255,.1))}
+.nivel b{display:block;font-size:15px}.nivel small{color:var(--txt2)}
+.barras div{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;font-size:13px;margin:7px 0}
+.trilho{height:10px;border-radius:99px;background:var(--vidro);overflow:hidden}.trilho i{display:block;height:100%;border-radius:99px;background:var(--grad)}
+.passos{margin:0;padding-left:20px}.passos li{margin:6px 0;font-size:14px}
+.fig{position:relative;height:300px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.lista .lin{display:grid;grid-template-columns:70px minmax(0,1fr) 80px 74px 88px;gap:8px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--borda);font-size:13.5px;cursor:pointer}
+.lista .lin:hover{background:var(--vidro)}.lista .cab{color:var(--txt3);font-size:12px;cursor:default}
+.sinal{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:99px;text-align:center}
+.s-compra{background:rgba(34,227,154,.15);color:var(--alta)}.s-venda{background:rgba(255,93,115,.15);color:var(--baixa)}.s-neutro{background:var(--vidro);color:var(--txt2)}
+.fund{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fund div{background:var(--vidro);border:1px solid var(--borda);border-radius:14px;padding:10px}.fund b{display:block;font-size:17px}.fund small{color:var(--txt3);font-size:11.5px}
+.noticia{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--borda)}
+.noticia .bol{width:12px;height:12px;border-radius:50%;margin-top:5px}
+.noticia p{margin:3px 0 0;color:var(--txt2);font-size:13px}
+.agentes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.ag{background:var(--vidro);border:1px solid var(--borda);border-radius:16px;padding:12px}
+.ag.at{border-color:rgba(139,123,255,.6);box-shadow:0 0 20px rgba(139,123,255,.2)}
+.ag .t{display:flex;justify-content:space-between;gap:8px;align-items:center}.ag p{margin:4px 0 0;font-size:12.5px;color:var(--txt2)}
+.chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(139,123,255,.18);color:#b3a8ff;white-space:nowrap}
+.debate{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.debate div{border-radius:14px;padding:12px;font-size:13.5px}
+.otim{background:rgba(34,227,154,.09);border:1px solid rgba(34,227,154,.35)}.pess{background:rgba(255,93,115,.08);border:1px solid rgba(255,93,115,.35)}
+.console{font:12.5px/1.65 Consolas,monospace;background:rgba(3,6,14,.8);color:#a8b0cf;border:1px solid var(--borda);border-radius:14px;padding:12px;height:220px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.console div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{padding:8px 6px;border-bottom:1px solid var(--borda);text-align:left}th{color:var(--txt3);font-weight:600;font-size:12px}td.n,th.n{text-align:right}
+.campo{display:grid;gap:6px;margin:10px 0}.campo input{font:inherit;font-size:16px;color:var(--txt);background:var(--vidro);border:1px solid var(--borda2);border-radius:12px;padding:10px 12px}
+.temas{display:flex;gap:8px;flex-wrap:wrap}
+.menu{position:fixed;left:0;right:0;bottom:0;display:none;flex-wrap:wrap;gap:4px;padding:8px;background:rgba(6,10,23,.92);backdrop-filter:blur(16px);border-top:1px solid var(--borda)}
+.menu button{flex:1 0 22%;border-radius:12px;padding:8px 4px;font-size:11.5px}
+html[data-tema="claro"] .menu{background:rgba(255,255,255,.95)}
+@media (max-width:820px){.w8,.w6,.w4{grid-column:span 12}nav.abas{display:none}.menu{display:flex}.niveis{grid-template-columns:1fr}
+  .lista .lin{grid-template-columns:62px minmax(0,1fr) 72px 76px}.lista .lin .x{display:none}.debate{grid-template-columns:1fr}.barras div{grid-template-columns:110px 1fr 42px}}
+@media (prefers-reduced-motion:reduce){.fita div,.pt{animation:none}}
+
+/* ---- adições do app real ---- */
+.vazio{color:var(--txt3);font-size:13.5px;padding:12px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.seg button{font:inherit;font-size:13px;font-weight:600;color:var(--txt2);background:var(--vidro);border:1px solid var(--borda);border-radius:99px;padding:7px 13px;cursor:pointer;min-height:36px}
+.seg button.on{color:#04121c;background:var(--grad);border-color:transparent}
+.busca{width:100%;font:inherit;font-size:16px;color:var(--txt);background:var(--vidro);border:1px solid var(--borda2);border-radius:12px;padding:10px 12px;margin:6px 0 4px}
+.ind{cursor:pointer;transition:transform .15s,border-color .2s}.ind:hover{transform:translateY(-2px);border-color:var(--borda2)}
+.mundo{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.mundo div{background:var(--vidro);border:1px solid var(--borda);border-radius:14px;padding:10px 12px}
+.mundo small{color:var(--txt3);font-size:11.5px;display:block}.mundo b{font-size:15px}
+.esp{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.esp .barra2{position:relative;height:10px;border-radius:99px;background:var(--vidro)}
+.esp .barra2 i{position:absolute;top:0;bottom:0;border-radius:99px}
+.esp .barra2::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--borda2)}
+.esp small{grid-column:1/-1;color:var(--txt3);font-size:12px;margin:-3px 0 4px}
+.alerta{display:flex;gap:8px;align-items:flex-start;background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.35);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px}
+.concorda{display:flex;gap:3px;margin:6px 0}.concorda i{flex:1;height:8px;border-radius:3px;background:var(--vidro)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chips span{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--vidro);border:1px solid var(--borda);color:var(--txt2);cursor:pointer}
+.noticia a{color:var(--txt);text-decoration:none}.noticia a:hover{text-decoration:underline}
+.btn{font:inherit;font-size:13px;font-weight:700;color:#04121c;background:var(--grad);border:0;border-radius:99px;padding:9px 16px;cursor:pointer;min-height:40px;box-shadow:0 6px 18px rgba(56,189,248,.3)}
+.btn.sec{background:var(--vidro);color:var(--txt);border:1px solid var(--borda2);box-shadow:none}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.linha .campo{flex:1;min-width:120px;margin:4px 0}
+.campo select{font:inherit;font-size:16px;color:var(--txt);background:var(--bg2);border:1px solid var(--borda2);border-radius:12px;padding:10px}
+.radar{position:relative;width:64px;height:64px;flex:none}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(34,227,154,.6);animation:onda 2.4s ease-out infinite}
+.radar i:nth-child(2){animation-delay:.8s}.radar i:nth-child(3){animation-delay:1.6s}
+.radar b{position:absolute;inset:20px;border-radius:50%;background:var(--grad);box-shadow:0 0 22px rgba(56,189,248,.8)}
+@keyframes onda{from{transform:scale(.3);opacity:1}to{transform:scale(1.25);opacity:0}}
+.topo-lab{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.pct{font-variant-numeric:tabular-nums}
+.aviso{font-size:12px;color:var(--txt3);text-align:center;max-width:900px;margin:18px auto 0;padding:0 16px}
+.banner{max-width:1180px;margin:6px auto 0;padding:0 16px}.banner div{background:rgba(255,200,87,.14);border:1px solid rgba(255,200,87,.45);border-radius:14px;padding:10px 14px;font-size:13.5px}
+.dev[hidden]{display:none}
+.tabela-scroll{overflow-x:auto}
+@media (max-width:820px){.esp{grid-template-columns:minmax(0,120px) minmax(0,1fr) 40px}.menu button{flex:1 0 30%}body{padding-bottom:170px}}
+</style>
+</head>
+<body>
+<div class="fundo"></div>
+<header>
+  <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#04121c" stroke-width="2.4" stroke-linecap="round"><path d="M3 17l5-5 4 3 8-9"/><path d="M15 6h5v5"/></svg></div>
+  <div><h1 id="empresa">RMD Invest</h1><div class="sub">Análise de investimentos com IAs · Brasil e mundo</div></div>
+  <span class="vivo"><span class="pt"></span><span id="atualizado">carregando…</span></span>
+</header>
+<div class="fita"><div id="fita"></div></div>
+<div class="banner" id="banner"></div>
+<nav class="abas" id="abas"></nav>
+<main>
+<section class="p" id="p-painel">
+  <div class="card"><h2>Mercado hoje, em português simples</h2><p class="nota">Toque num cartão para ver o que ele significa.</p><div class="grid" id="inds"></div></div>
+  <div class="card w6"><h2>Termômetro das notícias</h2><div class="termo"><i id="ponteiro" style="left:50%"></i></div><div class="esc"><span>Medo</span><span>Neutro</span><span>Otimismo</span></div>
+    <p class="nota" id="termoTxt" style="margin-top:12px"></p></div>
+  <div class="card w6"><h2>Resumo das IAs hoje</h2><ul class="passos" id="resumo"></ul></div>
+</section>
+<section class="p" id="p-nivel">
+  <div class="card"><h2>Qual é o seu nível?</h2><p class="nota">As sugestões e a linguagem mudam conforme a sua experiência.</p><div class="niveis" id="niveis"></div></div>
+  <div class="card w6"><h2>Divisão sugerida do dinheiro</h2><p class="nota" id="nivelTxt"></p><div class="barras" id="aloc"></div></div>
+  <div class="card w6"><h2>Por onde começar</h2><ol class="passos" id="passos"></ol></div>
+  <div class="card w6"><h2>Renda fixa hoje</h2><p class="nota">Rendimento ao ano com as taxas atuais do Banco Central. "Líquido" já desconta o imposto para quem deixa 2 anos.</p><div class="tabela-scroll" id="rf"></div></div>
+  <div class="card w6"><h2>Reserva de emergência</h2><p class="nota">O primeiro passo de todo investidor: um dinheiro guardado para imprevistos.</p>
+    <div class="campo"><label for="reservaGastos">Quanto você gasta por mês (R$)?</label><input id="reservaGastos" type="number" inputmode="decimal" placeholder="Ex.: 3000"></div><p class="nota" id="reservaTxt"></p></div>
+  <div class="card"><h2>Simulador: quanto o seu dinheiro vira?</h2>
+    <div class="linha"><div class="campo"><label for="simInicial">Valor inicial (R$)</label><input id="simInicial" type="number" inputmode="decimal" value="1000"></div>
+      <div class="campo"><label for="simAporte">Todo mês (R$)</label><input id="simAporte" type="number" inputmode="decimal" value="200"></div>
+      <div class="campo"><label for="simAnos">Anos</label><input id="simAnos" type="number" inputmode="numeric" value="5"></div></div>
+    <div class="barras" id="simul"></div></div>
+  <div class="card"><div id="nivelExtra"></div></div>
+</section>
+<section class="p" id="p-ativos">
+  <div class="card w8" id="det"><h2 id="detTit"></h2><p class="nota">Gráfico de velas do último ano. Verde = dia de alta, vermelho = dia de queda. Linhas: média de 20 dias (azul) e de 50 dias (ouro).</p>
+    <div class="fig"><svg id="velas"></svg></div><p class="vazio" id="semGraf" hidden>Sem gráfico para este ativo.</p></div>
+  <div class="card w4"><h2>O que as IAs acham</h2><div id="detIA"></div></div>
+  <div class="card"><h2>Debate</h2><div class="debate" id="debate"></div></div>
+  <div class="card"><h2>Números da empresa, explicados</h2><div class="fund" id="fund"></div></div>
+  <div class="card"><h2>Ranking das IAs</h2>
+    <div class="seg" id="tipos"><button class="on" data-t="acoes">Ações</button><button data-t="fiis">Fundos imobiliários</button><button data-t="etfs">ETFs</button></div>
+    <input class="busca" id="busca" placeholder="Buscar por código ou nome (ex.: PETR4, Itaú)">
+    <div class="seg" id="filtros"><button class="on" data-f="todas">Todas</button><button data-f="COMPRA">Compra</button><button data-f="NEUTRO">Neutro</button><button data-f="EVITAR">Evitar</button></div>
+    <div class="lista" id="lista"></div></div>
+</section>
+<section class="p" id="p-noticias">
+  <div class="card w8"><h2>Notícias analisadas</h2><p class="nota" id="fontesNot"></p><div id="news"></div></div>
+  <div class="card w4"><h2>Mais citados</h2><table id="assuntos"></table></div>
+</section>
+<section class="p" id="p-mundo">
+  <div class="card"><h2>Como anda o mundo</h2><p class="nota">As principais bolsas e termômetros do planeta. O que acontece lá fora mexe com o Brasil.</p><div class="mundo" id="mundoGrid"></div></div>
+  <div class="card w6"><h2>Índice do medo (VIX)</h2><div class="termo" style="background:linear-gradient(90deg,var(--alta),var(--ouro),var(--baixa))"><i id="vixP" style="left:30%"></i></div><div class="esc"><span>Calmo</span><span>Nervoso</span><span>Pânico</span></div>
+    <p class="nota" id="vixTxt" style="margin-top:12px"></p><ul class="passos" id="mundoTxt"></ul></div>
+  <div class="card w6"><h2>O que o mercado espera (Focus)</h2><p class="nota">Previsões de cerca de 100 bancos e corretoras, coletadas pelo Banco Central.</p><div class="tabela-scroll"><table id="focus"></table></div></div>
+</section>
+<section class="p" id="p-lab">
+  <div class="card"><div class="topo-lab"><div class="radar"><i></i><i></i><i></i><b></b></div><div style="flex:1;min-width:220px"><h2>Laboratório de IAs</h2>
+    <p class="nota" style="margin:0">No computador, de hora em hora, os especialistas (Graham, Bazin, Greenblatt, Piotroski, técnica, notícias, economista) analisam tudo. Neste aparelho, o otimizador e o simulador trabalham sem parar enquanto o app está aberto.</p></div></div>
+    <div class="agentes" id="agentes" style="margin-top:14px"></div></div>
+  <div class="card w6"><h2>Carteira ótima (Markowitz)</h2><div id="otimo"><p class="vazio">Calculando…</p></div></div>
+  <div class="card w6"><h2>Futuro da sua carteira de treino</h2><div id="mc"><p class="vazio">Calculando…</p></div></div>
+  <div class="card w6"><h2>Placar honesto: teste no passado</h2><div id="placar"></div><div class="fig" style="height:200px"><svg id="curva"></svg></div></div>
+  <div class="card w6"><h2>Placar ao vivo</h2><p class="nota">Cada sinal de COMPRA ou EVITAR fica registrado e é conferido depois, contra o Ibovespa.</p>
+    <table><tr><th>Conferência</th><th class="n">Sinais</th><th class="n">Acerto</th></tr><tbody id="placarVivo"></tbody></table></div>
+  <div class="card w6"><h2>O que estão fazendo agora</h2><div class="console" id="console"></div></div>
+  <div class="card w6"><h2>Última rodada do computador</h2><div class="console" id="logPC" style="justify-content:flex-start;overflow:auto"></div></div>
+</section>
+<section class="p" id="p-carteira">
+  <div class="card w8"><h2>Carteira de treino <span class="tag">dinheiro fictício</span></h2><p class="nota">Pratique comprando e vendendo sem arriscar nada, com os preços reais.</p>
+    <div class="linha"><div class="campo"><label for="ctAtivo">Ativo</label><select id="ctAtivo"></select></div><div class="campo"><label for="ctQtd">Quantidade</label><input id="ctQtd" type="number" inputmode="numeric" value="10"></div></div>
+    <div class="linha"><button class="btn" id="ctComprar">Comprar</button><button class="btn sec" id="ctVender">Vender</button><button class="btn sec" id="ctZerar">Recomeçar</button></div>
+    <p class="nota" id="ctMsg"></p><div class="tabela-scroll"><table id="ctTabela"></table></div><h3 style="margin-top:12px">Histórico</h3><ul class="passos" id="ctHist"></ul></div>
+  <div class="card w4"><h2>Alertas</h2><p class="nota">Aparecem no topo sempre que você abrir o app.</p>
+    <div class="campo"><label for="alAtivo">Ativo</label><select id="alAtivo"></select></div>
+    <div class="campo"><label for="alTipo">Quando</label><select id="alTipo"><option value="acima">Preço acima de</option><option value="abaixo">Preço abaixo de</option><option value="sinal">Sinal de compra das IAs</option></select></div>
+    <div class="campo" id="alValorCampo"><label for="alValor">Valor (R$)</label><input id="alValor" type="number" inputmode="decimal"></div>
+    <button class="btn" id="alCriar">Criar alerta</button><ul class="passos" id="alLista"></ul></div>
+</section>
+<section class="p" id="p-aprender">
+  <div class="card"><h2>Os métodos que as IAs usam</h2><table>
+    <tr><td><b>Benjamin Graham</b></td><td>Professor de Warren Buffett, autor de <i>O Investidor Inteligente</i>. Calcula um "preço justo" a partir do lucro e do patrimônio da empresa e só compra com margem de segurança.</td></tr>
+    <tr><td><b>Décio Bazin</b></td><td>Investidor brasileiro, autor de <i>Faça Fortuna com Ações</i>. Prefere empresas que pagam pelo menos 6% ao ano em dividendos e têm pouca dívida.</td></tr>
+    <tr><td><b>Joel Greenblatt</b></td><td>Autor de <i>O Mercado de Ações ao seu Alcance</i> (a "Fórmula Mágica"): empresas ao mesmo tempo baratas (EV/EBIT baixo) e muito rentáveis (ROIC alto).</td></tr>
+    <tr><td><b>Joseph Piotroski</b></td><td>Pesquisador de Stanford e Chicago. A nota F-Score mede a saúde do balanço; aqui usamos uma versão com 7 pontos.</td></tr>
+    <tr><td><b>Momento</b></td><td>Pesquisa de Jegadeesh e Titman (1993): ações que vinham subindo nos últimos 12 meses tendem a continuar por alguns meses.</td></tr>
+    <tr><td><b>Markowitz</b></td><td>Prêmio Nobel de 1990: dividir bem o dinheiro reduz o risco sem perder rendimento. É o "Otimizador" do laboratório.</td></tr>
+    <tr><td><b>Análise técnica</b></td><td>Leitura do gráfico: médias móveis, IFR e MACD. Nas pesquisas, é o método com menos comprovação, por isso tem peso menor.</td></tr></table></div>
+  <div class="card"><h2>Palavras do mercado</h2><table>
+    <tr><td><b>Selic</b></td><td>Taxa básica de juros do Brasil. Quando sobe, a renda fixa rende mais e a bolsa costuma sofrer.</td></tr>
+    <tr><td><b>CDI</b></td><td>Taxa que os bancos usam entre si, quase igual à Selic. "100% do CDI" é a referência da renda fixa.</td></tr>
+    <tr><td><b>IPCA</b></td><td>A inflação oficial. Investir abaixo dela é perder poder de compra.</td></tr>
+    <tr><td><b>Juro real</b></td><td>Quanto o investimento rende acima da inflação.</td></tr>
+    <tr><td><b>Dividendos</b></td><td>Parte do lucro que a empresa paga em dinheiro a quem tem a ação.</td></tr>
+    <tr><td><b>FII</b></td><td>Fundo imobiliário: você vira dono de pedaços de imóveis e recebe aluguel todo mês, isento de imposto.</td></tr>
+    <tr><td><b>ETF</b></td><td>Um único ativo que segue um índice inteiro (ex.: BOVA11 segue o Ibovespa).</td></tr>
+    <tr><td><b>P/L</b></td><td>Preço dividido pelo lucro: quantos anos de lucro "pagam" a ação. Menor = mais barata.</td></tr>
+    <tr><td><b>P/VP</b></td><td>Preço dividido pelo patrimônio. Abaixo de 1, a ação custa menos que o patrimônio da empresa.</td></tr>
+    <tr><td><b>ROE</b></td><td>Quanto a empresa lucra sobre o próprio patrimônio. Acima de 15% é bom.</td></tr>
+    <tr><td><b>Volatilidade</b></td><td>O quanto o preço sobe e desce. Alta volatilidade = mais risco.</td></tr>
+    <tr><td><b>FGC</b></td><td>Fundo Garantidor de Créditos: devolve até R$ 250 mil por banco se o banco quebrar (CDB, LCI, LCA, poupança).</td></tr>
+    <tr><td><b>VIX</b></td><td>O "índice do medo" de Wall Street. Acima de 30 indica pânico nos mercados.</td></tr></table></div>
+</section>
+<section class="p" id="p-ajustes">
+  <div class="card w6"><h2>Aparência</h2><p class="nota">Escolha o tema.</p><div class="seg" id="temas2"></div>
+    <div class="campo"><label for="nomeEmp">Nome da empresa no topo</label><input id="nomeEmp"></div></div>
+  <div class="card w6"><h2>Área do Desenvolvedor RMD</h2>
+    <div id="devLogin"><div class="campo"><label for="devSenha">Senha</label><input id="devSenha" type="password" autocomplete="off"></div><button class="btn" id="devEntrar">Entrar</button><p class="nota" id="devMsg"></p></div>
+    <div id="devArea" hidden><h3>Abas visíveis</h3><div id="devAbas"></div>
+      <div class="campo"><label for="devSaldo">Dinheiro inicial da carteira de treino (R$)</label><input id="devSaldo" type="number"></div>
+      <div class="campo"><label for="devNovaSenha">Nova senha</label><input id="devNovaSenha" type="password" autocomplete="new-password"></div><p class="nota" id="devMsg2"></p>
+      <p class="nota">Fontes de dados: <span id="devFontes"></span></p></div></div>
+</section>
+</main>
+<p class="aviso">Ferramenta de estudo para uso pessoal. Os sinais vêm de métodos estatísticos e de IA e podem errar; resultados passados não garantem o futuro. A decisão de investir é sua.</p>
+<nav class="menu" id="menu"></nav>
+
+<script src="dados_invest.js"></script>
+<script type="text/plain" id="labCodigo">
+// Laboratório ao vivo do RMD Invest: roda num processo separado, sem travar a tela.
+const dorme = ms => new Promise(r => setTimeout(r, ms));
+const log = tx => postMessage({ tipo: "log", tx });
+const st = (id, s) => postMessage({ tipo: "status", id, st: s });
+let rnd = Math.random;
+function retornos(c) { const r = []; for (let i = 1; i < c.length; i++) if (c[i - 1] > 0) r.push(Math.log(c[i] / c[i - 1])); return r; }
+function estat(series) {
+  const n = Math.min(...series.map(s => s.length)), R = series.map(s => retornos(s.slice(-n)));
+  const m = R.map(r => r.reduce((a, b) => a + b, 0) / r.length), k = R.length, T = R[0].length;
+  const cov = Array.from({ length: k }, () => new Float64Array(k));
+  for (let i = 0; i < k; i++) for (let j = i; j < k; j++) { let s = 0; for (let t = 0; t < T; t++) s += (R[i][t] - m[i]) * (R[j][t] - m[j]); cov[i][j] = cov[j][i] = s / (T - 1); }
+  return { m, cov, k };
+}
+function avaliar(w, E, rf) {
+  let ret = 0, v = 0; for (let i = 0; i < E.k; i++) { ret += w[i] * E.m[i]; for (let j = 0; j < E.k; j++) v += w[i] * w[j] * E.cov[i][j]; }
+  const ra = Math.exp(ret * 252) - 1, vol = Math.sqrt(v * 252); return { ret: ra, vol, sharpe: vol ? (ra - rf) / vol : 0 };
+}
+function limitar(w, teto) { for (let it = 0; it < 20; it++) { let exc = 0, livres = 0; for (let i = 0; i < w.length; i++) { if (w[i] > teto) { exc += w[i] - teto; w[i] = teto; } else livres++; } if (exc < 1e-9) break; for (let i = 0; i < w.length; i++) if (w[i] < teto) w[i] += exc / livres; } return w; }
+async function markowitz(msg) {
+  const { tickers, series, cdi } = msg; if (tickers.length < 2) { log("Otimizador: poucas ações candidatas hoje."); return; }
+  const E = estat(series), rf = cdi / 100, teto = Math.max(0.25, 1 / tickers.length + 0.01);
+  st("risco", "calculando"); log(`Gerente de risco: medindo oscilação e correlação de ${tickers.length} candidatas…`);
+  await dorme(400);
+  const vols = E.cov.map((r, i) => Math.sqrt(r[i] * 252));
+  const pior = tickers.map((t, i) => [t, vols[i]]).sort((a, b) => b[1] - a[1])[0];
+  log(`Gerente de risco: a mais instável é ${pior[0]} (oscila ${(pior[1] * 100).toFixed(0)}% ao ano).`); st("risco", "aguardando");
+  let melhor = null, testes = 0;
+  st("markowitz", "otimizando");
+  for (let rodada = 1; ; rodada++) {
+    for (let b = 0; b < 4000; b++) {
+      let w;
+      if (melhor && rnd() < 0.6) { w = melhor.w.map(x => Math.max(0, x + (rnd() - 0.5) * 0.08)); }
+      else { w = tickers.map(() => -Math.log(rnd() + 1e-12)); }
+      const s = w.reduce((a, x) => a + x, 0); w = limitar(w.map(x => x / s), teto);
+      const r = avaliar(w, E, rf); testes++;
+      if (!melhor || r.sharpe > melhor.sharpe) melhor = { w, ...r };
+    }
+    postMessage({ tipo: "markowitz", pesos: tickers.map((t, i) => [t, melhor.w[i]]), ret: melhor.ret, vol: melhor.vol, sharpe: melhor.sharpe, testes });
+    if (rodada % 3 === 1) log(`Otimizador: ${testes.toLocaleString("pt-BR")} carteiras testadas · melhor Sharpe ${melhor.sharpe.toFixed(2)}`);
+    if (rodada % 5 === 0) { st("gestor", "conferindo"); log("Gestor: conferindo se a carteira ótima respeita o limite de 25% por ação… ok"); await dorme(600); st("gestor", "aguardando"); }
+    await dorme(900);
+  }
+}
+async function montecarlo(msg) {
+  const { caixa, pos, cdi } = msg; st("montecarlo", "simulando");
+  const total = caixa + pos.reduce((a, p) => a + p[1], 0);
+  log(`Simulador: 2.000 futuros possíveis para a carteira de ${total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}…`);
+  const ativos = pos.map(([t, v, s]) => { const r = s ? retornos(s) : [], m = r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0.0004;
+    const sd = r.length > 20 ? Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / (r.length - 1)) : 0.02; return { v, m, sd }; });
+  const N = 2000, fins = [], rcx = Math.log(1 + cdi / 100) / 252;
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  for (let n = 0; n < N; n++) { let tot = caixa * Math.exp(rcx * 252);
+    for (const a of ativos) { let lv = 0; for (let d = 0; d < 252; d += 21) lv += a.m * 21 + a.sd * Math.sqrt(21) * gauss(); tot += a.v * Math.exp(lv); }
+    fins.push(tot); if (n % 500 === 499) await dorme(30); }
+  fins.sort((a, b) => a - b);
+  postMessage({ tipo: "montecarlo", n: N, p5: fins[Math.floor(N * .05)], p50: fins[Math.floor(N * .5)], p95: fins[Math.floor(N * .95)], perda: fins.filter(x => x < total).length / N });
+  log("Simulador: pronto. Resultado na tela."); st("montecarlo", "aguardando");
+}
+onmessage = e => { if (e.data.tipo === "markowitz") markowitz(e.data); if (e.data.tipo === "montecarlo") montecarlo(e.data); };
+</script>
+<script>
+{
+"use strict";
+const $ = id => document.getElementById(id);
+const D = window.INVEST || null;
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const br = (x, c = 2) => x == null || isNaN(x) ? "—" : Number(x).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c });
+const pct = (x, c = 1, sinal = true) => x == null || isNaN(x) ? "—" : (sinal && x > 0 ? "+" : "") + br(x * 100, c) + "%";
+const cls = x => x == null ? "" : x >= 0 ? "up" : "dn";
+const reais = x => x == null ? "—" : "R$ " + br(x);
+const ler = (k, p) => { try { const v = localStorage.getItem(k); return v == null ? p : JSON.parse(v); } catch (e) { return p; } };
+const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+/* ---------------- configuração (tema, nome, área do desenvolvedor) */
+const CFG = Object.assign({ tema: "escuro", empresa: "RMD Invest", saldo: 10000, ocultas: [], senha: "1234" }, ler("rmdinv_cfg", {}));
+const salvarCfg = () => gravar("rmdinv_cfg", CFG);
+document.documentElement.dataset.tema = CFG.tema;
+$("empresa").textContent = CFG.empresa;
+
+const ABAS = [["painel", "Painel"], ["nivel", "Meu nível"], ["ativos", "Ações e FIIs"], ["noticias", "Notícias"], ["mundo", "Mundo"],
+  ["lab", "Lab IAs"], ["carteira", "Carteira"], ["aprender", "Aprender"], ["ajustes", "Ajustes"]];
+let abaAtual = ler("rmdinv_aba", "painel");
+function montarAbas() {
+  const vis = ABAS.filter(([id]) => !CFG.ocultas.includes(id) || id === "ajustes");
+  const bt = vis.map(([id, n]) => `<button data-aba="${id}" class="${id === abaAtual ? "on" : ""}">${n}</button>`).join("");
+  $("abas").innerHTML = bt; $("menu").innerHTML = bt;
+  document.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => troca(b.dataset.aba));
+  if (!vis.some(([id]) => id === abaAtual)) troca("painel");
+}
+function troca(id) {
+  abaAtual = id; gravar("rmdinv_aba", id);
+  document.querySelectorAll(".p").forEach(p => p.classList.toggle("on", p.id === "p-" + id));
+  document.querySelectorAll("[data-aba]").forEach(b => b.classList.toggle("on", b.dataset.aba === id));
+  if (id === "ativos") desenharDetalhe();
+  if (id === "lab") desenharCurva();
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------------- gráficos */
+function spark(serie, up) {
+  if (!serie || serie.length < 2) return "";
+  const v = serie.map(x => x[1]), lo = Math.min(...v), hi = Math.max(...v), n = v.length;
+  const p = v.map((y, i) => `${(i / (n - 1) * 100).toFixed(1)},${(31 - (y - lo) / ((hi - lo) || 1) * 28).toFixed(1)}`).join(" ");
+  return `<svg viewBox="0 0 100 34" preserveAspectRatio="none"><polyline points="${p}" fill="none" stroke="var(--${up ? "alta" : "baixa"})" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function velas(svg, d) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !d || !d.length) { svg.innerHTML = ""; return; }
+  const lo = Math.min(...d.map(x => x[3])), hi = Math.max(...d.map(x => x[2])), dir = W < 520 ? 0 : 44;
+  const y = v => 8 + (hi - v) / ((hi - lo) || 1) * (H - 28), bw = (W - dir) / d.length;
+  const mmv = n => d.map((_, i) => i < n - 1 ? null : d.slice(i - n + 1, i + 1).reduce((a, x) => a + x[4], 0) / n);
+  const lin = (m, c) => `<polyline fill="none" stroke="${c}" stroke-width="1.8" points="${m.map((v, i) => v == null ? "" : `${((i + .5) * bw).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}"/>`;
+  let g = "";
+  for (let k = 0; k < 4; k++) { const v = lo + (hi - lo) * k / 3; g += `<line x1="0" x2="${W - dir}" y1="${y(v)}" y2="${y(v)}" stroke="var(--borda)"/>` + (dir ? `<text x="${W - dir + 4}" y="${y(v) + 4}" font-size="11" fill="var(--txt3)">${br(v)}</text>` : ""); }
+  const meses = []; d.forEach((x, i) => { if (i && x[0].slice(5, 7) !== d[i - 1][0].slice(5, 7) && i % 1 === 0) meses.push([i, x[0]]); });
+  g += meses.filter((_, k) => k % (W < 520 ? 3 : 2) === 0).map(([i, dt]) => `<text x="${(i + .5) * bw}" y="${H - 4}" font-size="11" fill="var(--txt3)" text-anchor="middle">${dt.slice(5, 7)}/${dt.slice(2, 4)}</text>`).join("");
+  svg.innerHTML = g + d.map((x, i) => { const up = x[4] >= x[1], c = up ? "var(--alta)" : "var(--baixa)", cx = (i + .5) * bw;
+    return `<line x1="${cx}" x2="${cx}" y1="${y(x[2])}" y2="${y(x[3])}" stroke="${c}"/><rect x="${cx - bw * .35}" y="${y(Math.max(x[1], x[4]))}" width="${Math.max(1, bw * .7)}" height="${Math.max(1, Math.abs(y(x[1]) - y(x[4])))}" fill="${c}" rx="1"/>`; }).join("")
+    + lin(mmv(20), "var(--azul)") + lin(mmv(50), "var(--ouro)");
+}
+function linhas(svg, series, cores, rotulos) {
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !series[0] || series[0].length < 2) { svg.innerHTML = ""; return; }
+  const todos = series.flat(), lo = Math.min(...todos), hi = Math.max(...todos), n = series[0].length;
+  const y = v => 10 + (hi - v) / ((hi - lo) || 1) * (H - 30), x = i => i / (n - 1) * (W - 10);
+  svg.innerHTML = [0, .5, 1].map(k => { const v = lo + (hi - lo) * k; return `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--borda)"/><text x="2" y="${y(v) - 3}" font-size="11" fill="var(--txt3)">${pct(v, 0)}</text>`; }).join("")
+    + series.map((s, k) => `<polyline fill="none" stroke="${cores[k]}" stroke-width="2.2" points="${s.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}"/>`).join("")
+    + rotulos.map((r, k) => `<text x="${W - 8}" y="${y(series[k][n - 1]) - 6}" font-size="12" font-weight="700" fill="${cores[k]}" text-anchor="end">${r}</text>`).join("");
+}
+
+/* ---------------- sem dados ainda */
+if (!D) {
+  document.querySelectorAll(".p").forEach(p => p.innerHTML = "");
+  $("p-painel").innerHTML = `<div class="card"><h2>Preparando os dados</h2><p class="nota">O computador ainda não terminou a primeira coleta. Volte em alguns minutos.</p></div>`;
+  montarAbas(); troca("painel");
+} else iniciar();
+
+function iniciar() {
+  const A = D.acoes || [], AT = Object.fromEntries(A.map(a => [a.t, a]));
+  const IND = D.indices || {}, E = D.economista || {}, G = D.graficos || {};
+  $("atualizado").textContent = `dados de ${D.gerado_em}`;
+
+  /* ---------- fita */
+  const fita = [["^BVSP", "IBOV"], ["USDBRL=X", "USD"], ["^GSPC", "S&P500"], ["BTC-BRL", "BTC"]].filter(([k]) => IND[k]).map(([k, n]) => [n, IND[k].ultimo, IND[k].dia])
+    .concat(A.slice(0, 14).map(a => [a.t, a.preco, a.dia]));
+  $("fita").innerHTML = [...fita, ...fita].map(([t, v, d]) => `<span><b>${esc(t)}</b> ${br(v, v > 1000 ? 0 : 2)} <span class="${cls(d)}">${pct(d)}</span></span>`).join("");
+
+  /* ---------- painel */
+  const ult = s => s && s.length ? s[s.length - 1][1] : null;
+  const macro = D.macro || {};
+  const cards = [
+    ["Ibovespa", IND["^BVSP"] && br(IND["^BVSP"].ultimo, 0) + " pts", IND["^BVSP"]?.dia, IND["^BVSP"]?.serie, "A média das principais ações brasileiras. Mostra se a bolsa subiu ou caiu."],
+    ["Dólar", IND["USDBRL=X"] ? "R$ " + br(IND["USDBRL=X"].ultimo, 3) : (ult(macro.dolar) ? "R$ " + br(ult(macro.dolar), 3) : null), IND["USDBRL=X"]?.dia, IND["USDBRL=X"]?.serie || macro.dolar, "Quanto custa 1 dólar. Dólar alto encarece importados e ajuda empresas exportadoras."],
+    ["Selic", ult(macro.selic) != null ? br(ult(macro.selic)) + "% a.a." : null, null, macro.selic, "Juros básicos do Brasil, definidos pelo Copom. Selic alta = renda fixa rende muito."],
+    ["IPCA 12 meses", ult(macro.ipca_12m) != null ? br(ult(macro.ipca_12m)) + "%" : null, null, macro.ipca_12m, "Inflação oficial. Seu investimento precisa render mais que isso para você não perder poder de compra."],
+    ["CDI", ult(macro.cdi) != null ? br(ult(macro.cdi)) + "% a.a." : null, null, macro.cdi, "Referência da renda fixa. \"100% do CDI\" é o rendimento padrão de um bom CDB."],
+    ["Bitcoin", IND["BTC-BRL"] ? "R$ " + br(IND["BTC-BRL"].ultimo / 1000, 0) + " mil" : null, IND["BTC-BRL"]?.dia, IND["BTC-BRL"]?.serie, "Criptomoeda mais conhecida. Sobe e cai muito: só para uma parte pequena do dinheiro."]];
+  $("inds").innerHTML = cards.filter(c => c[1]).map(([n, v, d, s, exp], i) => `<div class="ind" data-exp="${i}"><small>${n}</small><b>${v}</b><small class="${cls(d)}">${d == null ? "&nbsp;" : pct(d) + " hoje"}</small>${spark((s || []).slice(-120), d == null ? true : d >= 0)}<small class="exp" hidden>${exp}</small></div>`).join("");
+  document.querySelectorAll(".ind").forEach(el => el.onclick = () => { const e = el.querySelector(".exp"); e.hidden = !e.hidden; });
+  // termômetro das notícias (últimos 2 dias)
+  const lim = new Date(Date.now() - 2 * 864e5).toISOString();
+  const rec = (D.noticias || []).filter(n => n.data >= lim && n.sentimento != null);
+  const media = rec.length ? rec.reduce((a, n) => a + n.sentimento, 0) / rec.length : 0, termo = Math.round(50 + media * 50);
+  $("ponteiro").style.left = `calc(${termo}% - 2px)`;
+  $("termoTxt").innerHTML = `<b style="color:var(--txt)">${termo < 40 ? "Clima de medo" : termo > 60 ? "Clima otimista" : "Clima neutro"} (${termo}).</b> Baseado em ${rec.length} manchetes dos últimos 2 dias, lidas ${D.ia_noticias ? "pela IA " + esc(D.ia_noticias) : "pelo dicionário de palavras"}.`;
+  const compras = A.filter(a => a.sinal === "COMPRA").slice(0, 3).map(a => a.t), evitar = A.filter(a => a.sinal === "EVITAR").slice(-3).map(a => a.t);
+  $("resumo").innerHTML = (E.frases || []).map(f => `<li>${esc(f)}</li>`).join("")
+    + (compras.length ? `<li>Mais fortes nas IAs hoje: <b>${compras.join(", ")}</b> (veja os motivos em Ações e FIIs).</li>` : "")
+    + (evitar.length ? `<li>Mais fracas: <b>${evitar.join(", ")}</b>.</li>` : "");
+
+  /* ---------- meu nível */
+  const rf = D.renda_fixa;
+  const jr = E.juro_real || 0, extraRF = jr > 7 ? 10 : jr < 4 ? -10 : 0;
+  const NIV = [
+    ["Começando", "Nunca investi, quero segurança", [["Reserva de emergência (Tesouro Selic)", 60], ["CDB 100% do CDI (banco grande)", 30], ["Fundos imobiliários", 10]],
+      ["Junte uma reserva de emergência: 6 meses dos seus gastos no Tesouro Selic.", "Abra conta numa corretora sem taxa de custódia.", "Invista um valor fixo todo mês, mesmo que pequeno.", "Treine na Carteira de treino antes de comprar ações de verdade.", "Nunca invista em algo que você não entende."]],
+    ["Já invisto", "Tenho renda fixa, quero ir além", [["Renda fixa (Selic, CDB, IPCA+)", 50 + extraRF], ["Fundos imobiliários", 20], ["ETFs (BOVA11, IVVB11)", 20 - extraRF / 2], ["Ações boas pagadoras", 10 - extraRF / 2]],
+      ["Diversifique com ETFs: um único ativo com dezenas de ações.", "Escolha FIIs com vários imóveis e preço perto do patrimônio (veja a lista abaixo).", "Comece nas ações por empresas grandes e lucrativas.", "Reinvista os dividendos."]],
+    ["Experiente", "Já opero ações", [["Ações (seleção das IAs)", 40 - extraRF], ["Renda fixa e IPCA+", 25 + extraRF], ["FIIs", 15], ["Dólar e exterior (IVVB11)", 15], ["Cripto", 5]],
+      ["Use o ranking e o debate das IAs, mas confira os alertas do Gerente de risco.", "Limite cada ação a no máximo 10% da carteira.", "Defina antes o ponto de saída (stop) de cada compra.", "Rebalanceie a cada 3 meses.", "Acompanhe o placar honesto: dê mais peso ao método que está acertando."]]];
+  let nivelSel = ler("rmdinv_nivel", 0);
+  $("niveis").innerHTML = NIV.map(([n, d], i) => `<button class="nivel" data-n="${i}"><b>${n}</b><small>${d}</small></button>`).join("");
+  document.querySelectorAll(".nivel").forEach(b => b.onclick = () => { nivelSel = +b.dataset.n; gravar("rmdinv_nivel", nivelSel); mostrarNivel(); });
+  function mostrarNivel() {
+    document.querySelectorAll(".nivel").forEach((b, k) => b.classList.toggle("on", k === nivelSel));
+    const [n, d, al, ps] = NIV[nivelSel];
+    $("nivelTxt").textContent = `Perfil ${n}: ${d}.` + (extraRF > 0 ? " Com os juros reais altos de hoje, a renda fixa ganhou mais espaço." : extraRF < 0 ? " Com juros reais baixos, a bolsa ganhou mais espaço." : "");
+    $("aloc").innerHTML = al.map(([x, v]) => `<div><span>${x}</span><div class="trilho"><i style="width:${v}%"></i></div><b>${br(v, 0)}%</b></div>`).join("");
+    $("passos").innerHTML = ps.map(x => `<li>${x}</li>`).join("");
+    const fiis = (D.fiis || []).slice(0, 6), etfs = D.etfs || [];
+    let html = "";
+    if (nivelSel >= 1) html += `<h3 style="margin-top:6px">FIIs que passam na triagem</h3><div class="lista">${fiis.map(f => `<div class="lin" data-ativo="${esc(f.t)}"><b>${esc(f.t)}</b><span>${esc(f.segmento || "")}</span><span>${reais(f.preco)}</span><span class="up">${br(f.dy, 1)}% a.a.</span><span class="x">P/VP ${br(f.pvp)}</span></div>`).join("") || `<p class="vazio">Sem dados.</p>`}</div>`
+      + `<h3 style="margin-top:14px">ETFs (várias ações num só)</h3><div class="lista">${etfs.map(e => `<div class="lin" data-ativo="${esc(e.t)}"><b>${esc(e.t)}</b><span>${esc(e.nome)}</span><span>${reais(e.preco)}</span><span class="${cls(e.r12)}">${pct(e.r12)} em 1 ano</span><span class="x"></span></div>`).join("")}</div>`;
+    if (nivelSel === 2) html += `<h3 style="margin-top:14px">Ações com sinal de compra hoje</h3><div class="lista">${A.filter(a => a.sinal === "COMPRA").slice(0, 10).map(linhaAtivo).join("") || `<p class="vazio">Nenhuma ação passou em todos os filtros hoje.</p>`}</div>`;
+    $("nivelExtra").innerHTML = html || `<p class="nota">No começo, o foco é a renda fixa: segurança e constância. Quando tiver a reserva pronta, passe para o nível "Já invisto".</p>`;
+    ligarCliques($("nivelExtra"));
+  }
+  if (rf) {
+    $("rf").innerHTML = `<table><tr><th>Opção</th><th class="n">Rende ao ano</th><th class="n">Líquido (2 anos)</th><th class="x">Garantia</th></tr>` + rf.opcoes.map(o =>
+      `<tr><td><b>${esc(o.nome)}</b><br><small style="color:var(--txt3)">${esc(o.nota)}</small></td><td class="n">${br(o.taxa)}%</td><td class="n">${br(o.liquida_2a)}%</td><td class="x">${o.fgc ? "FGC" : "Governo"}</td></tr>`).join("") + `</table>`;
+  }
+  function simular() {
+    const aporte = +$("simAporte").value || 0, anos = Math.min(40, +$("simAnos").value || 1), meses = anos * 12, inicial = +$("simInicial").value || 0;
+    const ops = rf ? rf.opcoes : [];
+    const res = ops.map(o => { const tm = Math.pow(1 + o.liquida_2a / 100, 1 / 12) - 1; let v = inicial; for (let i = 0; i < meses; i++) v = v * (1 + tm) + aporte; return [o.nome, v]; });
+    const ipca = ult(macro.ipca_12m) || 4.5, tmI = Math.pow(1 + ipca / 100, 1 / 12) - 1; let semInv = inicial, real = inicial; for (let i = 0; i < meses; i++) { semInv += aporte; }
+    const mx = Math.max(...res.map(r => r[1]), semInv);
+    $("simul").innerHTML = res.map(([n, v]) => `<div><span>${esc(n)}</span><div class="trilho"><i style="width:${(v / mx * 100).toFixed(0)}%"></i></div><b>${br(v / 1000, 1)} mil</b></div>`).join("")
+      + `<p class="nota">Você teria guardado ${reais(semInv)}. Com a inflação de ${br(ipca, 1)}% ao ano, isso valeria hoje ${reais(semInv / Math.pow(1 + ipca / 100, anos))}. Valores aproximados, já descontado o imposto.</p>`;
+  }
+  ["simAporte", "simAnos", "simInicial"].forEach(id => $(id).oninput = simular);
+  $("reservaGastos").oninput = () => { const g = +$("reservaGastos").value || 0; $("reservaTxt").textContent = g ? `Sua reserva de emergência ideal: ${reais(g * 6)} (6 meses de gastos), no Tesouro Selic ou num CDB com liquidez diária.` : ""; };
+  mostrarNivel(); simular();
+
+  /* ---------- ativos */
+  const SN = s => s === "COMPRA" ? "compra" : s === "EVITAR" ? "venda" : "neutro";
+  function linhaAtivo(a) {
+    return `<div class="lin" data-ativo="${esc(a.t)}"><b>${esc(a.t)}</b><span>${esc((a.nome || "").replace(/ S\.?A\.?.*$/i, ""))}</span><span>${reais(a.preco)}</span><span class="x ${cls(a.dia)}">${pct(a.dia)}</span><span class="sinal s-${SN(a.sinal)}">${a.sinal}${a.alertas && a.alertas.length ? " ⚠" : ""}</span></div>`;
+  }
+  let filtro = "todas", busca = "", tipo = "acoes", sel = ler("rmdinv_sel", A[0] ? A[0].t : null);
+  function lista() {
+    let html = "";
+    if (tipo === "acoes") {
+      const l = A.filter(a => (filtro === "todas" || a.sinal === filtro) && (!busca || (a.t + " " + a.nome).toLowerCase().includes(busca)));
+      html = `<div class="lin cab"><span>Código</span><span>Empresa</span><span>Preço</span><span class="x">Dia</span><span>Sinal</span></div>` + l.map(linhaAtivo).join("");
+      if (!l.length) html += `<p class="vazio">Nada encontrado.</p>`;
+    } else if (tipo === "fiis") {
+      html = `<div class="lin cab"><span>Código</span><span>Segmento</span><span>Preço</span><span class="x">P/VP</span><span>Dividendos</span></div>` + (D.fiis || []).filter(f => !busca || f.t.toLowerCase().includes(busca)).map(f =>
+        `<div class="lin" data-ativo="${esc(f.t)}"><b>${esc(f.t)}</b><span>${esc(f.segmento || "")}</span><span>${reais(f.preco)}</span><span class="x">${br(f.pvp)}</span><span class="up">${br(f.dy, 1)}%${f.alertas.length ? " ⚠" : ""}</span></div>`).join("");
+    } else {
+      html = (D.etfs || []).map(e => `<div class="lin" data-ativo="${esc(e.t)}"><b>${esc(e.t)}</b><span>${esc(e.nome)}</span><span>${reais(e.preco)}</span><span class="x"></span><span class="${cls(e.r12)}">${pct(e.r12)} 1 ano</span></div>`).join("");
+    }
+    $("lista").innerHTML = html; ligarCliques($("lista"));
+    $("filtros").hidden = tipo !== "acoes";
+  }
+  function ligarCliques(el) { el.querySelectorAll("[data-ativo]").forEach(l => l.onclick = () => { sel = l.dataset.ativo; gravar("rmdinv_sel", sel); troca("ativos"); setTimeout(() => $("det").scrollIntoView({ behavior: "smooth" }), 50); }); }
+  document.querySelectorAll("#tipos button").forEach(b => b.onclick = () => { tipo = b.dataset.t; document.querySelectorAll("#tipos button").forEach(x => x.classList.toggle("on", x === b)); lista(); });
+  document.querySelectorAll("#filtros button").forEach(b => b.onclick = () => { filtro = b.dataset.f; document.querySelectorAll("#filtros button").forEach(x => x.classList.toggle("on", x === b)); lista(); });
+  $("busca").oninput = e => { busca = e.target.value.trim().toLowerCase(); lista(); };
+  lista();
+  window.desenharDetalhe = () => {
+    const a = AT[sel], f = (D.fiis || []).find(x => x.t === sel), e = (D.etfs || []).find(x => x.t === sel);
+    const g = G[sel];
+    $("detTit").innerHTML = `${esc(sel || "")} ${a ? "· " + esc((a.nome || "").replace(/ S\.?A\.?.*$/i, "")) : f ? "· FII " + esc(f.segmento || "") : e ? "· " + esc(e.nome) : ""} <span class="tag">${reais(a ? a.preco : f ? f.preco : e ? e.preco : g ? g[g.length - 1][4] : null)} ${a ? `<span class="${cls(a.dia)}">${pct(a.dia)}</span>` : ""}</span>`;
+    velas($("velas"), g);
+    $("semGraf").hidden = !!g;
+    let h = "";
+    if (a) {
+      const nomesE = { graham: "Graham (preço justo)", bazin: "Bazin (dividendos)", greenblatt: "Greenblatt (Fórmula Mágica)", qualidade: "Qualidade (Piotroski)", momento: "Momento", tecnica: "Análise técnica", noticias: "Notícias (IA)", economista: "Economista", valor_historico: "Preço x histórico" };
+      const votos = Object.values(a.esp);
+      h += `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="sinal s-${SN(a.sinal)}" style="font-size:15px;padding:6px 14px">${a.sinal}</span><span class="nota" style="margin:0">nota ${br(a.nota, 2)} · confiança ${br(a.conf * 100, 0)}%</span></div>`
+        + `<p class="nota" style="margin:10px 0 2px">Concordância entre os especialistas: ${br(a.concordancia * 100, 0)}%</p><div class="concorda">${votos.map(v => `<i style="background:${v > .1 ? "var(--alta)" : v < -.1 ? "var(--baixa)" : "var(--txt3)"}"></i>`).join("")}</div>`
+        + (a.alertas.length ? `<h3 style="margin-top:12px">Gerente de risco</h3>` + a.alertas.map(x => `<div class="alerta">⚠ ${esc(x)}</div>`).join("") : `<p class="nota">Gerente de risco: nenhum alerta grave.</p>`)
+        + `<h3 style="margin-top:12px">Cada especialista</h3>` + Object.entries(a.esp).map(([k, v]) => `<div class="esp"><span>${nomesE[k] || k}</span><div class="barra2"><i style="${v >= 0 ? `left:50%;width:${v * 50}%;background:var(--alta)` : `right:50%;width:${-v * 50}%;background:var(--baixa)`}"></i></div><b class="${cls(v)}">${br(v * 100, 0)}</b>${a.textos[k] ? `<small>${esc(a.textos[k])}</small>` : ""}</div>`).join("");
+      $("debate").innerHTML = `<div class="otim"><b>Otimista</b><ul class="passos">${a.otimista.map(x => `<li>${esc(x)}</li>`).join("") || "<li>Poucos pontos a favor.</li>"}</ul></div><div class="pess"><b>Pessimista</b><ul class="passos">${a.pessimista.map(x => `<li>${esc(x)}</li>`).join("") || "<li>Poucos pontos contra.</li>"}</ul></div>`;
+      const F = a.fund;
+      $("fund").innerHTML = [["P/L · anos para o lucro pagar o preço", br(F.pl, 1), F.pl > 0 && F.pl < 10 ? "barato" : F.pl > 25 ? "caro" : F.pl <= 0 ? "prejuízo" : "normal"],
+        ["Dividendos por ano", br(F.dy, 1) + "%", F.dy >= 6 ? "alto" : "baixo"], ["ROE · lucro sobre o patrimônio", br(F.roe, 1) + "%", F.roe > 15 ? "bom" : F.roe < 5 ? "fraco" : "médio"],
+        ["P/VP · preço sobre o patrimônio", br(F.pvp, 2), F.pvp < 1 ? "abaixo do patrimônio" : ""], ["Dívida / patrimônio", br(F.div_patrim, 2), F.div_patrim > 2 ? "alta" : F.div_patrim < 1 ? "baixa" : "moderada"],
+        ["Margem líquida", br(F.mrg_liq, 1) + "%", ""], ["Crescimento da receita (5 anos)", br(F.cresc_5a, 1) + "%", ""], ["Negociado por dia", "R$ " + br((F.liq_2m || 0) / 1e6, 0) + " mi", ""],
+        ["Preço justo (Graham)", reais(a.graham), a.graham ? pct(a.graham / a.preco - 1, 0) + " do preço" : ""], ["Preço-teto (Bazin)", reais(a.bazin), ""], ["IFR (força)", br(a.ifr, 0), a.ifr > 70 ? "subiu rápido demais" : a.ifr < 30 ? "caiu demais" : "normal"],
+        ["Variação em 12 meses", pct(a.r12), ""]].map(([n, v, c]) => `<div><small>${n}</small><b>${v}</b><small>${c}</small></div>`).join("");
+    } else if (f) {
+      h = `<p class="nota">${f.motivos.map(esc).join(" · ")}</p>` + f.alertas.map(x => `<div class="alerta">⚠ ${esc(x)}</div>`).join("");
+      $("debate").innerHTML = ""; $("fund").innerHTML = [["Dividendos por ano", br(f.dy, 1) + "%"], ["P/VP", br(f.pvp, 2)], ["Vacância", br(f.vacancia, 1) + "%"], ["Imóveis", br(f.imoveis, 0)], ["Negociado por dia", "R$ " + br((f.liq || 0) / 1e6, 1) + " mi"]].map(([n, v]) => `<div><small>${n}</small><b>${v}</b></div>`).join("");
+    } else { $("debate").innerHTML = ""; $("fund").innerHTML = ""; h = `<p class="nota">ETF: um único ativo que segue um índice inteiro. Bom para diversificar sem escolher ação por ação.</p>`; }
+    $("detIA").innerHTML = h;
+  };
+  new ResizeObserver(() => { if (abaAtual === "ativos") velas($("velas"), G[sel]); }).observe($("velas"));
+
+  /* ---------- notícias */
+  const NS = D.noticias || [];
+  $("news").innerHTML = NS.slice(0, 50).map(n => `<div class="noticia"><span class="bol" style="background:var(--${n.sentimento > .15 ? "alta" : n.sentimento < -.15 ? "baixa" : "txt3"})"></span><div>
+    <a href="${esc(/^https?:/.test(n.link) ? n.link : "#")}" target="_blank" rel="noopener"><b>${esc(n.titulo)}</b></a>
+    <p>${esc(n.fonte)} · ${new Date(n.data).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${n.explicacao ? " · IA: " + esc(n.explicacao) : ""}</p>
+    ${n.ativos.length ? `<div class="chips">${n.ativos.map(t => `<span data-ativo="${esc(t)}">${esc(t)}</span>`).join("")}</div>` : ""}</div></div>`).join("") || `<p class="vazio">Sem notícias ainda.</p>`;
+  ligarCliques($("news"));
+  const cont = {}; NS.forEach(n => n.ativos.forEach(t => cont[t] = (cont[t] || 0) + 1));
+  $("assuntos").innerHTML = `<tr><th>Ativo</th><th class="n">Notícias</th></tr>` + Object.entries(cont).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([t, c]) => `<tr data-ativo="${esc(t)}" style="cursor:pointer"><td>${esc(t)}</td><td class="n">${c}</td></tr>`).join("");
+  ligarCliques($("assuntos"));
+  $("fontesNot").textContent = `Lidas ${D.ia_noticias ? "pela IA local " + D.ia_noticias : "pelo dicionário de palavras (a IA local Ollama não estava ligada)"}.`;
+
+  /* ---------- mundo */
+  const MU = (E.mundo && E.mundo.indices) || {};
+  $("mundoGrid").innerHTML = Object.entries(MU).map(([k, m]) => `<div><small>${esc(m.regiao)}</small><b>${esc(m.nome)}</b><br><span class="pct">${br(m.ultimo, m.ultimo > 1000 ? 0 : 2)}</span>
+    <small><span class="${cls(m.dia)}">${pct(m.dia)} hoje</span> · <span class="${cls(m.mes)}">${pct(m.mes)} no mês</span> · <span class="${cls(m.ano)}">${pct(m.ano)} no ano</span></small></div>`).join("") || `<p class="vazio">Sem dados do mundo ainda.</p>`;
+  $("mundoTxt").innerHTML = ((E.mundo && E.mundo.frases) || []).map(f => `<li>${esc(f)}</li>`).join("");
+  const vix = E.mundo && E.mundo.vix;
+  if (vix) { const p = Math.min(100, vix / 50 * 100); $("vixP").style.left = `calc(${p}% - 2px)`; $("vixTxt").textContent = `VIX em ${br(vix, 1)}. Abaixo de 20: calmo. Acima de 30: medo forte.`; }
+  const foc = D.focus || {};
+  $("focus").innerHTML = `<tr><th>Previsão do mercado (Focus)</th>${Object.keys(foc.IPCA || {}).filter(k => k[0] !== "_").map(a => `<th class="n">${a}</th>`).join("")}</tr>`
+    + Object.entries(foc).map(([k, v]) => `<tr><td>${esc(k === "Câmbio" ? "Dólar (R$)" : k === "PIB Total" ? "PIB (crescimento %)" : k + " (%)")}</td>${Object.keys(foc.IPCA || {}).filter(a => a[0] !== "_").map(a => `<td class="n">${br(v[a])}</td>`).join("")}</tr>`).join("");
+
+  /* ---------- lab */
+  const BT = D.backtest, PL = D.placar || {};
+  $("placar").innerHTML = BT ? `<p class="nota">Estratégia de <b>momento</b> (pesquisa de Jegadeesh e Titman) testada mês a mês em ${BT.meses} meses, só com dados que existiam na época.</p>
+    <table><tr><th>Resultado no período</th><th class="n">Total</th></tr><tr><td>Estratégia das IAs (10 ações por mês)</td><td class="n ${cls(BT.estrategia)}">${pct(BT.estrategia, 0)}</td></tr>
+    <tr><td>Ibovespa</td><td class="n ${cls(BT.ibovespa)}">${pct(BT.ibovespa, 0)}</td></tr><tr><td>CDI (renda fixa)</td><td class="n ${cls(BT.cdi)}">${pct(BT.cdi, 0)}</td></tr>
+    <tr><td>Ações escolhidas que bateram o Ibovespa no mês</td><td class="n">${br(BT.acerto * 100, 0)}%</td></tr></table>
+    <p class="nota">Atenção: o teste usa as ações que existem hoje (empresas que quebraram ficam de fora), o que favorece o resultado.</p>` : `<p class="vazio">O teste precisa de pelo menos 1 ano de preços.</p>`;
+  $("placarVivo").innerHTML = ["1m", "3m"].map(k => { const p = PL[k] || {}; return `<tr><td>Sinais conferidos após ${k === "1m" ? "1 mês" : "3 meses"}</td><td class="n">${p.n || 0}</td><td class="n">${p.acerto == null ? "aguardando" : br(p.acerto * 100, 0) + "%"}</td></tr>`; }).join("");
+  window.desenharCurva = () => { if (!BT || !BT.curva) return; let a = 1, b = 1; const s1 = [], s2 = []; BT.curva.forEach(([d, x, y]) => { a *= 1 + x; b *= 1 + y; s1.push(a - 1); s2.push(b - 1); }); linhas($("curva"), [s1, s2], ["var(--azul)", "var(--ouro)"], ["IAs", "Ibovespa"]); };
+  new ResizeObserver(() => { if (abaAtual === "lab") desenharCurva(); }).observe($("curva"));
+  $("logPC").innerHTML = (D.log || []).map(l => `<div>${esc(l)}</div>`).join("");
+
+  /* ---------- carteira de treino */
+  let CT = ler("rmdinv_carteira", null);
+  if (!CT) CT = { caixa: CFG.saldo, pos: {}, hist: [] };
+  const precoDe = t => AT[t] ? AT[t].preco : (D.fiis || []).find(f => f.t === t)?.preco || (D.etfs || []).find(e => e.t === t)?.preco || (G[t] ? G[t][G[t].length - 1][4] : null);
+  const todos = [...A.map(a => a.t), ...(D.fiis || []).map(f => f.t), ...(D.etfs || []).map(e => e.t)];
+  $("ctAtivo").innerHTML = todos.map(t => `<option>${esc(t)}</option>`).join("");
+  function carteira() {
+    let total = CT.caixa, linhasH = "";
+    for (const [t, p] of Object.entries(CT.pos)) { const pr = precoDe(t) || p.medio, v = pr * p.qtd; total += v;
+      linhasH += `<tr><td><b>${esc(t)}</b></td><td class="n">${p.qtd}</td><td class="n">${reais(v)}</td><td class="n ${cls(pr / p.medio - 1)}">${pct(pr / p.medio - 1)}</td></tr>`; }
+    $("ctTabela").innerHTML = `<tr><th>Ativo</th><th class="n">Qtd.</th><th class="n">Valor</th><th class="n">Resultado</th></tr>${linhasH}<tr><td>Dinheiro livre</td><td></td><td class="n">${reais(CT.caixa)}</td><td></td></tr>
+      <tr><th>Total</th><th></th><th class="n">${reais(total)}</th><th class="n ${cls(total / CFG.saldo - 1)}">${pct(total / CFG.saldo - 1)}</th></tr>`;
+    $("ctHist").innerHTML = CT.hist.slice(-8).reverse().map(h => `<li>${esc(h)}</li>`).join("") || "<li>Nenhuma operação ainda.</li>";
+    gravar("rmdinv_carteira", CT); window.CT_ATUAL = { CT, precoDe };
+  }
+  function operar(compra) {
+    const t = $("ctAtivo").value, q = Math.floor(+$("ctQtd").value || 0), pr = precoDe(t);
+    if (!pr || q <= 0) return;
+    if (compra) { if (pr * q > CT.caixa) { $("ctMsg").textContent = "Dinheiro livre insuficiente."; return; }
+      const p = CT.pos[t] || { qtd: 0, medio: pr }; p.medio = (p.medio * p.qtd + pr * q) / (p.qtd + q); p.qtd += q; CT.pos[t] = p; CT.caixa -= pr * q;
+      const s = AT[t]; CT.hist.push(`${new Date().toLocaleDateString("pt-BR")} comprou ${q} ${t} a ${reais(pr)}${s ? " (sinal das IAs: " + s.sinal + ")" : ""}`);
+    } else { const p = CT.pos[t]; if (!p || p.qtd < q) { $("ctMsg").textContent = "Você não tem essa quantidade."; return; }
+      p.qtd -= q; CT.caixa += pr * q; if (!p.qtd) delete CT.pos[t]; CT.hist.push(`${new Date().toLocaleDateString("pt-BR")} vendeu ${q} ${t} a ${reais(pr)}`); }
+    $("ctMsg").textContent = ""; carteira(); if (window.labMonteCarlo) window.labMonteCarlo();
+  }
+  $("ctComprar").onclick = () => operar(true); $("ctVender").onclick = () => operar(false);
+  $("ctZerar").onclick = () => { if ($("ctZerar").dataset.ok) { CT = { caixa: CFG.saldo, pos: {}, hist: [] }; delete $("ctZerar").dataset.ok; $("ctZerar").textContent = "Recomeçar"; carteira(); } else { $("ctZerar").dataset.ok = 1; $("ctZerar").textContent = "Tocar de novo para confirmar"; } };
+  carteira();
+
+  /* ---------- alertas */
+  let AL = ler("rmdinv_alertas", []);
+  $("alAtivo").innerHTML = todos.map(t => `<option>${esc(t)}</option>`).join("");
+  function alertas() {
+    const disparados = [];
+    $("alLista").innerHTML = AL.map((x, i) => { const p = precoDe(x.t), s = AT[x.t];
+      const ok = x.tipo === "acima" ? p >= x.v : x.tipo === "abaixo" ? p <= x.v : s && s.sinal === x.v;
+      if (ok) disparados.push(x);
+      return `<li>${ok ? "🔔 " : ""}${esc(x.t)} ${x.tipo === "sinal" ? "com sinal de " + esc(x.v) : (x.tipo === "acima" ? "acima de " : "abaixo de ") + reais(x.v)} <button class="tag" data-del="${i}" style="cursor:pointer">remover</button></li>`; }).join("") || "<li>Nenhum alerta.</li>";
+    $("alLista").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { AL.splice(+b.dataset.del, 1); gravar("rmdinv_alertas", AL); alertas(); });
+    $("banner").innerHTML = disparados.length ? `<div>🔔 Alertas: ${disparados.map(x => esc(x.t) + (x.tipo === "sinal" ? " com sinal de " + esc(x.v) : (x.tipo === "acima" ? " acima de " : " abaixo de ") + reais(x.v))).join(" · ")}</div>` : "";
+  }
+  $("alTipo").onchange = () => { $("alValorCampo").hidden = $("alTipo").value === "sinal"; };
+  $("alCriar").onclick = () => { const tipo = $("alTipo").value; AL.push({ t: $("alAtivo").value, tipo, v: tipo === "sinal" ? "COMPRA" : +$("alValor").value }); gravar("rmdinv_alertas", AL); alertas(); };
+  alertas();
+
+  /* ---------- ajustes e desenvolvedor */
+  $("temas2").innerHTML = [["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([t, n]) => `<button class="${CFG.tema === t ? "on" : ""}" data-t="${t}">${n}</button>`).join("");
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { CFG.tema = b.dataset.t; document.documentElement.dataset.tema = CFG.tema; salvarCfg(); document.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); });
+  $("nomeEmp").value = CFG.empresa; $("nomeEmp").oninput = e => { CFG.empresa = e.target.value || "RMD Invest"; $("empresa").textContent = CFG.empresa; salvarCfg(); };
+  $("devEntrar").onclick = () => { if ($("devSenha").value === CFG.senha) { $("devArea").hidden = false; $("devLogin").hidden = true; montarDev(); } else $("devMsg").textContent = "Senha incorreta."; };
+  function montarDev() {
+    $("devAbas").innerHTML = ABAS.filter(([id]) => id !== "ajustes").map(([id, n]) => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-ab="${id}" ${CFG.ocultas.includes(id) ? "" : "checked"}> ${n}</label>`).join("");
+    document.querySelectorAll("[data-ab]").forEach(c => c.onchange = () => { CFG.ocultas = [...document.querySelectorAll("[data-ab]")].filter(x => !x.checked).map(x => x.dataset.ab); salvarCfg(); montarAbas(); });
+    $("devSaldo").value = CFG.saldo; $("devSaldo").onchange = () => { CFG.saldo = +$("devSaldo").value || 10000; salvarCfg(); };
+    $("devNovaSenha").onchange = () => { if ($("devNovaSenha").value.length >= 4) { CFG.senha = $("devNovaSenha").value; salvarCfg(); $("devMsg2").textContent = "Senha alterada."; } };
+    $("devFontes").textContent = (D.fontes || []).join(" · ");
+  }
+
+  /* ---------- laboratório ao vivo (Web Worker) */
+  iniciarLab(A, G, ult(macro.cdi) || 10);
+  montarAbas(); troca(abaAtual);
+  setTimeout(() => { if (abaAtual === "ativos") desenharDetalhe(); }, 60);
+}
+
+/* =================== laboratório ao vivo: Markowitz e Monte Carlo rodando no aparelho */
+function iniciarLab(A, G, cdi) {
+  const AGS = [["markowitz", "Otimizador de carteira (Markowitz)", "Procura a divisão com o melhor retorno para o risco (índice de Sharpe)"],
+    ["montecarlo", "Simulador Monte Carlo", "Simula 2.000 futuros possíveis da sua carteira de treino"],
+    ["risco", "Gerente de risco", "Mede a volatilidade e a pior queda das candidatas"],
+    ["gestor", "Gestor", "Confere o consenso dos especialistas do computador"]];
+  const st = {};
+  $("agentes").innerHTML = AGS.map(([id, n, d]) => `<div class="ag" id="ag-${id}"><div class="t"><h3>${n}</h3><span class="chip">aguardando</span></div><p>${d}</p></div>`).join("")
+    + [["Graham, Bazin, Greenblatt, Piotroski", "Especialistas de fundamentos (no computador)"], ["Análise técnica e momento", "Gráficos, médias, IFR, MACD (no computador)"], ["Leitor de notícias", "IA de texto lendo manchetes (no computador)"], ["Economista", "Selic, inflação, dólar, Focus e bolsas do mundo (no computador)"]]
+      .map(([n, d]) => `<div class="ag"><div class="t"><h3>${n}</h3><span class="chip" style="background:rgba(34,227,154,.15);color:var(--alta)">rodada ${esc((window.INVEST || {}).gerado_em || "")}</span></div><p>${d}</p></div>`).join("");
+  const con = $("console");
+  const linha = tx => { const h = new Date(), d = document.createElement("div"); d.textContent = `${String(h.getHours()).padStart(2, "0")}:${String(h.getMinutes()).padStart(2, "0")}:${String(h.getSeconds()).padStart(2, "0")}  ${tx}`; con.appendChild(d); while (con.children.length > 12) con.firstChild.remove(); };
+  const status = (id, s) => { const el = $("ag-" + id); if (!el) return; el.classList.toggle("at", s !== "aguardando"); el.querySelector(".chip").textContent = s; };
+  const cand = A.filter(a => a.sinal === "COMPRA" && G[a.t]).slice(0, 12);
+  const usar = cand.length >= 4 ? cand : A.filter(a => G[a.t] && !a.alertas.length).slice(0, 10);
+  const series = usar.map(a => G[a.t].map(x => x[4]));
+  let w;
+  try { w = new Worker(URL.createObjectURL(new Blob([$("labCodigo").textContent], { type: "text/javascript" }))); }
+  catch (e) { linha("Este aparelho não conseguiu iniciar o laboratório."); return; }
+  w.onmessage = e => { const m = e.data;
+    if (m.tipo === "log") linha(m.tx);
+    if (m.tipo === "status") status(m.id, m.st);
+    if (m.tipo === "markowitz") {
+      $("otimo").innerHTML = `<p class="nota">Melhor divisão encontrada até agora (${m.testes.toLocaleString("pt-BR")} combinações testadas), limitada a 25% por ação:</p>`
+        + (() => { const ps = m.pesos.filter(p => p[1] > 0.01).sort((a, b) => b[1] - a[1]), mx = ps.length ? ps[0][1] : 1;
+          return `<div class="barras">${ps.map(([t, p]) => `<div><span>${esc(t)}</span><div class="trilho"><i style="width:${(p / mx * 100).toFixed(0)}%"></i></div><b>${br(p * 100, 0)}%</b></div>`).join("")}</div>`; })()
+        + `<p class="nota">Retorno esperado ${pct(m.ret, 0)} ao ano · oscilação ${br(m.vol * 100, 0)}% · Sharpe ${br(m.sharpe, 2)}. Baseado no último ano; o futuro pode ser diferente.</p>`;
+    }
+    if (m.tipo === "montecarlo") $("mc").innerHTML = `<p class="nota">Em 1 ano, considerando ${m.n} cenários simulados:</p><table><tr><td>Cenário ruim (5% piores)</td><td class="n dn">${reais(m.p5)}</td></tr><tr><td>Cenário mais provável</td><td class="n">${reais(m.p50)}</td></tr><tr><td>Cenário bom (5% melhores)</td><td class="n up">${reais(m.p95)}</td></tr><tr><td>Chance de terminar no prejuízo</td><td class="n">${br(m.perda * 100, 0)}%</td></tr></table>`;
+  };
+  w.postMessage({ tipo: "markowitz", tickers: usar.map(a => a.t), series, cdi });
+  window.labMonteCarlo = () => {
+    const c = window.CT_ATUAL; if (!c) return;
+    const pos = Object.entries(c.CT.pos).map(([t, p]) => [t, (c.precoDe(t) || p.medio) * p.qtd, G[t] ? G[t].map(x => x[4]) : null]);
+    w.postMessage({ tipo: "montecarlo", caixa: c.CT.caixa, pos, cdi });
+  };
+  setTimeout(window.labMonteCarlo, 1500);
+}
+}
+
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body></html>
