@@ -160,6 +160,36 @@ body.travado>*:not(.portao):not(.fundo){filter:blur(6px);pointer-events:none;use
 .estado{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px}
 .estado.ok{background:rgba(34,227,160,.15);color:var(--v1)}.estado.bloq{background:rgba(255,122,107,.15);color:var(--verm)}
 @media (max-width:620px){.form-admin{grid-template-columns:1fr}.pessoa{grid-template-columns:1fr}.pessoa .bts{justify-content:flex-start}}
+/* laboratório de IAs */
+.vivo{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.radar{position:relative;width:74px;height:74px;flex:none}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(34,227,160,.6);animation:onda 2.4s ease-out infinite}
+.radar i:nth-child(2){animation-delay:.8s}.radar i:nth-child(3){animation-delay:1.6s}
+.radar b{position:absolute;inset:22px;border-radius:50%;background:var(--grad);box-shadow:0 0 24px rgba(34,227,160,.8)}
+.radar.parado i{animation:none;opacity:0}.radar.parado b{background:#3a4157;box-shadow:none}
+@keyframes onda{from{transform:scale(.3);opacity:1}to{transform:scale(1.25);opacity:0}}
+.vivo h2{margin:0;font-size:20px}.vivo .nota{margin:4px 0 0}
+.ias{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.ialab{border-radius:16px;padding:12px 14px;background:rgba(7,11,24,.45);border:1px solid var(--borda);transition:border-color .3s,box-shadow .3s}
+.ialab.ativa{border-color:rgba(124,108,255,.55);box-shadow:0 0 22px rgba(124,108,255,.18)}
+.ialab .topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ialab h3{margin:0;font-size:14.5px}.ialab p{margin:4px 0 0;font-size:12px;color:var(--txt3)}
+.chipst{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.st-treinando{background:rgba(124,108,255,.18);color:#b3a8ff}.st-testando{background:rgba(95,225,247,.15);color:#7fe6f7}
+.st-pensando{background:rgba(255,200,87,.15);color:var(--amar)}.st-aguardando{background:rgba(255,255,255,.07);color:var(--txt3)}
+.barra{height:7px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:10px 0 8px}
+.barra i{display:block;height:100%;background:var(--grad);transition:width .6s}
+.mini{display:flex;justify-content:space-between;font-size:12px;color:var(--txt2);gap:8px;flex-wrap:wrap}.mini b{color:var(--txt)}
+.console{font:12.5px/1.6 Consolas,"Cascadia Mono",monospace;background:rgba(3,6,14,.75);border:1px solid var(--borda);border-radius:14px;padding:12px;height:250px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.console div{animation:entra .35s ease both;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--txt2)}
+.console .h{color:var(--txt3)}.console .ok{color:var(--v1)}.console .a{color:var(--amar)}.console .r{color:#b3a8ff}
+.medidor{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.medidor svg{width:210px;height:120px;flex:none}
+.alarme{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--txt3);border:1px solid var(--borda)}
+.alarme i{width:10px;height:10px;border-radius:50%;background:#3a4157}
+.alarme.on{color:#2a1a00;background:var(--amar)}.alarme.on i{background:#ff5c3a;box-shadow:0 0 12px #ff5c3a}
+.fis{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:8px 10px;align-items:center;font-size:13px}
+.contador{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+@media (max-width:420px){.medidor svg{width:180px;height:104px}.contador{grid-template-columns:1fr 1fr}}
 /* seletor de modalidade */
 .mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:12px}
 .mod{font:inherit;display:flex;align-items:center;gap:12px;text-align:left;color:var(--txt);background:var(--vidro);border:1px solid var(--borda);border-radius:18px;padding:12px 14px;cursor:pointer;transition:transform .15s,box-shadow .2s,border-color .2s}
@@ -183,7 +213,7 @@ body.m-quina .hero-card{background:linear-gradient(135deg,rgba(124,108,255,.22),
   .menu-inf button svg{width:21px;height:21px}
   .menu-inf button.ativa{color:#06121f;background:var(--grad)}
   .menu-inf{flex-wrap:wrap;row-gap:4px}.menu-inf button{flex:1 0 19%}
-  body{padding-bottom:150px}
+  body{padding-bottom:calc(var(--menu-linhas, 2) * 58px + 40px)}
   main{padding-top:14px}
 }
 @media (max-width:420px){
@@ -231,6 +261,216 @@ body.m-quina .hero-card{background:linear-gradient(135deg,rgba(124,108,255,.22),
 <script src="admin_local.js" onerror="void 0"></script>
 <script src="dados.js"></script>
 <script src="dados_quina.js" onerror="void 0"></script>
+<script src="lab_pc.js" onerror="void 0"></script>
+<script type="text/plain" id="labCodigo">
+"use strict";
+/* =====================================================================
+   Laboratório de IAs — roda num Web Worker (não trava a tela).
+   Várias IAs procuram, sem parar, uma forma de acertar acima do acaso.
+   Regras de honestidade:
+   - cada ideia nova é escolhida num trecho de VALIDAÇÃO e só depois
+     conferida num trecho de TESTE que ela nunca viu;
+   - o medidor corrige pelo número de IAs (Bonferroni);
+   - o alarme só acende com 99,9% de confiança.
+   ===================================================================== */
+let S = [], N = 0, U = 60, K = 6, T = 300, P = null, L = null, ESTADO = null, rodando = false, pausa = 60;
+const dorme = ms => new Promise(r => setTimeout(r, ms));
+function aleatorio(semente) { let s = semente | 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let rnd = aleatorio(Date.now() & 0xffffff);
+const log = (tx, cls = "") => postMessage({ tipo: "log", tx, cls });
+
+/* ---------- pré-cálculo: P[t*(U+1)+d] = vezes que d saiu antes do sorteio t; L = último sorteio < t em que d saiu */
+function preparar() {
+  P = new Int32Array((N + 1) * (U + 1)); L = new Int32Array((N + 1) * (U + 1)).fill(-1);
+  for (let t = 0; t < N; t++) {
+    const a = t * (U + 1), b = (t + 1) * (U + 1);
+    for (let d = 1; d <= U; d++) { P[b + d] = P[a + d]; L[b + d] = L[a + d]; }
+    for (const d of S[t]) { P[b + d]++; L[b + d] = t; }
+  }
+}
+const freqJ = (t, d, w) => { const a = Math.max(0, t - w); return P[t * (U + 1) + d] - P[a * (U + 1) + d]; };
+const atraso = (t, d) => { const l = L[t * (U + 1) + d]; return l < 0 ? t : t - 1 - l; };
+const top = sc => { const ix = []; for (let d = 1; d <= U; d++) ix.push(d); ix.sort((a, b) => sc[b] - sc[a] || a - b); return ix.slice(0, K); };
+const acertos = (sc, t) => { const s = new Set(S[t]); return top(sc).filter(d => s.has(d)).length; };
+
+/* ---------- as IAs. Cada uma: pontuar(t, params, cache) -> vetor de pontuação usando só sorteios < t */
+const IAS = {
+  freq: { nome: "Frequência total", desc: "As que mais saíram desde o início", ini: {}, varia: () => ({}),
+    pontuar: t => { const s = new Float64Array(U + 1); for (let d = 1; d <= U; d++) s[d] = P[t * (U + 1) + d]; return s; } },
+  quentes: { nome: "Quentes", desc: "As que mais saíram numa janela recente", ini: { janela: 100 },
+    varia: p => ({ janela: Math.max(10, Math.round(p.janela * (0.6 + rnd() * 0.8))) }),
+    pontuar: (t, p) => { const s = new Float64Array(U + 1); for (let d = 1; d <= U; d++) s[d] = freqJ(t, d, p.janela) + P[t * (U + 1) + d] * 1e-6; return s; } },
+  tendencia: { nome: "Tendência", desc: "Sorteios recentes pesam mais (meia-vida)", ini: { meia: 150 },
+    varia: p => ({ meia: Math.max(5, Math.round(p.meia * (0.5 + rnd()))) }),
+    prep: (p, a) => { // pesos exponenciais até cada t do intervalo
+      const ew = new Float64Array(U + 1), dec = Math.pow(0.5, 1 / p.meia), out = new Map();
+      for (let t = 0; t < N + 1; t++) { if (t >= a) out.set(t, Float64Array.from(ew)); if (t < N) { for (let d = 1; d <= U; d++) ew[d] *= dec; for (const d of S[t]) ew[d] += 1; } }
+      return out; },
+    pontuar: (t, p, c) => c.get(t) },
+  atrasadas: { nome: "Atrasadas", desc: "As que estão há mais tempo sem sair", ini: {}, varia: () => ({}),
+    pontuar: t => { const s = new Float64Array(U + 1); for (let d = 1; d <= U; d++) s[d] = atraso(t, d); return s; } },
+  ciclos: { nome: "Ciclos", desc: "Atraso perto do intervalo médio de cada dezena", ini: { alvo: 1 },
+    varia: p => ({ alvo: +(0.5 + rnd() * 1.5).toFixed(2) }),
+    pontuar: (t, p) => { const s = new Float64Array(U + 1);
+      for (let d = 1; d <= U; d++) { const f = P[t * (U + 1) + d] || 1, medio = t / f; s[d] = -Math.abs(atraso(t, d) - medio * p.alvo); } return s; } },
+  markov: { nome: "Cadeia de Markov", desc: "O que costuma vir depois do último sorteio", ini: { janela: 100000 },
+    varia: p => ({ janela: rnd() < 0.5 ? 100000 : Math.round(200 + rnd() * 2000) }),
+    pontuar: (t, p) => { const s = new Float64Array(U + 1); if (t < 2) return s;
+      const ini = Math.max(1, t - p.janela), ult = new Set(S[t - 1]);
+      for (let i = ini; i < t; i++) { let liga = 0; for (const x of S[i - 1]) if (ult.has(x)) liga++; if (liga) for (const d of S[i]) s[d] += liga; }
+      return s; } },
+  bayes: { nome: "Bayesiana", desc: "Frequência recente puxada para a média (encolhimento)", ini: { forca: 200, janela: 300 },
+    varia: p => ({ forca: Math.round(20 + rnd() * 800), janela: Math.max(30, Math.round(p.janela * (0.5 + rnd()))) }),
+    pontuar: (t, p) => { const s = new Float64Array(U + 1), w = Math.min(t, p.janela) || 1, media = K / U;
+      for (let d = 1; d <= U; d++) s[d] = (freqJ(t, d, p.janela) + p.forca * media) / (w + p.forca); return s; } },
+  knn: { nome: "Vizinhos parecidos", desc: "Sorteios do passado parecidos com o último: o que veio depois?", ini: { k: 40, minimo: 2 },
+    varia: p => ({ k: Math.max(5, Math.round(p.k * (0.5 + rnd()))), minimo: 1 + Math.floor(rnd() * 3) }),
+    pontuar: (t, p) => { const s = new Float64Array(U + 1); if (t < 3) return s; const ult = new Set(S[t - 1]), viz = [];
+      for (let i = 0; i < t - 2; i++) { let c = 0; for (const x of S[i]) if (ult.has(x)) c++; if (c >= p.minimo) viz.push([c, i]); }
+      viz.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+      for (const [c, i] of viz.slice(0, p.k)) for (const d of S[i + 1]) s[d] += c; return s; } },
+  companheiras: { nome: "Companheiras", desc: "Dezenas que mais saem junto com as do último sorteio", ini: { janela: 1000 },
+    varia: p => ({ janela: Math.max(50, Math.round(p.janela * (0.5 + rnd()))) }),
+    pontuar: (t, p) => { const s = new Float64Array(U + 1); if (t < 1) return s; const ult = new Set(S[t - 1]);
+      for (let i = Math.max(0, t - 1 - p.janela); i < t - 1; i++) { let c = 0; for (const x of S[i]) if (ult.has(x)) c++; if (c) for (const d of S[i]) if (!ult.has(d)) s[d] += c; }
+      return s; } },
+  equilibrio: { nome: "Equilíbrio", desc: "As frias da janela recente (tendem a voltar?)", ini: { janela: 50 },
+    varia: p => ({ janela: Math.max(10, Math.round(p.janela * (0.5 + rnd()))) }),
+    pontuar: (t, p) => { const s = new Float64Array(U + 1); for (let d = 1; d <= U; d++) s[d] = -freqJ(t, d, p.janela) - P[t * (U + 1) + d] * 1e-6; return s; } },
+  logistica: { nome: "Regressão logística", desc: "Aprende o peso de 7 sinais de cada dezena", ini: { taxa: 0.05, treino: 1500 },
+    varia: p => ({ taxa: +(0.005 + rnd() * 0.1).toFixed(3), treino: Math.round(500 + rnd() * 2500) }),
+    prep: (p, a) => treinarLogistica(p, a), pontuar: (t, p, c) => pontuarModelo(c, t) },
+  arvores: { nome: "Árvores de decisão", desc: "Dezenas de árvores pequenas votando (boosting)", ini: { arvores: 30, treino: 1500 },
+    varia: p => ({ arvores: Math.round(10 + rnd() * 60), treino: Math.round(500 + rnd() * 2500) }),
+    prep: (p, a) => treinarArvores(p, a), pontuar: (t, p, c) => pontuarModelo(c, t) },
+};
+
+/* ---------- sinais de cada dezena no momento t (só passado) */
+const NF = 7;
+function sinais(t, d) {
+  const tt = Math.max(t, 1), esp = K / U;
+  return [P[t * (U + 1) + d] / tt / esp, freqJ(t, d, 10) / Math.min(10, tt) / esp, freqJ(t, d, 25) / Math.min(25, tt) / esp,
+    freqJ(t, d, 100) / Math.min(100, tt) / esp, Math.min(atraso(t, d), 60) / 20, t >= 1 && S[t - 1].includes(d) ? 1 : 0,
+    t >= 2 && S[t - 2].includes(d) ? 1 : 0];
+}
+function amostras(ini, fim) { const X = [], Y = [];
+  for (let t = ini; t < fim; t++) { const sai = new Set(S[t]); for (let d = 1; d <= U; d++) { X.push(sinais(t, d)); Y.push(sai.has(d) ? 1 : 0); } } return [X, Y]; }
+function treinarLogistica(p, a) {
+  const [X, Y] = amostras(Math.max(30, a - p.treino), a), w = new Float64Array(NF + 1);
+  for (let ep = 0; ep < 3; ep++) for (let i = 0; i < X.length; i++) { const x = X[i]; let z = w[NF]; for (let j = 0; j < NF; j++) z += w[j] * x[j];
+    const g = 1 / (1 + Math.exp(-z)) - Y[i]; for (let j = 0; j < NF; j++) w[j] -= p.taxa * g * x[j] / 10; w[NF] -= p.taxa * g / 10; }
+  return { f: x => { let z = w[NF]; for (let j = 0; j < NF; j++) z += w[j] * x[j]; return z; } };
+}
+function treinarArvores(p, a) {   // boosting de "tocos" (árvores de 1 nível) com perda logística
+  const [X, Y] = amostras(Math.max(30, a - p.treino), a), n = X.length, F = new Float64Array(n), tocos = [], NB = 5;
+  // cada sinal é dividido em 5 faixas (quintis); a árvore escolhe a melhor faixa de corte
+  const cortes = [], faixa = new Uint8Array(n * NF);
+  for (let j = 0; j < NF; j++) { const v = X.map(x => x[j]).sort((x, y) => x - y); const c = [0.2, 0.4, 0.6, 0.8].map(q => v[Math.floor(q * (n - 1))]); cortes.push(c);
+    for (let i = 0; i < n; i++) { let b = 0; while (b < 4 && X[i][j] > c[b]) b++; faixa[i * NF + j] = b; } }
+  for (let r = 0; r < p.arvores; r++) {
+    const sG = new Float64Array(NF * NB), nG = new Float64Array(NF * NB);
+    for (let i = 0; i < n; i++) { const g = Y[i] - 1 / (1 + Math.exp(-F[i])); for (let j = 0; j < NF; j++) { const k = j * NB + faixa[i * NF + j]; sG[k] += g; nG[k]++; } }
+    let melhor = null;
+    for (let j = 0; j < NF; j++) { let tS = 0, tN = 0; for (let b = 0; b < NB; b++) { tS += sG[j * NB + b]; tN += nG[j * NB + b]; }
+      let sE = 0, nE = 0;
+      for (let b = 0; b < NB - 1; b++) { sE += sG[j * NB + b]; nE += nG[j * NB + b]; const sD = tS - sE, nD = tN - nE;
+        const ganho = (nE ? sE * sE / nE : 0) + (nD ? sD * sD / nD : 0);
+        if (!melhor || ganho > melhor.ganho) melhor = { j, c: cortes[j][b], b, e: nE ? sE / nE : 0, dr: nD ? sD / nD : 0, ganho }; } }
+    tocos.push(melhor); for (let i = 0; i < n; i++) F[i] += 0.5 * (faixa[i * NF + melhor.j] <= melhor.b ? melhor.e : melhor.dr);
+  }
+  return { f: x => { let z = 0; for (const tc of tocos) z += 0.5 * (x[tc.j] <= tc.c ? tc.e : tc.dr); return z; } };
+}
+function pontuarModelo(m, t) { const s = new Float64Array(U + 1); for (let d = 1; d <= U; d++) s[d] = m.f(sinais(t, d)); return s; }
+
+/* ---------- avaliação honesta num trecho [a, b) */
+function avaliar(id, params, a, b, guardar) {
+  const ia = IAS[id], cache = ia.prep ? ia.prep(params, a) : null, h = [], esc = guardar ? [] : null;
+  for (let t = a; t < b; t++) { const sc = ia.pontuar(t, params, cache); h.push(acertos(sc, t)); if (esc) esc.push(sc); }
+  return { media: h.reduce((x, y) => x + y, 0) / h.length, h, esc, cache };
+}
+// média e variância de acertos ao acaso (hipergeométrica)
+const MEDIA0 = () => K * K / U, VAR0 = () => K * (K / U) * ((U - K) / U) * ((U - K) / (U - 1));
+function zDe(media, n) { return (media - MEDIA0()) / Math.sqrt(VAR0() / n); }
+function pUni(z) { // P(Z > z)
+  const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? p : 1 - p; }
+
+/* ---------- conselho: pesos pelas notas de validação; testado no trecho de teste */
+function rankNorm(sc) { const r = new Float64Array(U + 1), ix = []; for (let d = 1; d <= U; d++) ix.push(d); ix.sort((a, b) => sc[a] - sc[b]); ix.forEach((d, i) => r[d] = i / (U - 1)); return r; }
+function conselho() {
+  const ids = Object.keys(IAS), a = N - T, pesos = {};
+  let soma = 0; for (const id of ids) { const z = ESTADO.ias[id].zVal || 0; pesos[id] = Math.exp(0.6 * Math.max(-3, Math.min(3, z))); soma += pesos[id]; }
+  for (const id of ids) pesos[id] /= soma;
+  const listas = {}; for (const id of ids) listas[id] = avaliar(id, ESTADO.ias[id].params, a, N + 1, true).esc;
+  const h = [];
+  for (let k = 0; k < T + 1; k++) { const sc = new Float64Array(U + 1);
+    for (const id of ids) { const r = rankNorm(listas[id][k]); for (let d = 1; d <= U; d++) sc[d] += pesos[id] * r[d]; }
+    if (k < T) h.push(acertos(sc, a + k)); else ESTADO.jogoConselho = top(sc).sort((x, y) => x - y); }
+  const media = h.reduce((x, y) => x + y, 0) / h.length;
+  ESTADO.conselho = { media, z: zDe(media, T), pesos };
+}
+
+/* ---------- uma rodada: escolhe uma IA, testa uma ideia nova (parâmetros), guarda se for melhor na validação */
+async function rodada() {
+  const ids = Object.keys(IAS).filter(i => ESTADO.ias[i].rodadas === 0 || Object.keys(IAS[i].ini).length), id = ids[Math.floor(rnd() * ids.length)], ia = IAS[id], est = ESTADO.ias[id];
+  const params = est.rodadas === 0 ? est.params : ia.varia(est.params);
+  postMessage({ tipo: "status", id, st: "treinando", params });
+  log(`${ia.nome}: testando a ideia ${JSON.stringify(params).replace(/["{}]/g, "").replace(/:/g, " ") || "padrão"}`, "h");
+  await dorme(pausa);
+  const val = avaliar(id, params, N - 2 * T, N - T);
+  ESTADO.hipoteses++; est.rodadas++; ESTADO.testes += T;
+  postMessage({ tipo: "status", id, st: "testando" });
+  if (est.rodadas === 1 || val.media > est.val) {
+    const tst = avaliar(id, params, N - T, N);
+    ESTADO.testes += T;
+    Object.assign(est, { params, val: val.media, zVal: zDe(val.media, T), teste: tst.media, zTeste: zDe(tst.media, T), melhorouEm: new Date().toISOString() });
+    log(`${ia.nome}: nova melhor ideia · validação ${val.media.toFixed(3)} · teste ${tst.media.toFixed(3)} (acaso ${MEDIA0().toFixed(3)})`, "ok");
+  } else log(`${ia.nome}: ideia descartada (validação ${val.media.toFixed(3)} não superou ${est.val.toFixed(3)})`);
+  postMessage({ tipo: "status", id, st: "aguardando" });
+}
+function resumo() {
+  const ids = Object.keys(IAS), nIAs = ids.length;
+  let melhor = null; for (const id of ids) { const e = ESTADO.ias[id]; if (e.zTeste != null && (!melhor || e.zTeste > ESTADO.ias[melhor].zTeste)) melhor = id; }
+  const zs = melhor ? ESTADO.ias[melhor].zTeste : 0, pAj = Math.min(1, pUni(zs) * (nIAs + 1));
+  ESTADO.medidor = { melhor, confianca: 1 - pAj, alarme: pAj < 0.001 };
+  ESTADO.atualizadoEm = new Date().toISOString();
+  postMessage({ tipo: "estado", estado: ESTADO, nomes: Object.fromEntries(ids.map(i => [i, [IAS[i].nome, IAS[i].desc]])) });
+}
+async function laco() {
+  rodando = true;
+  // 1) revalida a melhor ideia de cada IA com os dados de hoje
+  for (const id of Object.keys(IAS)) {
+    const est = ESTADO.ias[id]; postMessage({ tipo: "status", id, st: "testando" });
+    log(`${IAS[id].nome}: revalidando com ${N.toLocaleString("pt-BR")} sorteios`, "h"); await dorme(pausa);
+    const v = avaliar(id, est.params, N - 2 * T, N - T), t = avaliar(id, est.params, N - T, N);
+    Object.assign(est, { val: v.media, zVal: zDe(v.media, T), teste: t.media, zTeste: zDe(t.media, T) }); ESTADO.testes += 2 * T;
+    postMessage({ tipo: "status", id, st: "aguardando" });
+  }
+  conselho(); resumo(); log(`Conselho: jogo calculado · ${ESTADO.jogoConselho.map(d => String(d).padStart(2, "0")).join(" ")}`, "r");
+  // 2) depois, procura sem parar
+  let n = 0;
+  while (rodando) {
+    ESTADO.rodadas++; await rodada(); n++;
+    if (n % 6 === 0) { conselho(); log(`Conselho: pesos reajustados · teste ${ESTADO.conselho.media.toFixed(3)} acerto/jogo`, "r"); }
+    resumo(); await dorme(pausa * 4);
+  }
+}
+onmessage = e => {
+  const m = e.data;
+  if (m.tipo === "iniciar") {
+    S = m.S; N = S.length; U = m.U; K = m.K; T = Math.min(300, Math.floor((N - 200) / 3)); pausa = m.pausa || 60;
+    preparar();
+    const salvo = m.estado && m.estado.N0 ? m.estado : null;
+    ESTADO = { N0: N, rodadas: salvo ? salvo.rodadas : 0, hipoteses: salvo ? salvo.hipoteses : 0, testes: salvo ? salvo.testes : 0, desde: salvo ? salvo.desde : new Date().toISOString(), ias: {} };
+    for (const id of Object.keys(IAS)) { const s = salvo && salvo.ias && salvo.ias[id];
+      ESTADO.ias[id] = { params: s ? s.params : { ...IAS[id].ini }, rodadas: s ? s.rodadas : 0, val: 0, teste: null, zTeste: null }; }
+    log(`Laboratório iniciado · ${Object.keys(IAS).length} IAs · ${N.toLocaleString("pt-BR")} sorteios · teste nos últimos ${T}`, "ok");
+    laco();
+  }
+  if (m.tipo === "parar") rodando = false;
+};
+</script>
 <script>
 "use strict";
 /* =====================================================================
@@ -243,9 +483,9 @@ const API_BASE = "https://servicebus2.caixa.gov.br/portaldeloterias/api/";
 // Modalidades. A Mega-Sena mantém as chaves antigas de armazenamento (nada se perde).
 const MODS = {
   megasena: { id: "megasena", nome: "Mega-Sena", U: 60, K: 6, base: "DADOS_BASE", bola: "", min: 1,
-    chExtra: "estudo_estatistico_extra_v1", chIA: "estudo_estatistico_ia_v2", chSug: "estudo_estatistico_sugestoes_v1", chEsp: "estudo_estatistico_virada_v1" },
+    chExtra: "estudo_estatistico_extra_v1", chIA: "estudo_estatistico_ia_v2", chSug: "estudo_estatistico_sugestoes_v1", chEsp: "estudo_estatistico_virada_v1", chLab: "estudo_lab_megasena_v1" },
   quina: { id: "quina", nome: "Quina", U: 80, K: 5, base: "DADOS_QUINA", bola: "roxa", min: 1000,
-    chExtra: "estudo_quina_extra_v1", chIA: "estudo_quina_ia_v1", chSug: "estudo_quina_sugestoes_v1", chEsp: "estudo_quina_saojoao_v1" },
+    chExtra: "estudo_quina_extra_v1", chIA: "estudo_quina_ia_v1", chSug: "estudo_quina_sugestoes_v1", chEsp: "estudo_quina_saojoao_v1", chLab: "estudo_lab_quina_v1" },
 };
 let M = MODS[localStorage.getItem("estudo_mod")] || MODS.megasena;
 let GEN = 0;   // muda a cada troca de modalidade (descarta contas antigas que terminarem depois)
@@ -508,13 +748,16 @@ function jogosAtuais(A, IA) {
   const j = {};
   if (IA) { j["IA combinada"] = IA.jogoComb; j["Rede neural"] = IA.jogoRede; j["Cadeia de Markov"] = IA.jogoMarkov; }
   j["Campeãs de sempre"] = A.top6; j["Quentes do momento"] = A.top6r; j["Tendência"] = top6De(A.fp);
+  if (LAB.estado && LAB.estado.jogoConselho && LAB.N === A.N) j["Conselho de IAs"] = LAB.estado.jogoConselho;
   const p = A.porDia.find(x => x.proximo);
   if (p) { j[`Dia (${p.dia}) · sequência 1`] = p.top6; j[`Dia (${p.dia}) · sequência 2`] = p.top6r; }
   return j;
 }
 function registrarSugestoes(A, IA) {
-  const alvo = A.lista[A.N - 1][0] + 1, l = lerSug();
-  if (l.some(r => r.alvo === alvo)) return;
+  const alvo = A.lista[A.N - 1][0] + 1, l = lerSug(), ja = l.find(r => r.alvo === alvo);
+  if (ja) {   // acrescenta jogos que ficaram prontos depois (ex.: conselho de IAs), sem mudar os já guardados
+    if (!ja.resultado) { let mudou = false; for (const [k, v] of Object.entries(jogosAtuais(A, IA))) if (!ja.jogos[k]) { ja.jogos[k] = v; mudou = true; } if (mudou) gravarSug(l); }
+    return; }
   l.push({ alvo, criadoEm: new Date().toISOString(), baseAte: alvo - 1, jogos: jogosAtuais(A, IA) });
   gravarSug(l);
 }
@@ -766,11 +1009,12 @@ const ICONES = {
   admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   virada: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="2.5"/></svg>',
   saojoao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-7.5z"/><path d="M5 21l14-3M19 21L5 18"/></svg>',
+  lab: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg>',
   acertos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg>',
 };
 const ABAS_FIXAS = [["ia", "Inteligência", "IA"], ["acertos", "Acertos", "Acertos"], ["dias", "Por dia", "Dias"],
   ["combos", "Combinações", "Combos"], ["desd", "Desdobramento", "Desdobr."], ["mapa", "Mapa", "Mapa"]];
-const ABAS_DE = () => [["geral", "Visão geral", "Geral"], [ESP().aba, ESP().nome, ESP().curto], ...ABAS_FIXAS];
+const ABAS_DE = () => [["geral", "Visão geral", "Geral"], [ESP().aba, ESP().nome, ESP().curto], ["lab", "Laboratório de IAs", "Lab IA"], ...ABAS_FIXAS];
 let abaAtual = localStorage.getItem("estudo_aba") || "geral";
 const abasVisiveis = () => SOU_ADMIN ? ABAS_DE().concat([["admin", "Admin", "Admin"]]) : ABAS_DE();
 function montarMods() {
@@ -783,6 +1027,7 @@ function montarAbas() {
   if (!abasVisiveis().some(([id]) => id === abaAtual)) abaAtual = "geral";
   const html = abasVisiveis().map(([id, nome]) => `<button class="aba${id === abaAtual ? " ativa" : ""}" data-aba="${id}">${ICONES[id]}${nome}</button>`).join("");
   $("abas").innerHTML = html;
+  document.body.style.setProperty("--menu-linhas", Math.ceil(abasVisiveis().length / 5));
   $("menuInf").innerHTML = abasVisiveis().map(([id, , curto]) => `<button class="${id === abaAtual ? "ativa" : ""}" data-aba="${id}">${ICONES[id]}${curto}</button>`).join("");
   document.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
 }
@@ -938,13 +1183,110 @@ function render() {
       ${Object.entries(r.jogos).map(([k, v]) => `<div class="combo"><span style="font-size:12.5px;min-width:0">${k}<br><b style="color:${r.acertos[k] >= 3 ? "var(--amar)" : r.acertos[k] ? "var(--v1)" : "var(--txt3)"}">${r.acertos[k]} acerto(s)</b></span>
         <div class="bolas">${bolasConf(v, saiu)}</div></div>`).join("")}</section>`; }).join("")}`;
 
-  const paineis = { geral, [ESP().aba]: htmlEspecial(), ia, acertos, dias, combos, desd, mapa, admin: SOU_ADMIN ? htmlAdmin() : "" };
+  const paineis = { geral, [ESP().aba]: htmlEspecial(), lab: htmlLab(), ia, acertos, dias, combos, desd, mapa, admin: SOU_ADMIN ? htmlAdmin() : "" };
   $("conteudo").innerHTML = abasVisiveis().map(([id]) => `<div class="painel${id === abaAtual ? " ativo" : ""}" id="p-${id}">${paineis[id]}</div>`).join("");
-  ligarDesdobramento(); animarBarras();
+  ligarDesdobramento(); animarBarras(); atualizarLabDOM();
   const bh = $("btnBaixarHist"); if (bh) bh.onclick = baixarHistorico;
   const vd = $("virDesd"); if (vd) vd.onclick = () => { desdSel = new Set(VR_ATUAL.top10Comb); render(); trocarAba("desd"); };
   ligarAdmin();
 }
+
+/* ------------------------------------------------------------ Laboratório de IAs (tela) */
+const LAB = { worker: null, estado: null, nomes: {}, st: {}, linhas: [], N: 0, inicio: 0, mod: null };
+function pararLab() { if (LAB.worker) { LAB.worker.terminate(); LAB.worker = null; } }
+function iniciarLab() {
+  pararLab();
+  let salvo = null; try { salvo = JSON.parse(localStorage.getItem(M.chLab) || "null"); } catch (e) {}
+  Object.assign(LAB, { estado: salvo && salvo.estado ? salvo.estado : null, nomes: salvo ? salvo.nomes || {} : {}, st: {}, linhas: [], N: A.N, inicio: Date.now(), mod: M.id });
+  try {
+    const url = URL.createObjectURL(new Blob([$("labCodigo").textContent], { type: "text/javascript" }));
+    const w = new Worker(url), g = GEN; LAB.worker = w;
+    w.onmessage = e => { if (g !== GEN) return; recebeLab(e.data); };
+    w.onerror = e => { labLinha("Erro no laboratório: " + (e.message || "desconhecido"), "a"); };
+    w.postMessage({ tipo: "iniciar", S: A.S, U: M.U, K: M.K, pausa: 80, estado: LAB.estado });
+  } catch (e) { labLinha("Este aparelho não conseguiu iniciar o laboratório.", "a"); }
+}
+function labLinha(tx, cls = "") {
+  const h = new Date(), hora = [h.getHours(), h.getMinutes(), h.getSeconds()].map(dd).join(":");
+  LAB.linhas.push([hora + "  " + tx, cls]); if (LAB.linhas.length > 14) LAB.linhas.shift();
+  const c = $("labConsole"); if (c) { const d = document.createElement("div"); d.className = cls; d.textContent = hora + "  " + tx; c.appendChild(d); while (c.children.length > 14) c.firstChild.remove(); }
+}
+let labSalvoEm = 0;
+function recebeLab(m) {
+  if (m.tipo === "log") labLinha(m.tx, m.cls);
+  if (m.tipo === "status") { LAB.st[m.id] = m.st; const card = $("ialab-" + m.id); if (card) { card.classList.toggle("ativa", m.st !== "aguardando");
+    const c = card.querySelector(".chipst"); c.className = "chipst st-" + m.st; c.textContent = m.st; const b = card.querySelector(".barra i"); if (b) b.style.width = m.st === "treinando" ? "35%" : m.st === "testando" ? "75%" : "100%"; } }
+  if (m.tipo === "estado") {
+    const primeiro = !LAB.estado || !LAB.estado.jogoConselho;
+    LAB.estado = m.estado; LAB.nomes = m.nomes;
+    if (Date.now() - labSalvoEm > 15000) { labSalvoEm = Date.now(); try { localStorage.setItem(M.chLab, JSON.stringify({ estado: LAB.estado, nomes: LAB.nomes })); } catch (e) {} }
+    if (primeiro && A) registrarSugestoes(A, IA);
+    atualizarLabDOM();
+  }
+}
+const pctTxt = x => br(x * 100, x > 0.99 ? 1 : 0) + "%";
+function atualizarLabDOM() {
+  const E = LAB.estado; if (!E || !$("labRodadas")) return;
+  $("labRodadas").textContent = E.rodadas.toLocaleString("pt-BR");
+  $("labTestes").textContent = E.testes.toLocaleString("pt-BR");
+  $("labHip").textContent = E.hipoteses.toLocaleString("pt-BR");
+  const ac = ACASO(); let melhorT = 0;
+  for (const [id, e] of Object.entries(E.ias)) { const card = $("ialab-" + id); if (!card) continue;
+    if (e.teste != null) melhorT = Math.max(melhorT, e.teste);
+    const peso = E.conselho && E.conselho.pesos ? E.conselho.pesos[id] : 0;
+    card.querySelector(".mini").innerHTML = `<span>teste <b>${e.teste == null ? "…" : br(e.teste, 3)}</b> <small>(acaso ${br(ac, 3)})</small></span><span>peso <b>${br((peso || 0) * 100, 0)}%</b></span>`; }
+  $("labMelhor").textContent = melhorT ? br(melhorT, 3) : "…";
+  if (E.jogoConselho) $("labJogo").innerHTML = bolas(E.jogoConselho, "ouro");
+  if (E.conselho) $("labConselhoTxt").textContent = `Teste do conselho nos últimos sorteios: ${br(E.conselho.media, 3)} acerto/jogo (acaso ${br(ac, 3)}).`;
+  if (E.medidor) { const c = Math.max(0, E.medidor.confianca);
+    $("labConf").textContent = pctTxt(c);
+    $("labAgulha").style.transform = `rotate(${(c * 180 - 90).toFixed(1)}deg)`; $("labArco").setAttribute("stroke-dashoffset", (267 * (1 - c)).toFixed(0));
+    $("labMelhorIA").textContent = E.medidor.melhor ? (LAB.nomes[E.medidor.melhor] || [E.medidor.melhor])[0] : "—";
+    const al = $("labAlarme"); al.classList.toggle("on", !!E.medidor.alarme);
+    al.lastChild.textContent = E.medidor.alarme ? "Alarme: possível padrão encontrado!" : "Alarme: nenhum padrão real ainda"; }
+}
+setInterval(() => { const t = $("labTempo"); if (t && LAB.inicio) { const s = Math.floor((Date.now() - LAB.inicio) / 1000); t.textContent = `${dd(Math.floor(s / 3600))}:${dd(Math.floor(s / 60) % 60)}:${dd(s % 60)}`; } }, 1000);
+function htmlLab() {
+  const PC = (window.LAB_PC || {})[M.id], E = LAB.estado, ac = ACASO();
+  const nomes = Object.keys(LAB.nomes).length ? LAB.nomes : { freq: ["Frequência total", ""], quentes: ["Quentes", ""], tendencia: ["Tendência", ""], atrasadas: ["Atrasadas", ""], ciclos: ["Ciclos", ""],
+    markov: ["Cadeia de Markov", ""], bayes: ["Bayesiana", ""], knn: ["Vizinhos parecidos", ""], companheiras: ["Companheiras", ""], equilibrio: ["Equilíbrio", ""], logistica: ["Regressão logística", ""], arvores: ["Árvores de decisão", ""] };
+  const cards = Object.entries(nomes).map(([id, [nome, desc]]) => { const st = LAB.st[id] || "aguardando";
+    return `<div class="ialab${st !== "aguardando" ? " ativa" : ""}" id="ialab-${id}"><div class="topo"><h3>${nome}</h3><span class="chipst st-${st}">${st}</span></div><p>${desc}</p>
+      <div class="barra"><i style="width:${st === "treinando" ? 35 : st === "testando" ? 75 : 100}%"></i></div><div class="mini"><span>teste <b>…</b></span></div></div>`; }).join("")
+    + `<div class="ialab${IA ? "" : " ativa"}"><div class="topo"><h3>Rede neural profunda</h3><span class="chipst st-${IA ? "aguardando" : "treinando"}">${IA ? "pronta" : "treinando"}</span></div><p>553 parâmetros, aba Inteligência</p>
+      <div class="barra"><i style="width:${IA ? 100 : 40}%"></i></div><div class="mini"><span>teste <b>${IA ? br(IA.placar.rede.media, 3) : "…"}</b> <small>(acaso ${br(ac, 3)})</small></span></div></div>`
+    + `<div class="ialab"><div class="topo"><h3>Caçador de defeito físico</h3><span class="chipst st-${PC ? "aguardando" : "pensando"}">${PC ? "no computador" : "aguardando o computador"}</span></div><p>Local, época e 1ª bola sorteada</p>
+      <div class="barra"><i style="width:${PC ? 100 : 10}%"></i></div><div class="mini"><span>grupos analisados <b>${PC ? PC.grupos.length : "…"}</b></span></div></div>`;
+  const fis = PC ? PC.grupos.slice(0, 8).map(g => `<span>${esc(g.nome)} <small style="color:var(--txt3)">(${g.n} sort.)</small></span><div class="trilho"><i style="width:${Math.min(100, (1 - g.p_ajust) * 100).toFixed(0)}%"></i></div><span class="val" style="color:${g.p_ajust < 0.001 ? "var(--amar)" : g.p_ajust < 0.05 ? "#7fe6f7" : "var(--txt3)"}">${g.p_ajust < 0.001 ? "⚠ incomum" : g.p_ajust < 0.05 ? "atenção" : "normal"}</span>`).join("")
+    : `<p class="nota" style="grid-column:1/-1">O computador ainda não enviou esta análise. Ela roda de hora em hora no computador, que tem o local e a ordem de cada sorteio.</p>`;
+  const linhas = LAB.linhas.map(([t, c]) => `<div class="${c}">${esc(t)}</div>`).join("");
+  return `
+  <section class="card w12"><div class="vivo"><div class="radar${LAB.worker ? "" : " parado"}"><i></i><i></i><i></i><b></b></div>
+    <div style="flex:1;min-width:220px"><h2>${LAB.worker ? "IAs trabalhando agora" : "Laboratório parado"}</h2>
+    <p class="nota">Rodada <b id="labRodadas" style="color:var(--txt)">${E ? E.rodadas.toLocaleString("pt-BR") : 0}</b> · <span id="labTempo">00:00:00</span> trabalhando neste aparelho · ${M.nome}</p>
+    <p class="nota">${PC ? `Computador: última rodada em ${esc(PC.gerado_em)} · roda de hora em hora` : "Computador: aguardando a primeira rodada"}</p></div></div>
+    <div class="contador"><div class="kpi"><b id="labTestes">${E ? E.testes.toLocaleString("pt-BR") : 0}</b><span>testes feitos</span></div>
+      <div class="kpi"><b id="labHip">${E ? E.hipoteses.toLocaleString("pt-BR") : 0}</b><span>ideias testadas</span></div>
+      <div class="kpi"><b id="labMelhor">…</b><span>melhor acerto/jogo no teste (acaso ${br(ac, 3)})</span></div></div></section>
+  <section class="card w12"><h2>Conselho de IAs <span class="tag roxa">votam juntas</span></h2>
+    <p class="nota">Cada IA testa ideias novas sem parar. Uma ideia só é aceita se for melhor num trecho de <b>validação</b>, e depois é conferida num trecho de <b>teste</b> que ela nunca viu. O peso do voto de cada IA vem da validação.</p>
+    <div class="ias">${cards}</div>
+    <h3 style="margin-top:16px">Jogo do conselho para o próximo sorteio</h3><div class="bolas" id="labJogo"><span class="nota">calculando…</span></div>
+    <p class="nota" id="labConselhoTxt" style="margin-top:8px">O jogo do conselho entra no acompanhamento de acertos, para ser conferido de verdade a cada sorteio.</p></section>
+  <section class="card w6"><h2>Alguma IA está acima do acaso?</h2>
+    <div class="medidor"><svg viewBox="0 0 210 120"><defs><linearGradient id="labG" x1="0" x2="1"><stop offset="0" stop-color="#22e3a0"/><stop offset=".7" stop-color="#7c6cff"/><stop offset="1" stop-color="#ffc857"/></linearGradient></defs>
+      <path d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16" stroke-linecap="round"/>
+      <path id="labArco" d="M20 105 A85 85 0 0 1 190 105" fill="none" stroke="url(#labG)" stroke-width="16" stroke-linecap="round" stroke-dasharray="267" stroke-dashoffset="267"/>
+      <line id="labAgulha" x1="105" y1="105" x2="105" y2="34" stroke="#e8ecff" stroke-width="3" stroke-linecap="round" style="transform-origin:105px 105px;transform:rotate(-90deg);transition:transform 1s"/>
+      <circle cx="105" cy="105" r="6" fill="#e8ecff"/></svg>
+    <div style="flex:1;min-width:200px"><p class="nota"><b style="color:var(--txt)" id="labConf">…</b> de confiança de que a melhor IA (<span id="labMelhorIA">—</span>) não está só com sorte, já descontando que são várias IAs tentando.</p>
+      <p class="nota">O alarme só acende acima de <b style="color:var(--txt)">99,9%</b>, para não confundir sorte com descoberta.</p>
+      <span class="alarme" id="labAlarme"><i></i><span>Alarme: nenhum padrão real ainda</span></span></div></div></section>
+  <section class="card w6"><h2>Caçador de defeito físico</h2><p class="nota">Procura dezenas favorecidas por um local, uma época (equipamento) ou na 1ª bola sorteada. Barra cheia = incomum.</p>
+    <div class="fis">${fis}</div></section>
+  <section class="card w12"><h2>O que estão fazendo agora</h2><div class="console" id="labConsole">${linhas}</div></section>`;
+}
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 let VR_ATUAL = null;
 function htmlEspecial() {
@@ -1027,7 +1369,7 @@ async function iniciarIA() {
   render();
 }
 const baseOk = () => LISTA.length >= M.min;
-function analisarERender() { A = baseOk() ? analisar(LISTA) : null; render(); if (A) iniciarIA(); }
+function analisarERender() { A = baseOk() ? analisar(LISTA) : null; if (A) iniciarLab(); else pararLab(); render(); if (A) iniciarIA(); }
 async function ciclo() {
   const g = GEN, antes = LISTA.length;
   const nova = await atualizar(LISTA);
