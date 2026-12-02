@@ -160,6 +160,17 @@ body.travado>*:not(.portao):not(.fundo){filter:blur(6px);pointer-events:none;use
 .estado{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px}
 .estado.ok{background:rgba(34,227,160,.15);color:var(--v1)}.estado.bloq{background:rgba(255,122,107,.15);color:var(--verm)}
 @media (max-width:620px){.form-admin{grid-template-columns:1fr}.pessoa{grid-template-columns:1fr}.pessoa .bts{justify-content:flex-start}}
+/* seletor de modalidade */
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:12px}
+.mod{font:inherit;display:flex;align-items:center;gap:12px;text-align:left;color:var(--txt);background:var(--vidro);border:1px solid var(--borda);border-radius:18px;padding:12px 14px;cursor:pointer;transition:transform .15s,box-shadow .2s,border-color .2s}
+.mod:hover{transform:translateY(-1px);border-color:var(--borda2)}
+.mod b{display:block;font-size:15px}.mod small{color:var(--txt3);font-size:12px}
+.mod .cor{width:34px;height:34px;border-radius:11px;flex:none}
+.mod[data-mod="megasena"] .cor{background:linear-gradient(135deg,#2bf0ae,#0a8f68);box-shadow:0 0 18px rgba(34,227,160,.35)}
+.mod[data-mod="quina"] .cor{background:linear-gradient(135deg,#8f80ff,#3a2bb8);box-shadow:0 0 18px rgba(124,108,255,.4)}
+.mod.on{background:linear-gradient(135deg,rgba(124,108,255,.22),rgba(34,227,160,.12));border-color:rgba(143,128,255,.8);box-shadow:0 0 0 1px rgba(143,128,255,.5),0 8px 30px rgba(124,108,255,.35)}
+body.m-quina .hero-card{background:linear-gradient(135deg,rgba(124,108,255,.22),rgba(34,227,160,.08))}
+@media (max-width:820px){.mods{grid-template-columns:1fr 1fr}}
 /* menu inferior (celular) */
 .menu-inf{display:none}
 @media (max-width:820px){
@@ -197,8 +208,8 @@ body.travado>*:not(.portao):not(.fundo){filter:blur(6px);pointer-events:none;use
   </div>
 </header>
 
-<section class="hero"><div class="hero-card">
-  <div class="rotulo">Último resultado</div>
+<section class="hero"><div class="mods" id="mods"></div><div class="hero-card">
+  <div class="rotulo" id="rotuloUlt">Último resultado</div>
   <div class="hero-linha"><div id="ultimoInfo" style="font-size:14px;color:var(--txt2)"></div></div>
   <div class="bolas" id="ultimoBolas" style="margin-top:10px"></div>
   <div class="kpis" id="kpis"></div>
@@ -219,6 +230,7 @@ body.travado>*:not(.portao):not(.fundo){filter:blur(6px);pointer-events:none;use
 <script src="config.js"></script>
 <script src="admin_local.js" onerror="void 0"></script>
 <script src="dados.js"></script>
+<script src="dados_quina.js" onerror="void 0"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -227,10 +239,21 @@ body.travado>*:not(.portao):not(.fundo){filter:blur(6px);pointer-events:none;use
    rede neural (perceptron multicamadas treinado no próprio aparelho) e
    IA combinada (média dos rankings). Desdobramento com garantia.
    ===================================================================== */
-const API = "https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/";
-const CHAVE = "estudo_estatistico_extra_v1";
-const CHAVE_IA = "estudo_estatistico_ia_v2";
+const API_BASE = "https://servicebus2.caixa.gov.br/portaldeloterias/api/";
+// Modalidades. A Mega-Sena mantém as chaves antigas de armazenamento (nada se perde).
+const MODS = {
+  megasena: { id: "megasena", nome: "Mega-Sena", U: 60, K: 6, base: "DADOS_BASE", bola: "", min: 1,
+    chExtra: "estudo_estatistico_extra_v1", chIA: "estudo_estatistico_ia_v2", chSug: "estudo_estatistico_sugestoes_v1", chEsp: "estudo_estatistico_virada_v1" },
+  quina: { id: "quina", nome: "Quina", U: 80, K: 5, base: "DADOS_QUINA", bola: "roxa", min: 1000,
+    chExtra: "estudo_quina_extra_v1", chIA: "estudo_quina_ia_v1", chSug: "estudo_quina_sugestoes_v1", chEsp: "estudo_quina_saojoao_v1" },
+};
+let M = MODS[localStorage.getItem("estudo_mod")] || MODS.megasena;
+let GEN = 0;   // muda a cada troca de modalidade (descarta contas antigas que terminarem depois)
 const RECENTES = 100, TESTE = 200;
+const NOMES_AC = { 2: "duque", 3: "terno", 4: "quadra", 5: "quina", 6: "sena" };
+const combN = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
+const probAc = k => combN(M.K, k) * combN(M.U - M.K, M.K - k) / combN(M.U, M.K);   // chance de k acertos ao acaso
+const ACASO = () => M.K * M.K / M.U;
 const $ = id => document.getElementById(id);
 const dd = n => String(n).padStart(2, "0");
 const br = (x, c = 1) => Number(x).toFixed(c).replace(".", ",");
@@ -243,22 +266,24 @@ const intervalo = n => Array.from({ length: n }, (_, i) => i + 1);
 /* ------------------------------------------------------------ dados */
 function carregar() {
   const mapa = new Map();
-  for (const r of (window.DADOS_BASE || [])) mapa.set(r[0], r);
-  try { for (const r of JSON.parse(localStorage.getItem(CHAVE) || "[]")) if (!mapa.has(r[0])) mapa.set(r[0], r); } catch (e) {}
+  for (const r of (window[M.base] || [])) mapa.set(r[0], r);
+  try { for (const r of JSON.parse(localStorage.getItem(M.chExtra) || "[]")) if (!mapa.has(r[0])) mapa.set(r[0], r); } catch (e) {}
   return [...mapa.values()].sort((a, b) => a[0] - b[0]);
 }
 function guardarExtra(lista) {
-  const base = new Set((window.DADOS_BASE || []).map(r => r[0]));
-  try { localStorage.setItem(CHAVE, JSON.stringify(lista.filter(r => !base.has(r[0])))); } catch (e) {}
+  const base = new Set((window[M.base] || []).map(r => r[0]));
+  try { localStorage.setItem(M.chExtra, JSON.stringify(lista.filter(r => !base.has(r[0])))); } catch (e) {}
 }
 function deJson(j) {
   const dez = j.listaDezenas.map(Number).sort((a, b) => a - b);
   const [d, m, a] = j.dataApuracao.split("/");
-  if (dez.length !== 6 || new Set(dez).size !== 6 || dez.some(x => x < 1 || x > 60)) throw new Error("dezenas inválidas");
-  return [j.numero, `${a}-${m}-${d}`, ...dez];
+  if (dez.length !== M.K || new Set(dez).size !== M.K || dez.some(x => x < 1 || x > M.U)) throw new Error("dezenas inválidas");
+  const r = [j.numero, `${a}-${m}-${d}`, ...dez];
+  if (M.id === "quina") r.push(j.indicadorConcursoEspecial === 2 && +m === 6 ? 1 : 0);   // marca a Quina de São João
+  return r;
 }
 async function buscar(n) {
-  const r = await fetch(API + (n || ""), { cache: "no-store" });
+  const r = await fetch(API_BASE + M.id + "/" + (n || ""), { cache: "no-store" });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
@@ -270,6 +295,7 @@ async function atualizar(lista) {
     const tem = new Set(lista.map(r => r[0]));
     const faltam = []; for (let n = 1; n <= ult.numero; n++) if (!tem.has(n)) faltam.push(n);
     if (!faltam.length) { status(`Tudo em dia · concurso ${ult.numero}`); return lista; }
+    if (lista.length < M.min) { status(`Base da ${M.nome} sendo baixada pelo computador`, false); return lista; }
     let novos = 0;
     for (const n of faltam.slice(-60)) {
       status(`Buscando concurso ${n}…`);
@@ -291,15 +317,15 @@ function combinacoes(arr, k, cb, ini = 0, atual = []) {
   if (atual.length === k) { cb(atual); return; }
   for (let i = ini; i < arr.length; i++) { atual.push(arr[i]); combinacoes(arr, k, cb, i + 1, atual); atual.pop(); }
 }
-const contar = S => { const c = new Array(61).fill(0); for (const s of S) for (const d of s) c[d]++; return c; };
-const rankingDe = c => intervalo(60).sort((a, b) => c[b] - c[a] || a - b);
-const top6De = c => rankingDe(c).slice(0, 6).sort((a, b) => a - b);
+const contar = S => { const c = new Array(M.U + 1).fill(0); for (const s of S) for (const d of s) c[d]++; return c; };
+const rankingDe = c => intervalo(M.U).sort((a, b) => c[b] - c[a] || a - b);
+const top6De = c => rankingDe(c).slice(0, M.K).sort((a, b) => a - b);
 function aleatorio(semente) { let s = semente | 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s);
   t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 /* ------------------------------------------------------------ estatística clássica */
 function analisar(lista) {
-  const N = lista.length, S = lista.map(r => r.slice(2, 8));
+  const N = lista.length, S = lista.map(r => r.slice(2, 2 + M.K));
   const f = contar(S), fAntes = contar(S.slice(0, -1));
   const rk = rankingDe(f), rkA = rankingDe(fAntes); const posA = {}; rkA.forEach((d, i) => posA[d] = i + 1);
   const top10 = rk.slice(0, 10).map((d, i) => ({ d, v: f[d], pct: f[d] / N * 100, pos: i + 1, mudou: posA[d] - (i + 1) }));
@@ -308,7 +334,7 @@ function analisar(lista) {
   const top10r = rkr.slice(0, 10).map(d => ({ d, v: fr[d] }));
   const top6 = top6De(f), top6r = top6De(fr);
   const ultimaVez = {}; S.forEach((s, i) => s.forEach(d => ultimaVez[d] = i));
-  const atrasadas = intervalo(60).map(d => ({ d, v: N - 1 - (ultimaVez[d] ?? -1) })).sort((a, b) => b.v - a.v || a.d - b.d).slice(0, 10);
+  const atrasadas = intervalo(M.U).map(d => ({ d, v: N - 1 - (ultimaVez[d] ?? -1) })).sort((a, b) => b.v - a.v || a.d - b.d).slice(0, 10);
   function combos(k) {
     const c = new Map(), ult = new Map();
     S.forEach((s, i) => combinacoes(s, k, cb => { const key = cb.join("-"); c.set(key, (c.get(key) || 0) + 1); ult.set(key, lista[i][0]); }));
@@ -321,11 +347,11 @@ function analisar(lista) {
   const rep6 = [...seis.entries()].filter(([, v]) => v > 1);
   const viz = new Map(); let comViz = 0, comTres = 0, maior = [1, null];
   S.forEach((s, i) => { let tem = false, run = 1, best = 1;
-    for (let j = 0; j < 5; j++) { if (s[j + 1] === s[j] + 1) { const k = s[j] + "-" + s[j + 1]; viz.set(k, (viz.get(k) || 0) + 1); tem = true; run++; best = Math.max(best, run); } else run = 1; }
+    for (let j = 0; j < M.K - 1; j++) { if (s[j + 1] === s[j] + 1) { const k = s[j] + "-" + s[j + 1]; viz.set(k, (viz.get(k) || 0) + 1); tem = true; run++; best = Math.max(best, run); } else run = 1; }
     if (tem) comViz++; if (best >= 3) comTres++; if (best > maior[0]) maior = [best, lista[i][0]]; });
   const vizinhos = [...viz.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10).map(([k, v]) => ({ itens: k.split("-").map(Number), v }));
   // ponderada no tempo
-  const MEIA = 150, fp = new Array(61).fill(0);
+  const MEIA = 150, fp = new Array(M.U + 1).fill(0);
   S.forEach((s, i) => { const w = Math.pow(0.5, (N - 1 - i) / MEIA); s.forEach(d => fp[d] += w); });
   // dias da semana
   const diaDe = iso => new Date(iso + "T12:00:00").getDay();
@@ -338,9 +364,9 @@ function analisar(lista) {
     return { dia: DIAS[w], ordem: i + 1, n: dS.length, nRec: Math.min(50, dS.length), top6: top6De(contar(dS)), top6r: top6De(contar(dS.slice(-50))), proximo: prox && prox.getDay() === w }; });
   const proxTxt = prox ? `${DIAS[prox.getDay()]}, ${dd(prox.getDate())}/${dd(prox.getMonth() + 1)}` : "—";
   // acima do acaso (Monte Carlo)
-  const rnd = aleatorio(20261201), urna = intervalo(60), ord = [];
-  for (let s_ = 0; s_ < 300; s_++) { const c = new Array(61).fill(0);
-    for (let n = 0; n < N; n++) for (let j = 0; j < 6; j++) { const r = j + Math.floor(rnd() * (60 - j)); const t = urna[j]; urna[j] = urna[r]; urna[r] = t; c[urna[j]]++; }
+  const rnd = aleatorio(20261201), urna = intervalo(M.U), ord = [];
+  for (let s_ = 0; s_ < 300; s_++) { const c = new Array(M.U + 1).fill(0);
+    for (let n = 0; n < N; n++) for (let j = 0; j < M.K; j++) { const r = j + Math.floor(rnd() * (M.U - j)); const t = urna[j]; urna[j] = urna[r]; urna[r] = t; c[urna[j]]++; }
     ord.push(c.slice(1).sort((x, y) => y - x)); }
   top10.forEach((t, i) => t.acaso = 1 - ord.filter(o => o[i] >= t.v).length / ord.length);
   return { N, S, lista, f, fr, fp, top10, menos10, top10r, top6, top6r, atrasadas, duplas, trincas, quadras, rep6, vizinhos,
@@ -350,29 +376,29 @@ function analisar(lista) {
 /* ------------------------------------------------------------ modelos de IA */
 // Características de cada dezena num momento t (usando só os sorteios anteriores a t)
 function prepararCaracteristicas(S) {
-  const N = S.length, P = [new Int32Array(61)];
+  const U = M.U, K = M.K, N = S.length, P = [new Int32Array(U + 1)];
   for (let t = 0; t < N; t++) { const p = Int32Array.from(P[t]); for (const d of S[t]) p[d]++; P.push(p); }
-  const T = Array.from({ length: 61 }, () => new Float64Array(61)), rowSum = new Float64Array(61);
-  const ew = new Float64Array(61), decai = Math.pow(0.5, 1 / 150);
-  const ultimo = new Int32Array(61).fill(-1);
+  const T = Array.from({ length: U + 1 }, () => new Float64Array(U + 1)), rowSum = new Float64Array(U + 1);
+  const ew = new Float64Array(U + 1), decai = Math.pow(0.5, 1 / 150);
+  const ultimo = new Int32Array(U + 1).fill(-1);
   const linhas = [];   // para t = 0..N : vetor 60 x F
   const F = 9;
   for (let t = 0; t <= N; t++) {
-    if (t >= 2) { const a = S[t - 2], b = S[t - 1]; for (const x of a) { for (const y of b) T[x][y]++; rowSum[x] += 6; } }
-    if (t >= 1) { for (let d = 1; d <= 60; d++) ew[d] *= decai; for (const d of S[t - 1]) { ew[d] += 1; ultimo[d] = t - 1; } }
-    const X = new Float32Array(60 * F);
+    if (t >= 2) { const a = S[t - 2], b = S[t - 1]; for (const x of a) { for (const y of b) T[x][y]++; rowSum[x] += K; } }
+    if (t >= 1) { for (let d = 1; d <= U; d++) ew[d] *= decai; for (const d of S[t - 1]) { ew[d] += 1; ultimo[d] = t - 1; } }
+    const X = new Float32Array(U * F);
     const janela = (w, d) => { const a = Math.max(0, t - w); return t - a ? (P[t][d] - P[a][d]) / (t - a) * 10 : 1; };
-    let ewSoma = 0; for (let d = 1; d <= 60; d++) ewSoma += ew[d];
+    let ewSoma = 0; for (let d = 1; d <= U; d++) ewSoma += ew[d];
     const prev = t >= 1 ? S[t - 1] : [];
-    for (let d = 1; d <= 60; d++) {
-      let mk = 0; for (const a of prev) mk += (T[a][d] + 1) / (rowSum[a] + 60);
+    for (let d = 1; d <= U; d++) {
+      let mk = 0; for (const a of prev) mk += (T[a][d] + 1) / (rowSum[a] + U);
       const o = (d - 1) * F;
-      X[o] = t ? P[t][d] / t * 10 : 1;          // frequência total
+      X[o] = t ? P[t][d] / t * 10 * 6 / K * U / 60 : 1;          // frequência total
       X[o + 1] = janela(10, d); X[o + 2] = janela(25, d); X[o + 3] = janela(50, d); X[o + 4] = janela(100, d);
       X[o + 5] = Math.min(ultimo[d] < 0 ? 60 : t - 1 - ultimo[d], 60) / 20;   // atraso
-      X[o + 6] = prev.length ? mk / prev.length * 60 : 1;                     // Markov
+      X[o + 6] = prev.length ? mk / prev.length * U : 1;                     // Markov
       X[o + 7] = prev.includes(d) ? 1 : 0;                                    // saiu no último
-      X[o + 8] = ewSoma ? ew[d] / ewSoma * 60 : 1;                            // ponderada no tempo
+      X[o + 8] = ewSoma ? ew[d] / ewSoma * U : 1;                            // ponderada no tempo
     }
     linhas.push(X);
   }
@@ -418,9 +444,9 @@ function criarRede(F, semente) {
 }
 
 async function treinarRede(car, S, ate, epocas, semente, aoProgresso) {
-  const { linhas, F } = car, INI = 100;
+  const { linhas, F } = car, INI = Math.max(100, ate - 3000);   // no máximo os 3.000 sorteios mais recentes
   const amostras = [];
-  for (let t = INI; t < ate; t++) { const presentes = new Set(S[t]); for (let d = 1; d <= 60; d++) amostras.push([t, d, presentes.has(d) ? 1 : 0]); }
+  for (let t = INI; t < ate; t++) { const presentes = new Set(S[t]); for (let d = 1; d <= M.U; d++) amostras.push([t, d, presentes.has(d) ? 1 : 0]); }
   const rede = criarRede(F, semente), rnd = aleatorio(semente + 7), LOTE = 256;
   let perda = 0;
   for (let e = 0; e < epocas; e++) {
@@ -437,18 +463,18 @@ async function treinarRede(car, S, ate, epocas, semente, aoProgresso) {
   aoProgresso(1);
   return { rede, perda, amostras: amostras.length };
 }
-const pontuarRede = (rede, car, t) => { const s = new Array(61).fill(0); for (let d = 1; d <= 60; d++) s[d] = rede.prever(car.linhas[t].subarray((d - 1) * car.F, d * car.F)); return s; };
-const pontuarMarkov = (car, t) => { const s = new Array(61).fill(0); for (let d = 1; d <= 60; d++) s[d] = car.linhas[t][(d - 1) * car.F + 6]; return s; };
-const pontuarCol = (car, t, col) => { const s = new Array(61).fill(0); for (let d = 1; d <= 60; d++) s[d] = car.linhas[t][(d - 1) * car.F + col]; return s; };
+const pontuarRede = (rede, car, t) => { const s = new Array(M.U + 1).fill(0); for (let d = 1; d <= M.U; d++) s[d] = rede.prever(car.linhas[t].subarray((d - 1) * car.F, d * car.F)); return s; };
+const pontuarMarkov = (car, t) => { const s = new Array(M.U + 1).fill(0); for (let d = 1; d <= M.U; d++) s[d] = car.linhas[t][(d - 1) * car.F + 6]; return s; };
+const pontuarCol = (car, t, col) => { const s = new Array(M.U + 1).fill(0); for (let d = 1; d <= M.U; d++) s[d] = car.linhas[t][(d - 1) * car.F + col]; return s; };
 function combinar(listas) {   // IA combinada: média das posições em cada ranking
-  const pos = new Array(61).fill(0);
+  const pos = new Array(M.U + 1).fill(0);
   for (const s of listas) rankingDe(s).forEach((d, i) => pos[d] += i);
-  const sc = new Array(61).fill(0); for (let d = 1; d <= 60; d++) sc[d] = -pos[d]; return sc;
+  const sc = new Array(M.U + 1).fill(0); for (let d = 1; d <= M.U; d++) sc[d] = -pos[d]; return sc;
 }
 
 async function rodarIA(A, aoProgresso) {
   const ultimoN = A.lista[A.N - 1][0];
-  try { const c = JSON.parse(localStorage.getItem(CHAVE_IA) || "null"); if (c && c.ultimo === ultimoN && c.N === A.N) return c; } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem(M.chIA) || "null"); if (c && c.ultimo === ultimoN && c.N === A.N) return c; } catch (e) {}
   const car = prepararCaracteristicas(A.S); const N = A.N;
   // 1) teste honesto: treina sem os últimos 200 sorteios e mede nos 200
   const t0 = performance.now();
@@ -460,7 +486,7 @@ async function rodarIA(A, aoProgresso) {
     sc.combinada = combinar([sc.rede, sc.markov, sc.ponderada, sc.freq]);
     for (const k in sc) modelos[k].push(top6De(sc[k]).filter(d => alvo.has(d)).length);
   }
-  const placar = Object.fromEntries(Object.entries(modelos).map(([k, v]) => [k, { media: v.reduce((a, b) => a + b, 0) / v.length, quadras: v.filter(x => x >= 4).length, ternos: v.filter(x => x >= 3).length }]));
+  const placar = Object.fromEntries(Object.entries(modelos).map(([k, v]) => [k, { media: v.reduce((a, b) => a + b, 0) / v.length, quadras: v.filter(x => x >= 4).length, ternos: v.filter(x => x >= 3).length, duques: v.filter(x => x >= 2).length }]));
   // 2) modelo final: treina com tudo e pontua o próximo sorteio
   const final = await treinarRede(car, A.S, N, 3, 23, p => aoProgresso(0.45 + p * 0.55, "Treinando a rede neural com todos os sorteios"));
   const sc = { rede: pontuarRede(final.rede, car, N), markov: pontuarMarkov(car, N), ponderada: pontuarCol(car, N, 8), freq: pontuarCol(car, N, 0) };
@@ -469,16 +495,15 @@ async function rodarIA(A, aoProgresso) {
     parametros: criarRede(car.F, 1).parametros, placar,
     rede: sc.rede, markov: sc.markov, combinada: comb,
     jogoRede: top6De(sc.rede), jogoMarkov: top6De(sc.markov), jogoComb: top6De(comb), top10Comb: rankingDe(comb).slice(0, 10) };
-  try { localStorage.setItem(CHAVE_IA, JSON.stringify(res)); } catch (e) {}
+  try { localStorage.setItem(M.chIA, JSON.stringify(res)); } catch (e) {}
   return res;
 }
 
 /* ------------------------------------------------------------ acompanhamento dos acertos */
 // Antes de cada sorteio, os jogos sugeridos são "congelados" para o concurso seguinte.
 // Quando o resultado sai, o app confere e guarda os acertos de cada sugestão.
-const CHAVE_SUG = "estudo_estatistico_sugestoes_v1";
-const lerSug = () => { try { return JSON.parse(localStorage.getItem(CHAVE_SUG) || "[]"); } catch (e) { return []; } };
-const gravarSug = l => { try { localStorage.setItem(CHAVE_SUG, JSON.stringify(l)); } catch (e) {} };
+const lerSug = () => { try { return JSON.parse(localStorage.getItem(M.chSug) || "[]"); } catch (e) { return []; } };
+const gravarSug = l => { try { localStorage.setItem(M.chSug, JSON.stringify(l)); } catch (e) {} };
 function jogosAtuais(A, IA) {
   const j = {};
   if (IA) { j["IA combinada"] = IA.jogoComb; j["Rede neural"] = IA.jogoRede; j["Cadeia de Markov"] = IA.jogoMarkov; }
@@ -498,7 +523,7 @@ function conferirSugestoes(A) {
   const l = lerSug(); let mudou = false;
   for (const r of l) {
     const s = porNum.get(r.alvo);
-    if (s && !r.resultado) { r.resultado = s.slice(2, 8); r.data = s[1]; mudou = true; }
+    if (s && !r.resultado) { r.resultado = s.slice(2, 2 + M.K); r.data = s[1]; mudou = true; }
     if (r.resultado) { const sai = new Set(r.resultado); r.acertos = Object.fromEntries(Object.entries(r.jogos).map(([k, v]) => [k, v.filter(d => sai.has(d)).length])); }
   }
   if (mudou) gravarSug(l);
@@ -506,69 +531,75 @@ function conferirSugestoes(A) {
 }
 function baixarHistorico() {
   const blob = new Blob([JSON.stringify(lerSug(), null, 1)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `historico_sugestoes_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `historico_${M.id}_${new Date().toISOString().slice(0, 10)}.json`; a.click();
 }
 
-/* ------------------------------------------------------------ Mega da Virada */
-// Sorteio especial de 31/12, desde 2008 (concurso 1035). Quando o sorteio passa da meia-noite,
-// a fonte oficial registra a data de 01/01 (aconteceu em 2025) — conta como a Virada do ano anterior.
-const VIRADA_DESDE = 1035, CHAVE_VIR = "estudo_estatistico_virada_v1";
-function anoVirada(r) {
-  if (r[0] < VIRADA_DESDE) return null;
-  const [a, m, d] = r[1].split("-").map(Number);
-  if (m === 12 && d === 31) return a;
-  if (m === 1 && d === 1) return a - 1;
-  return null;
-}
-function analisarVirada(A, IA) {
-  const porAno = new Map();
-  for (const r of A.lista) { const a = anoVirada(r); if (a && !porAno.has(a)) porAno.set(a, r); }
-  const ed = [...porAno.entries()].sort((x, y) => x[0] - y[0]).map(([ano, r]) => ({ ano, n: r[0], data: r[1], dez: r.slice(2, 8) }));
+/* ------------------------------------------------------------ sorteios especiais (Mega da Virada, Quina de São João) */
+const ESPECIAIS = {
+  // Mega da Virada: 31/12, desde 2008 (concurso 1035). Se o sorteio passa da meia-noite, a fonte registra 01/01
+  // (aconteceu em 2025) — conta como a Virada do ano anterior.
+  megasena: { aba: "virada", nome: "Mega da Virada", curto: "Virada", tag: "sorteio especial de 31/12", da: "da Virada", na: "na Virada",
+    nas: n => `nas ${n} Viradas`, cada: "Virada", desde: "desde a primeira edição em 2008 (concurso 1035)",
+    ano: r => { if (r[0] < 1035) return null; const [a, m, d] = r[1].split("-").map(Number);
+      return m === 12 && d === 31 ? a : m === 1 && d === 1 ? a - 1 : null; },
+    data: ano => new Date(ano, 11, 31), dataTxt: "31/12" },
+  // Quina de São João: sorteio especial de junho, desde 2011. A marca vem do computador (dados_quina.js)
+  // ou, para os resultados novos, do indicador de concurso especial da fonte oficial.
+  quina: { aba: "saojoao", nome: "Quina de São João", curto: "S. João", tag: "sorteio especial de junho", da: "do São João", na: "no São João",
+    nas: n => `nas ${n} edições do São João`, cada: "São João", desde: "desde a primeira edição em 2011",
+    ano: r => r[7] === 1 ? +r[1].slice(0, 4) : null,
+    data: ano => new Date(ano, 5, 24), dataTxt: "por volta de 24/06" },
+};
+const ESP = () => ESPECIAIS[M.id];
+function analisarEspecial(A, IA) {
+  const E = ESP(), U = M.U, K = M.K, porAno = new Map();
+  for (const r of A.lista) { const a = E.ano(r); if (a && !porAno.has(a)) porAno.set(a, r); }
+  const ed = [...porAno.entries()].sort((x, y) => x[0] - y[0]).map(([ano, r]) => ({ ano, n: r[0], data: r[1], dez: r.slice(2, 2 + K) }));
   const V = ed.length; if (!V) return null;
   const SV = ed.map(e => e.dez), fv = contar(SV);
-  // ranking da Virada; empate desempata pela frequência geral
-  const rk = intervalo(60).sort((a, b) => fv[b] - fv[a] || A.f[b] - A.f[a] || a - b);
+  // ranking do especial; empate desempata pela frequência geral
+  const rk = intervalo(U).sort((a, b) => fv[b] - fv[a] || A.f[b] - A.f[a] || a - b);
   const ultimoAno = {}; ed.forEach(e => e.dez.forEach(d => ultimoAno[d] = e.ano));
   const top10 = rk.slice(0, 10).map(d => ({ d, v: fv[d], ult: ultimoAno[d] }));
-  const nunca = intervalo(60).filter(d => !fv[d]);
+  const nunca = intervalo(U).filter(d => !fv[d]);
   // acaso: 3000 simulações de V sorteios justos
-  const rnd = aleatorio(31122008), urna = intervalo(60); let maxIgual = 0, somaZeros = 0;
-  for (let s_ = 0; s_ < 3000; s_++) { const c = new Array(61).fill(0);
-    for (let n = 0; n < V; n++) for (let j = 0; j < 6; j++) { const r = j + Math.floor(rnd() * (60 - j)); const t = urna[j]; urna[j] = urna[r]; urna[r] = t; c[urna[j]]++; }
-    if (Math.max(...c) >= fv[rk[0]]) maxIgual++; for (let d = 1; d <= 60; d++) if (!c[d]) somaZeros++; }
-  // perfil: Viradas x todos os sorteios
+  const rnd = aleatorio(31122008), urna = intervalo(U); let maxIgual = 0, somaZeros = 0;
+  for (let s_ = 0; s_ < 3000; s_++) { const c = new Array(U + 1).fill(0);
+    for (let n = 0; n < V; n++) for (let j = 0; j < K; j++) { const r = j + Math.floor(rnd() * (U - j)); const t = urna[j]; urna[j] = urna[r]; urna[r] = t; c[urna[j]]++; }
+    if (Math.max(...c) >= fv[rk[0]]) maxIgual++; for (let d = 1; d <= U; d++) if (!c[d]) somaZeros++; }
+  // perfil: especiais x todos os sorteios
   const perfil = S => { let soma = 0, pares = 0, baixas = 0, altas = 0, viz = 0;
-    for (const s of S) { soma += s.reduce((a, b) => a + b, 0); pares += s.filter(d => d % 2 === 0).length; baixas += s.filter(d => d <= 30).length;
+    for (const s of S) { soma += s.reduce((a, b) => a + b, 0); pares += s.filter(d => d % 2 === 0).length; baixas += s.filter(d => d <= U / 2).length;
       altas += s.filter(d => d >= 32).length; if (s.some((d, i) => s[i + 1] === d + 1)) viz++; }
     const n = S.length; return { soma: soma / n, pares: pares / n, baixas: baixas / n, altas: altas / n, viz: viz / n * 100 }; };
   const pV = perfil(SV), pT = perfil(A.S);
   const repet = ed.slice(1).map((e, i) => e.dez.filter(d => ed[i].dez.includes(d)).length);
-  // jogos sugeridos para a Virada
+  // jogos sugeridos
   const comb2 = combinar([fv, A.f]);
   const combIA = IA && IA.combinada ? combinar([fv, IA.combinada]) : null;
   const base = rankingDe(combIA || comb2), anti = [];
-  for (const d of base) { if (d > 31 && !anti.some(x => Math.abs(x - d) === 1)) anti.push(d); if (anti.length === 6) break; }
-  const campeas = rk.slice(0, 6).sort((a, b) => a - b), r2 = rankingDe(comb2);
-  let mix = r2.slice(0, 6).sort((a, b) => a - b), k = 6;   // garante que seja diferente das campeãs
-  while (mix.join() === campeas.join() && k < 60) mix = r2.slice(0, 5).concat(r2[k++]).sort((a, b) => a - b);
-  const jogos = [["Campeãs da Virada", `As 6 que mais saíram nas ${V} Viradas`, campeas, "ouro", true],
-    ["Virada + histórico", "Média do ranking da Virada com o ranking de todos os sorteios", mix, "", false]];
-  if (combIA) jogos.push(["Virada + IA", "Média do ranking da Virada com a IA combinada", top6De(combIA), "roxa", false]);
-  jogos.push(["Anti-divisão da Virada", "Só dezenas acima de 31 e sem vizinhas: muita gente joga datas, então, se ganhar, a chance de dividir é menor", anti.sort((a, b) => a - b), "rosa", false]);
-  // próxima Virada
-  const hoje = new Date(); let proxAno = hoje.getFullYear();
-  if (hoje.getMonth() === 0 && hoje.getDate() === 1 && !porAno.has(proxAno - 1)) proxAno--;   // Virada ainda em andamento
-  else if (porAno.has(proxAno)) proxAno++;
-  const alvo = new Date(proxAno, 11, 31), faltam = Math.max(0, Math.ceil((alvo - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 864e5));
-  return { ed, V, fv, rk, top10, nunca, pMax: maxIgual / 3000, zerosEsperado: somaZeros / 3000, pV, pT,
+  for (const d of base) { if (d > 31 && !anti.some(x => Math.abs(x - d) === 1)) anti.push(d); if (anti.length === K) break; }
+  const campeas = rk.slice(0, K).sort((a, b) => a - b), r2 = rankingDe(comb2);
+  let mix = r2.slice(0, K).sort((a, b) => a - b), k = K;   // garante que seja diferente das campeãs
+  while (mix.join() === campeas.join() && k < U) mix = r2.slice(0, K - 1).concat(r2[k++]).sort((a, b) => a - b);
+  const jogos = [[`Campeãs ${E.da}`, `As ${K} que mais saíram ${E.nas(V)}`, campeas, "ouro", true],
+    [`${E.cada} + histórico`, `Média do ranking ${E.da} com o ranking de todos os sorteios`, mix, M.bola, false]];
+  if (combIA) jogos.push([`${E.cada} + IA`, `Média do ranking ${E.da} com a IA combinada`, top6De(combIA), M.id === "quina" ? "azul" : "roxa", false]);
+  jogos.push([`Anti-divisão ${E.da}`, "Só dezenas acima de 31 e sem vizinhas: muita gente joga datas, então, se ganhar, a chance de dividir é menor", anti.sort((a, b) => a - b), "rosa", false]);
+  // próxima edição
+  const hoje = new Date(), h0 = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()); let proxAno = hoje.getFullYear();
+  if (M.id === "megasena" && hoje.getMonth() === 0 && hoje.getDate() === 1 && !porAno.has(proxAno - 1)) proxAno--;   // Virada ainda em andamento
+  else if (porAno.has(proxAno) || h0 - E.data(proxAno) > 7 * 864e5) proxAno++;
+  const faltam = Math.max(0, Math.ceil((E.data(proxAno) - h0) / 864e5));
+  return { E, ed, V, fv, rk, top10, nunca, pMax: maxIgual / 3000, zerosEsperado: somaZeros / 3000, pV, pT,
     repMedia: repet.length ? repet.reduce((a, b) => a + b, 0) / repet.length : 0, jogos, proxAno, faltam, top10Comb: base.slice(0, 10) };
 }
-// Os jogos da Virada ficam guardados e são atualizados até o sorteio; quando o resultado sai, o app confere.
-function registrarVirada(VR, A) {
-  let reg = {}; try { reg = JSON.parse(localStorage.getItem(CHAVE_VIR) || "{}"); } catch (e) {}
+// Os jogos do especial ficam guardados e são atualizados até o sorteio; quando o resultado sai, o app confere.
+function registrarEspecial(VR, A) {
+  let reg = {}; try { reg = JSON.parse(localStorage.getItem(M.chEsp) || "{}"); } catch (e) {}
   if (!VR.ed.some(e => e.ano === VR.proxAno))
     reg[VR.proxAno] = { atualizadoEm: new Date().toISOString(), baseAte: A.lista[A.N - 1][0], jogos: Object.fromEntries(VR.jogos.map(j => [j[0], j[2]])) };
-  try { localStorage.setItem(CHAVE_VIR, JSON.stringify(reg)); } catch (e) {}
+  try { localStorage.setItem(M.chEsp, JSON.stringify(reg)); } catch (e) {}
   return Object.entries(reg).map(([ano, r]) => ({ ano: +ano, ...r, res: VR.ed.find(e => e.ano === +ano) })).sort((a, b) => b.ano - a.ano);
 }
 
@@ -617,7 +648,7 @@ async function verificarAcesso() {
     if (r.ok) { MEU_NOME = r.nome; SOU_ADMIN = !!r.admin; localStorage.setItem(CH_CONV_ADMIN, r.admin ? "1" : "");
       localStorage.setItem(CH_OK, Date.now()); return true; }
     if (r.motivo === "bloqueado") {
-      [CHAVE, CHAVE_IA, CH_OK].forEach(k => localStorage.removeItem(k));
+      Object.values(MODS).flatMap(m => [m.chExtra, m.chIA]).concat([CH_OK]).forEach(k => localStorage.removeItem(k));
       travar("Acesso bloqueado", `O acesso${r.nome ? " de " + r.nome : ""} foi bloqueado pelo administrador.`);
     } else if (r.motivo === "outro_aparelho") {
       travar("Convite em uso em outro aparelho", "Este convite já está sendo usado em outro aparelho. Cada convite funciona em um aparelho só. Peça o seu próprio convite ao administrador.", false);
@@ -712,7 +743,7 @@ function ligarAdmin() {
 function desdobrar(nums, t) {
   const v = nums.length, blocos = [], alvoIdx = new Map(); let nAlvo = 0;
   combinacoes(intervalo(v).map(i => i - 1), t, c => { let m = 0; for (const i of c) m |= 1 << i; alvoIdx.set(m, nAlvo++); });
-  combinacoes(intervalo(v).map(i => i - 1), 6, c => { const cob = []; combinacoes(c, t, s => { let m = 0; for (const i of s) m |= 1 << i; cob.push(alvoIdx.get(m)); }); blocos.push({ c: c.slice(), cob }); });
+  combinacoes(intervalo(v).map(i => i - 1), M.K, c => { const cob = []; combinacoes(c, t, s => { let m = 0; for (const i of s) m |= 1 << i; cob.push(alvoIdx.get(m)); }); blocos.push({ c: c.slice(), cob }); });
   const coberto = new Uint8Array(nAlvo); let falta = nAlvo; const escolhidos = [];
   while (falta > 0) {
     let melhor = null, mv = -1;
@@ -734,14 +765,22 @@ const ICONES = {
   mapa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>',
   admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   virada: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="2.5"/></svg>',
+  saojoao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-7.5z"/><path d="M5 21l14-3M19 21L5 18"/></svg>',
   acertos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg>',
 };
-const ABAS = [["geral", "Visão geral", "Geral"], ["virada", "Mega da Virada", "Virada"], ["ia", "Inteligência", "IA"], ["acertos", "Acertos", "Acertos"], ["dias", "Por dia", "Dias"],
+const ABAS_FIXAS = [["ia", "Inteligência", "IA"], ["acertos", "Acertos", "Acertos"], ["dias", "Por dia", "Dias"],
   ["combos", "Combinações", "Combos"], ["desd", "Desdobramento", "Desdobr."], ["mapa", "Mapa", "Mapa"]];
+const ABAS_DE = () => [["geral", "Visão geral", "Geral"], [ESP().aba, ESP().nome, ESP().curto], ...ABAS_FIXAS];
 let abaAtual = localStorage.getItem("estudo_aba") || "geral";
-const abasVisiveis = () => SOU_ADMIN ? ABAS.concat([["admin", "Admin", "Admin"]]) : ABAS;
+const abasVisiveis = () => SOU_ADMIN ? ABAS_DE().concat([["admin", "Admin", "Admin"]]) : ABAS_DE();
+function montarMods() {
+  $("mods").innerHTML = Object.values(MODS).map(m => { const b = window[m.base] || [], u = b[b.length - 1];
+    return `<button class="mod${m.id === M.id ? " on" : ""}" data-mod="${m.id}" type="button"><span class="cor"></span><div><b>${m.nome}</b><small>${m.K} de ${m.U}${u ? " · concurso " + u[0] : ""}</small></div></button>`; }).join("");
+  document.querySelectorAll(".mod").forEach(b => b.onclick = () => trocarMod(b.dataset.mod));
+  document.body.classList.toggle("m-quina", M.id === "quina");
+}
 function montarAbas() {
-  if (abaAtual === "admin" && !SOU_ADMIN) abaAtual = "geral";
+  if (!abasVisiveis().some(([id]) => id === abaAtual)) abaAtual = "geral";
   const html = abasVisiveis().map(([id, nome]) => `<button class="aba${id === abaAtual ? " ativa" : ""}" data-aba="${id}">${ICONES[id]}${nome}</button>`).join("");
   $("abas").innerHTML = html;
   $("menuInf").innerHTML = abasVisiveis().map(([id, , curto]) => `<button class="${id === abaAtual ? "ativa" : ""}" data-aba="${id}">${ICONES[id]}${curto}</button>`).join("");
@@ -760,24 +799,37 @@ function barras(itens, max, min, rotulo) {
     <div class="trilho"><i data-w="${Math.max(4, (t.v - min) / ((max - min) || 1) * 100).toFixed(1)}%"></i></div><span class="val">${rotulo(t)}</span></div>`).join("")}</div>`;
 }
 function histTxt(S, jogo) {
-  const js = new Set(jogo), c = [0, 0, 0, 0, 0, 0, 0]; for (const s of S) c[s.filter(d => js.has(d)).length]++;
-  if (c[6]) return `Já saiu completo ${c[6]} vez(es)!`;
-  return `Em todo o histórico: ${c[5]} quina(s), ${c[4]} quadra(s), ${c[3]} terno(s).`;
+  const K = M.K, js = new Set(jogo), c = new Array(K + 1).fill(0); for (const s of S) c[s.filter(d => js.has(d)).length]++;
+  if (c[K]) return `Já saiu completo ${c[K]} vez(es)!`;
+  return `Em todo o histórico: ${[K - 1, K - 2, K - 3].map(k => `${c[k]} ${NOMES_AC[k]}(s)`).join(", ")}.`;
 }
 
 let A = null, IA = null, desdSel = null;
+function renderEspera() {
+  const n = LISTA.length;
+  $("sub").textContent = `${M.nome} · base sendo preparada`;
+  $("rotuloUlt").textContent = `Último resultado · ${M.nome}`;
+  $("ultimoInfo").innerHTML = n ? `Concurso <b style="color:var(--txt)">${LISTA[n - 1][0]}</b> · ${dataBr(LISTA[n - 1][1])}` : "";
+  $("ultimoBolas").innerHTML = n ? bolas(LISTA[n - 1].slice(2, 2 + M.K), "g " + M.bola) : "";
+  $("kpis").innerHTML = "";
+  $("conteudo").innerHTML = `<div class="painel ativo"><section class="card w12"><h2>Base da ${M.nome} em preparação <span class="tag ouro">aguarde</span></h2>
+    <p class="nota">O computador está baixando todos os sorteios da ${M.nome} da fonte oficial, um por vez (a CAIXA bloqueia quem pede rápido demais).
+    ${n ? `Já temos <b style="color:var(--txt)">${n.toLocaleString("pt-BR")}</b> sorteios nesta tela.` : ""} As estatísticas aparecem aqui assim que a base estiver completa e publicada.</p></section></div>`;
+}
 function render() {
+  if (!A) return renderEspera();
   const u = A.lista[A.N - 1];
-  $("sub").textContent = `${A.N.toLocaleString("pt-BR")} sorteios analisados · ${dataBr(A.lista[0][1])} a ${dataBr(u[1])}`;
+  $("rotuloUlt").textContent = `Último resultado · ${M.nome}`;
+  $("sub").textContent = `${M.nome} · ${A.N.toLocaleString("pt-BR")} sorteios analisados · ${dataBr(A.lista[0][1])} a ${dataBr(u[1])}`;
   $("ultimoInfo").innerHTML = `Concurso <b style="color:var(--txt)">${u[0]}</b> · ${dataBr(u[1])}`;
-  $("ultimoBolas").innerHTML = bolas(u.slice(2, 8), "g");
+  $("ultimoBolas").innerHTML = bolas(u.slice(2, 2 + M.K), "g " + M.bola);
   $("kpis").innerHTML = [[A.N.toLocaleString("pt-BR"), "sorteios na base"], [dd(A.top10[0].d), "dezena mais forte"], [A.proxTxt, "próximo sorteio"],
     [IA ? dd(IA.top10Comb[0]) : "…", "nº 1 da IA combinada"]].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
   const vmax = A.f[A.top10[0].d], vmin = Math.min(...A.f.slice(1));
   const jogos = [
-    ["Campeãs de sempre", `Mais sorteadas em ${A.N} concursos`, A.top6, ""],
+    ["Campeãs de sempre", `Mais sorteadas em ${A.N} concursos`, A.top6, M.bola],
     ["Quentes do momento", `Mais sorteadas nos últimos ${RECENTES}`, A.top6r, "azul"],
-    ["Tendência", "Peso maior para os sorteios recentes", top6De(A.fp), "roxa"],
+    ["Tendência", "Peso maior para os sorteios recentes", top6De(A.fp), M.id === "quina" ? "rosa" : "roxa"],
   ];
   const jogosIA = IA ? [
     ["IA combinada", "Rede neural + Markov + tendência + frequência", IA.jogoComb, "ouro", true],
@@ -789,7 +841,7 @@ function render() {
 
   const geral = `
   <section class="card w12"><h2>Jogos sugeridos <span class="tag">atualiza a cada sorteio</span></h2>
-    <p class="nota">Sequências de 6 dezenas geradas pelos modelos estatísticos e de inteligência artificial.</p>
+    <p class="nota">Sequências de ${M.K} dezenas geradas pelos modelos estatísticos e de inteligência artificial.</p>
     <div class="jogos">${jogosIA.map(cardJogo).join("")}${jogos.map(cardJogo).join("")}</div>
     ${IA ? "" : `<p class="nota" id="iaAguarde" style="margin-top:12px">A inteligência artificial está treinando… os jogos da IA aparecem em instantes.</p>`}</section>
   <section class="card w8"><h2>As 10 dezenas que mais saíram</h2>
@@ -825,10 +877,10 @@ function render() {
       <div class="bolas">${bolas(IA.jogoMarkov, "rosa")}</div>
       <h3 style="margin-top:14px">Rede neural</h3><div class="bolas">${bolas(IA.jogoRede, "roxa")}</div></section>
     <section class="card w12"><h2>Placar dos modelos <span class="tag ouro">teste nos últimos ${TESTE} sorteios</span></h2>
-      <p class="nota">Cada modelo foi treinado sem ver esses ${TESTE} sorteios e depois jogou 6 dezenas em cada um. Média de acertos por jogo (o sorteio ao acaso dá 0,60).</p>
-      <table class="placar"><tr><th>Modelo</th><th style="text-align:right">Acertos/jogo</th><th style="text-align:right">Ternos</th><th style="text-align:right">Quadras</th></tr>
-      ${Object.entries(IA.placar).sort((a, b) => b[1].media - a[1].media).map(([k, v]) => `<tr class="${k === melhor ? "melhor" : ""}"><td>${placarNomes[k]}</td><td class="n">${br(v.media, 3)}</td><td class="n">${v.ternos}</td><td class="n">${v.quadras}</td></tr>`).join("")}
-      <tr><td style="color:var(--txt3)">Ao acaso (referência)</td><td class="n" style="color:var(--txt3)">0,600</td><td class="n" style="color:var(--txt3)">≈ 3,5</td><td class="n" style="color:var(--txt3)">≈ 0,2</td></tr></table></section>`;
+      <p class="nota">Cada modelo foi treinado sem ver esses ${TESTE} sorteios e depois jogou ${M.K} dezenas em cada um. Média de acertos por jogo (o sorteio ao acaso dá ${br(ACASO(), 3)}).</p>
+      <table class="placar"><tr><th>Modelo</th><th style="text-align:right">Acertos/jogo</th><th style="text-align:right">${M.K === 5 ? "Duques+" : "Ternos+"}</th><th style="text-align:right">${M.K === 5 ? "Ternos+" : "Quadras+"}</th></tr>
+      ${Object.entries(IA.placar).sort((a, b) => b[1].media - a[1].media).map(([k, v]) => `<tr class="${k === melhor ? "melhor" : ""}"><td>${placarNomes[k]}</td><td class="n">${br(v.media, 3)}</td><td class="n">${M.K === 5 ? v.duques ?? "—" : v.ternos}</td><td class="n">${M.K === 5 ? v.ternos : v.quadras}</td></tr>`).join("")}
+      <tr><td style="color:var(--txt3)">Ao acaso (referência)</td><td class="n" style="color:var(--txt3)">${br(ACASO(), 3)}</td>${(M.K === 5 ? [2, 3] : [3, 4]).map(k => { let p = 0; for (let x = k; x <= M.K; x++) p += probAc(x); return `<td class="n" style="color:var(--txt3)">≈ ${br(p * TESTE, 1)}</td>`; }).join("")}</tr></table></section>`;
   }
 
   const dias = `<section class="card w12"><h2>Estatística por dia do sorteio</h2>
@@ -840,29 +892,29 @@ function render() {
   const tabCombo = (info, titulo) => `<section class="card w4"><h2>${titulo}</h2>
     <p class="nota">${info.emp > info.most ? `${info.emp} empatadas com ${info.corte}×; mostrando as mais recentes.` : "As que mais repetiram juntas."}</p>
     ${info.lista.map(c => `<div class="combo"><div class="bolas">${bolas(c.itens, "p", false)}</div><span class="selo">${c.v}× · ${c.ult}</span></div>`).join("")}</section>`;
-  const combos = `<section class="card w12"><h2>Sequência de 6</h2><p class="nota" style="margin:0">${A.rep6.length ? "Combinações de 6 repetidas: " + A.rep6.map(([k, v]) => `${k} (${v}×)`).join("; ")
-    : `Nenhuma combinação de 6 dezenas se repetiu em ${A.N.toLocaleString("pt-BR")} sorteios. Abaixo, quadras, trincas e duplas que mais repetiram.`}</p></section>
+  const combos = `<section class="card w12"><h2>Sequência de ${M.K}</h2><p class="nota" style="margin:0">${A.rep6.length ? `Combinações de ${M.K} repetidas: ` + A.rep6.map(([k, v]) => `${k} (${v}×)`).join("; ")
+    : `Nenhuma combinação de ${M.K} dezenas se repetiu em ${A.N.toLocaleString("pt-BR")} sorteios. Abaixo, quadras, trincas e duplas que mais repetiram.`}</p></section>
     ${tabCombo(A.quadras, "Quadras")}${tabCombo(A.trincas, "Trincas")}${tabCombo(A.duplas, "Duplas")}`;
 
   if (!desdSel) desdSel = new Set((IA ? IA.top10Comb : rankingDe(A.f).slice(0, 10)));
   const desd = `<section class="card w12"><h2>Desdobramento com garantia <span class="tag">fechamento</span></h2>
-    <p class="nota">Escolha de 7 a 14 dezenas. O app calcula o menor conjunto de jogos de 6 que <b>garante</b> o prêmio escolhido sempre que essa quantidade das suas dezenas for sorteada.</p>
-    <div class="escolha" id="escolha">${intervalo(60).map(d => `<button class="chip${desdSel.has(d) ? " on" : ""}" data-d="${d}">${dd(d)}</button>`).join("")}</div>
+    <p class="nota">Escolha de ${M.K + 1} a 14 dezenas. O app calcula o menor conjunto de jogos de ${M.K} que <b>garante</b> o prêmio escolhido sempre que essa quantidade das suas dezenas for sorteada.</p>
+    <div class="escolha" id="escolha">${intervalo(M.U).map(d => `<button class="chip${desdSel.has(d) ? " on" : ""}" data-d="${d}">${dd(d)}</button>`).join("")}</div>
     <div class="acoes"><span class="pilula" id="desdQtd"></span>
-      <label class="pilula">Garantia <select id="desdT"><option value="3">terno (3 se 3)</option><option value="4" selected>quadra (4 se 4)</option><option value="5">quina (5 se 5)</option></select></label>
+      <label class="pilula">Garantia <select id="desdT">${[M.K - 3, M.K - 2, M.K - 1].map(t => `<option value="${t}"${t === M.K - 2 ? " selected" : ""}>${NOMES_AC[t]} (${t} se ${t})</option>`).join("")}</select></label>
       <button class="btn sec" id="desdIA">Usar top 10 da IA</button><button class="btn sec" id="desdLimpar">Limpar</button><button class="btn" id="desdGerar">Gerar jogos</button></div>
     <div id="desdSaida"></div></section>`;
 
   const fvals = A.f.slice(1), fmin = Math.min(...fvals), fmax = Math.max(...fvals);
-  const mapa = `<section class="card w12"><h2>Mapa das 60 dezenas</h2><p class="nota">Cor mais forte = mais sorteada no histórico inteiro.</p>
-    <div class="mapa">${intervalo(60).map(d => { const t = (A.f[d] - fmin) / (fmax - fmin);
+  const mapa = `<section class="card w12"><h2>Mapa das ${M.U} dezenas</h2><p class="nota">Cor mais forte = mais sorteada no histórico inteiro.</p>
+    <div class="mapa">${intervalo(M.U).map(d => { const t = (A.f[d] - fmin) / (fmax - fmin);
       return `<div class="cel" style="background:linear-gradient(135deg,rgba(34,227,160,${(.08 + t * .62).toFixed(2)}),rgba(124,108,255,${(.06 + t * .5).toFixed(2)}))" title="${dd(d)}: ${A.f[d]}×"><b>${dd(d)}</b><small>${A.f[d]}</small></div>`; }).join("")}</div></section>`;
 
   // ---- acompanhamento dos acertos
   const hist = conferirSugestoes(A), pend = hist.filter(r => !r.resultado), feitos = hist.filter(r => r.resultado);
   const resumo = {};
   for (const r of feitos) for (const [k, v] of Object.entries(r.acertos)) {
-    const m = resumo[k.startsWith("Dia (") ? k.replace(/Dia \([^)]*\)/, "Dia do sorteio") : k] ??= { n: 0, soma: 0, d: [0, 0, 0, 0, 0, 0, 0] };
+    const m = resumo[k.startsWith("Dia (") ? k.replace(/Dia \([^)]*\)/, "Dia do sorteio") : k] ??= { n: 0, soma: 0, d: new Array(M.K + 1).fill(0) };
     m.n++; m.soma += v; m.d[v]++;
   }
   const bolasConf = (jogo, saiu) => jogo.map((d, i) => `<span class="bola p ${saiu.has(d) ? "ouro acerto" : "apagada"}" style="--i:${i}">${dd(d)}</span>`).join("");
@@ -875,10 +927,10 @@ function render() {
       <div class="lista" style="margin-top:8px">${Object.entries(r.jogos).map(([k, v]) => `<div class="combo"><span style="font-size:13px">${k}</span><div class="bolas">${bolas(v, "p", false)}</div></div>`).join("")}</div></div>`).join("")}
     <div class="acoes"><button class="btn sec" id="btnBaixarHist">Baixar histórico (arquivo)</button></div></section>
   <section class="card w12"><h2>Placar real das sugestões</h2>
-    ${feitos.length ? `<p class="nota">${feitos.length} sorteio(s) conferido(s). Média de acertos por jogo de 6 dezenas (referência do acaso: 0,60).</p>
-    <table class="placar"><tr><th>Sugestão</th><th style="text-align:right">Sorteios</th><th style="text-align:right">Acertos/jogo</th><th style="text-align:right">0–1</th><th style="text-align:right">2</th><th style="text-align:right">Terno</th><th style="text-align:right">Quadra</th><th style="text-align:right">Quina+</th></tr>
+    ${feitos.length ? `<p class="nota">${feitos.length} sorteio(s) conferido(s). Média de acertos por jogo de ${M.K} dezenas (referência do acaso: ${br(ACASO(), 2)}).</p>
+    <table class="placar"><tr><th>Sugestão</th><th style="text-align:right">Sorteios</th><th style="text-align:right">Acertos/jogo</th><th style="text-align:right">0–1</th>${intervalo(M.K).slice(1).map(k => `<th style="text-align:right">${k === 2 ? "2" : NOMES_AC[k][0].toUpperCase() + NOMES_AC[k].slice(1)}</th>`).join("")}</tr>
     ${Object.entries(resumo).sort((a, b) => b[1].soma / b[1].n - a[1].soma / a[1].n).map(([k, m], i) => `<tr class="${i === 0 ? "melhor" : ""}"><td>${k}</td><td class="n">${m.n}</td><td class="n">${br(m.soma / m.n, 2)}</td>
-      <td class="n">${m.d[0] + m.d[1]}</td><td class="n">${m.d[2]}</td><td class="n">${m.d[3]}</td><td class="n">${m.d[4]}</td><td class="n">${m.d[5] + m.d[6]}</td></tr>`).join("")}</table>`
+      <td class="n">${m.d[0] + m.d[1]}</td>${intervalo(M.K).slice(1).map(k => `<td class="n">${m.d[k] || 0}</td>`).join("")}</tr>`).join("")}</table>`
     : `<p class="nota">O primeiro resultado conferido aparece aqui depois do próximo sorteio. Enquanto isso, o placar da aba Inteligência mostra o teste dos modelos nos últimos ${TESTE} sorteios.</p>`}</section>
   ${feitos.map(r => { const saiu = new Set(r.resultado);
     return `<section class="card w6"><h2>Concurso ${r.alvo} <span class="selo">${dataBr(r.data)}</span></h2>
@@ -886,8 +938,7 @@ function render() {
       ${Object.entries(r.jogos).map(([k, v]) => `<div class="combo"><span style="font-size:12.5px;min-width:0">${k}<br><b style="color:${r.acertos[k] >= 3 ? "var(--amar)" : r.acertos[k] ? "var(--v1)" : "var(--txt3)"}">${r.acertos[k]} acerto(s)</b></span>
         <div class="bolas">${bolasConf(v, saiu)}</div></div>`).join("")}</section>`; }).join("")}`;
 
-  const virada = htmlVirada();
-  const paineis = { geral, virada, ia, acertos, dias, combos, desd, mapa, admin: SOU_ADMIN ? htmlAdmin() : "" };
+  const paineis = { geral, [ESP().aba]: htmlEspecial(), ia, acertos, dias, combos, desd, mapa, admin: SOU_ADMIN ? htmlAdmin() : "" };
   $("conteudo").innerHTML = abasVisiveis().map(([id]) => `<div class="painel${id === abaAtual ? " ativo" : ""}" id="p-${id}">${paineis[id]}</div>`).join("");
   ligarDesdobramento(); animarBarras();
   const bh = $("btnBaixarHist"); if (bh) bh.onclick = baixarHistorico;
@@ -896,52 +947,53 @@ function render() {
 }
 
 let VR_ATUAL = null;
-function htmlVirada() {
-  const VR = VR_ATUAL = analisarVirada(A, IA);
-  if (!VR) return `<section class="card w12"><h2>Mega da Virada</h2><p class="nota">Ainda não há sorteios da Virada na base.</p></section>`;
-  const reg = registrarVirada(VR, A), esp = VR.V * 6 / 60;
+function htmlEspecial() {
+  const E = ESP(), K = M.K, U = M.U;
+  const VR = VR_ATUAL = analisarEspecial(A, IA);
+  if (!VR) return `<section class="card w12"><h2>${E.nome}</h2><p class="nota">Ainda não há sorteios ${E.da} na base.</p></section>`;
+  const reg = registrarEspecial(VR, A), esp = VR.V * K / U;
   const ultima = VR.ed[VR.V - 1];
-  const kp = [[VR.V, `edições (${VR.ed[0].ano} a ${ultima.ano})`], [dd(VR.top10[0].d), `mais sorteada na Virada (${VR.top10[0].v}×)`],
-    [VR.faltam ? `${VR.faltam} dia${VR.faltam > 1 ? "s" : ""}` : "hoje", `para a Virada ${VR.proxAno} (31/12)`], [VR.nunca.length, "dezenas que nunca saíram"]];
+  const kp = [[VR.V, `edições (${VR.ed[0].ano} a ${ultima.ano})`], [dd(VR.top10[0].d), `mais sorteada ${E.na} (${VR.top10[0].v}×)`],
+    [VR.faltam ? `${VR.faltam} dia${VR.faltam > 1 ? "s" : ""}` : "hoje", `para ${E.nome.startsWith("Mega") ? "a Virada" : "o São João"} ${VR.proxAno} (${E.dataTxt})`], [VR.nunca.length, "dezenas que nunca saíram"]];
   const cardJ = ([nome, como, d, cls, dest]) => `<div class="jogo${dest ? " destaque" : ""}"><h3>${nome}</h3><div class="bolas">${bolas(d, cls)}</div>
-    <p class="nota">${como}</p><div class="hist">Nas Viradas: ${(() => { const c = VR.ed.map(e => e.dez.filter(x => d.includes(x)).length); return `melhor acerto ${Math.max(...c)}, média ${br(c.reduce((a, b) => a + b, 0) / c.length, 2)}`; })()}</div></div>`;
+    <p class="nota">${como}</p><div class="hist">${(() => { const c = VR.ed.map(e => e.dez.filter(x => d.includes(x)).length); return `Nas edições anteriores: melhor acerto ${Math.max(...c)}, média ${br(c.reduce((a, b) => a + b, 0) / c.length, 2)}`; })()}</div></div>`;
   const linhaP = (nome, a, b, c = 1) => `<tr><td>${nome}</td><td class="n">${br(a, c)}</td><td class="n">${br(b, c)}</td></tr>`;
   const fmax = Math.max(...VR.fv.slice(1)) || 1;
   const regHtml = reg.map(r => { const saiu = r.res ? new Set(r.res.dez) : null;
-    return `<div class="jogo${r.res ? "" : " destaque"}" style="margin-bottom:10px"><h3>Virada ${r.ano} ${r.res ? `<span class="selo">concurso ${r.res.n}</span>` : '<span class="tag ouro">aguardando o sorteio</span>'}</h3>
-      ${r.res ? `<div class="bolas" style="margin:6px 0 10px">${bolas(r.res.dez, "ouro p", false)}</div>` : `<p class="nota">Atualizados em ${new Date(r.atualizadoEm).toLocaleString("pt-BR")} com a base até o concurso ${r.baseAte}. Continuam sendo atualizados a cada sorteio até a Virada.</p>`}
+    return `<div class="jogo${r.res ? "" : " destaque"}" style="margin-bottom:10px"><h3>${E.cada} ${r.ano} ${r.res ? `<span class="selo">concurso ${r.res.n}</span>` : '<span class="tag ouro">aguardando o sorteio</span>'}</h3>
+      ${r.res ? `<div class="bolas" style="margin:6px 0 10px">${bolas(r.res.dez, "ouro p", false)}</div>` : `<p class="nota">Atualizados em ${new Date(r.atualizadoEm).toLocaleString("pt-BR")} com a base até o concurso ${r.baseAte}. Continuam sendo atualizados a cada sorteio até o especial.</p>`}
       <div class="lista">${Object.entries(r.jogos).map(([k, v]) => { const ac = saiu ? v.filter(d => saiu.has(d)).length : null;
         return `<div class="combo"><span style="font-size:12.5px">${k}${saiu ? `<br><b style="color:${ac >= 3 ? "var(--amar)" : ac ? "var(--v1)" : "var(--txt3)"}">${ac} acerto(s)</b>` : ""}</span>
         <div class="bolas">${saiu ? v.map((d, i) => `<span class="bola p ${saiu.has(d) ? "ouro acerto" : "apagada"}" style="--i:${i}">${dd(d)}</span>`).join("") : bolas(v, "p", false)}</div></div>`; }).join("")}</div></div>`; }).join("");
   return `
-  <section class="card w12"><h2>Mega da Virada <span class="tag ouro">sorteio especial de 31/12</span></h2>
-    <p class="nota">Análise só dos sorteios da Virada, desde a primeira edição em 2008 (concurso ${VIRADA_DESDE}). O resultado de cada nova Virada entra aqui sozinho, assim que sai.</p>
+  <section class="card w12"><h2>${E.nome} <span class="tag ouro">${E.tag}</span></h2>
+    <p class="nota">Análise só dos sorteios ${E.da}, ${E.desde}. O resultado de cada nova edição entra aqui sozinho, assim que sai.</p>
     <div class="kpis">${kp.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("")}</div></section>
-  <section class="card w12"><h2>Jogos sugeridos para a Virada ${VR.proxAno}</h2>
-    <p class="nota">Sequências de 6 dezenas montadas a partir do histórico da Virada${IA ? " e da inteligência artificial" : ""}.</p>
+  <section class="card w12"><h2>Jogos sugeridos para ${E.nome.startsWith("Mega") ? "a Virada" : "o São João"} ${VR.proxAno}</h2>
+    <p class="nota">Sequências de ${K} dezenas montadas a partir do histórico ${E.da}${IA ? " e da inteligência artificial" : ""}.</p>
     <div class="jogos">${VR.jogos.map(cardJ).join("")}</div>
-    <div class="acoes"><button class="btn sec" id="virDesd">Levar o top 10 da Virada para o desdobramento</button></div></section>
-  <section class="card w8"><h2>As 10 que mais saíram na Virada</h2>
-    <p class="nota">Em ${VR.V} Viradas, o normal seria cada dezena sair cerca de ${br(esp)} vez(es).</p>
+    <div class="acoes"><button class="btn sec" id="virDesd">Levar o top 10 ${E.da} para o desdobramento</button></div></section>
+  <section class="card w8"><h2>As 10 que mais saíram ${E.na}</h2>
+    <p class="nota">Em ${VR.V} edições, o normal seria cada dezena sair cerca de ${br(esp)} vez(es).</p>
     ${barras(VR.top10, VR.top10[0].v, 0, t => `${t.v}× <small>última: ${t.ult}</small>`)}</section>
-  <section class="card w4"><h2>Nunca saíram na Virada</h2>
+  <section class="card w4"><h2>Nunca saíram ${E.na}</h2>
     <p class="nota">${VR.nunca.length} dezenas. Em sorteios justos, o normal seriam cerca de ${br(VR.zerosEsperado, 0)}.</p>
     <div class="bolas">${bolas(VR.nunca, "p apagada", false)}</div></section>
   <section class="card w6"><h2>Isso é acima do acaso?</h2>
     <p class="nota">A dezena ${dd(VR.top10[0].d)} saiu ${VR.top10[0].v} vezes. Em 3.000 simulações de ${VR.V} sorteios justos, alguma dezena chegou a ${VR.top10[0].v} ou mais em
     <b style="color:var(--txt)">${br(VR.pMax * 100, 0)}%</b> das vezes. ${VR.pMax > .05 ? "Ou seja: é um resultado comum, explicado pelo acaso." : "É um resultado incomum."}</p>
-    <p class="nota" style="margin:0">De uma Virada para a seguinte, repetiram em média ${br(VR.repMedia, 2)} dezenas (o acaso dá 0,60).</p></section>
-  <section class="card w6"><h2>Perfil dos sorteios</h2><p class="nota">Média por sorteio: Viradas comparadas com todos os sorteios.</p>
-    <table class="placar"><tr><th>Característica</th><th style="text-align:right">Viradas</th><th style="text-align:right">Todos</th></tr>
-    ${linhaP("Soma das 6 dezenas", VR.pV.soma, VR.pT.soma)}${linhaP("Dezenas pares", VR.pV.pares, VR.pT.pares, 2)}${linhaP("Baixas (01 a 30)", VR.pV.baixas, VR.pT.baixas, 2)}
+    <p class="nota" style="margin:0">De uma edição para a seguinte, repetiram em média ${br(VR.repMedia, 2)} dezenas (o acaso dá ${br(ACASO(), 2)}).</p></section>
+  <section class="card w6"><h2>Perfil dos sorteios</h2><p class="nota">Média por sorteio: ${E.nome} comparada com todos os sorteios.</p>
+    <table class="placar"><tr><th>Característica</th><th style="text-align:right">${E.cada}</th><th style="text-align:right">Todos</th></tr>
+    ${linhaP(`Soma das ${K} dezenas`, VR.pV.soma, VR.pT.soma)}${linhaP("Dezenas pares", VR.pV.pares, VR.pT.pares, 2)}${linhaP(`Baixas (01 a ${U / 2})`, VR.pV.baixas, VR.pT.baixas, 2)}
     ${linhaP("Acima de 31", VR.pV.altas, VR.pT.altas, 2)}${linhaP("Com par vizinho (%)", VR.pV.viz, VR.pT.viz)}</table></section>
-  <section class="card w12"><h2>Acompanhamento da Virada <span class="tag">registro automático</span></h2>
-    <p class="nota">Os jogos sugeridos ficam guardados neste aparelho. Quando sai o resultado da Virada, o app confere e marca os acertos em dourado.</p>${regHtml}</section>
-  <section class="card w12"><h2>Mapa da Virada</h2><p class="nota">Cor mais forte = mais vezes na Virada.</p>
-    <div class="mapa">${intervalo(60).map(d => { const t = VR.fv[d] / fmax;
+  <section class="card w12"><h2>Acompanhamento ${E.da} <span class="tag">registro automático</span></h2>
+    <p class="nota">Os jogos sugeridos ficam guardados neste aparelho. Quando sai o resultado, o app confere e marca os acertos em dourado.</p>${regHtml}</section>
+  <section class="card w12"><h2>Mapa ${E.da}</h2><p class="nota">Cor mais forte = mais vezes ${E.na}.</p>
+    <div class="mapa">${intervalo(U).map(d => { const t = VR.fv[d] / fmax;
       return `<div class="cel" style="background:linear-gradient(135deg,rgba(255,200,87,${(.05 + t * .6).toFixed(2)}),rgba(124,108,255,${(.05 + t * .45).toFixed(2)}))" title="${dd(d)}: ${VR.fv[d]}×"><b>${dd(d)}</b><small>${VR.fv[d]}</small></div>`; }).join("")}</div></section>
-  <section class="card w12"><h2>Todas as Viradas</h2>
-    ${VR.ed.slice().reverse().map(e => `<div class="combo"><span style="font-size:13px"><b>${e.ano}</b> · concurso ${e.n}<br><small style="color:var(--txt3)">${dataBr(e.data)}</small></span><div class="bolas">${bolas(e.dez, "p", false)}</div></div>`).join("")}</section>`;
+  <section class="card w12"><h2>Todas as edições</h2>
+    ${VR.ed.slice().reverse().map(e => `<div class="combo"><span style="font-size:13px"><b>${e.ano}</b> · concurso ${e.n}<br><small style="color:var(--txt3)">${dataBr(e.data)}</small></span><div class="bolas">${bolas(e.dez, "p " + M.bola, false)}</div></div>`).join("")}</section>`;
 }
 
 function ligarDesdobramento() {
@@ -952,12 +1004,12 @@ function ligarDesdobramento() {
   $("desdLimpar").onclick = () => { desdSel.clear(); document.querySelectorAll("#escolha .chip").forEach(c => c.classList.remove("on")); atual(); };
   $("desdGerar").onclick = () => {
     const nums = [...desdSel].sort((a, b) => a - b), t = +$("desdT").value;
-    if (nums.length < 7) { $("desdSaida").innerHTML = `<p class="nota" style="margin-top:12px">Escolha pelo menos 7 dezenas.</p>`; return; }
+    if (nums.length < M.K + 1) { $("desdSaida").innerHTML = `<p class="nota" style="margin-top:12px">Escolha pelo menos ${M.K + 1} dezenas.</p>`; return; }
     const jogos = desdobrar(nums, t);
-    const nomes = { 3: "um terno", 4: "uma quadra", 5: "uma quina" };
-    $("desdSaida").innerHTML = `<p class="nota" style="margin-top:14px"><b style="color:var(--v1)">${jogos.length} jogos</b> em vez de ${comb(nums.length, 6).toLocaleString("pt-BR")} (todas as combinações).
+    const nomes = { 2: "um duque", 3: "um terno", 4: "uma quadra", 5: "uma quina" };
+    $("desdSaida").innerHTML = `<p class="nota" style="margin-top:14px"><b style="color:var(--v1)">${jogos.length} jogos</b> em vez de ${comb(nums.length, M.K).toLocaleString("pt-BR")} (todas as combinações).
       Garantia: se ${t} das suas ${nums.length} dezenas forem sorteadas, pelo menos um jogo faz ${nomes[t]}.</p>
-      <div class="saida">${jogos.map((j, i) => `<div class="jg"><em>${i + 1}</em><div class="bolas">${bolas(j, "p", false)}</div></div>`).join("")}</div>`;
+      <div class="saida">${jogos.map((j, i) => `<div class="jg"><em>${i + 1}</em><div class="bolas">${bolas(j, "p " + M.bola, false)}</div></div>`).join("")}</div>`;
   };
   atual();
 }
@@ -965,24 +1017,38 @@ function ligarDesdobramento() {
 /* ------------------------------------------------------------ início */
 let LISTA = [];
 async function iniciarIA() {
-  IA = null;
+  const g = GEN, Aqui = A; IA = null;
+  let r = null;
   try {
-    IA = await rodarIA(A, (p, txt) => { const b = $("iaProg"), x = $("iaTexto"); if (b) b.style.width = (p * 100).toFixed(0) + "%"; if (x) x.textContent = `${txt}… ${(p * 100).toFixed(0)}%`; });
+    r = await rodarIA(Aqui, (p, txt) => { if (g !== GEN) return; const b = $("iaProg"), x = $("iaTexto"); if (b) b.style.width = (p * 100).toFixed(0) + "%"; if (x) x.textContent = `${txt}… ${(p * 100).toFixed(0)}%`; });
   } catch (e) { console.error(e); }
-  registrarSugestoes(A, IA);
+  if (g !== GEN) return;   // trocou de modalidade enquanto treinava
+  IA = r; registrarSugestoes(A, IA);
   render();
 }
+const baseOk = () => LISTA.length >= M.min;
+function analisarERender() { A = baseOk() ? analisar(LISTA) : null; render(); if (A) iniciarIA(); }
 async function ciclo() {
-  const antes = LISTA.length;
-  LISTA = await atualizar(LISTA);
-  if (LISTA.length !== antes || !A) { A = analisar(LISTA); render(); iniciarIA(); }
+  const g = GEN, antes = LISTA.length;
+  const nova = await atualizar(LISTA);
+  if (g !== GEN) return;
+  LISTA = nova;
+  if (LISTA.length !== antes || !A) analisarERender();
+}
+function trocarMod(id) {
+  if (!MODS[id] || id === M.id) return;
+  GEN++; M = MODS[id]; localStorage.setItem("estudo_mod", id);
+  A = null; IA = null; desdSel = null; VR_ATUAL = null;
+  LISTA = carregar(); montarMods(); montarAbas();
+  analisarERender(); ciclo();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 async function iniciarApp() {
   if (!(await verificarAcesso())) return;
   destravar();
   await carregarPessoas();
-  LISTA = carregar(); montarAbas();
-  if (LISTA.length) { A = analisar(LISTA); render(); iniciarIA(); }
+  LISTA = carregar(); montarMods(); montarAbas();
+  analisarERender();
   ciclo();
   // confere de novo o acesso a cada 30 minutos com o app aberto
   if (CFG && !SOU_ADMIN) setInterval(async () => { if (!(await verificarAcesso())) location.reload(); }, 30 * 60 * 1000);
