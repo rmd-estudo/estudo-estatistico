@@ -171,6 +171,8 @@ body.travado>*:not(.portao):not(.fundo){filter:blur(6px);pointer-events:none;use
   .menu-inf button{flex:1;font:inherit;font-size:10.5px;font-weight:600;color:var(--txt3);background:none;border:0;padding:6px 2px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px}
   .menu-inf button svg{width:21px;height:21px}
   .menu-inf button.ativa{color:#06121f;background:var(--grad)}
+  .menu-inf{flex-wrap:wrap;row-gap:4px}.menu-inf button{flex:1 0 19%}
+  body{padding-bottom:150px}
   main{padding-top:14px}
 }
 @media (max-width:420px){
@@ -507,6 +509,69 @@ function baixarHistorico() {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `historico_sugestoes_${new Date().toISOString().slice(0, 10)}.json`; a.click();
 }
 
+/* ------------------------------------------------------------ Mega da Virada */
+// Sorteio especial de 31/12, desde 2008 (concurso 1035). Quando o sorteio passa da meia-noite,
+// a fonte oficial registra a data de 01/01 (aconteceu em 2025) — conta como a Virada do ano anterior.
+const VIRADA_DESDE = 1035, CHAVE_VIR = "estudo_estatistico_virada_v1";
+function anoVirada(r) {
+  if (r[0] < VIRADA_DESDE) return null;
+  const [a, m, d] = r[1].split("-").map(Number);
+  if (m === 12 && d === 31) return a;
+  if (m === 1 && d === 1) return a - 1;
+  return null;
+}
+function analisarVirada(A, IA) {
+  const porAno = new Map();
+  for (const r of A.lista) { const a = anoVirada(r); if (a && !porAno.has(a)) porAno.set(a, r); }
+  const ed = [...porAno.entries()].sort((x, y) => x[0] - y[0]).map(([ano, r]) => ({ ano, n: r[0], data: r[1], dez: r.slice(2, 8) }));
+  const V = ed.length; if (!V) return null;
+  const SV = ed.map(e => e.dez), fv = contar(SV);
+  // ranking da Virada; empate desempata pela frequência geral
+  const rk = intervalo(60).sort((a, b) => fv[b] - fv[a] || A.f[b] - A.f[a] || a - b);
+  const ultimoAno = {}; ed.forEach(e => e.dez.forEach(d => ultimoAno[d] = e.ano));
+  const top10 = rk.slice(0, 10).map(d => ({ d, v: fv[d], ult: ultimoAno[d] }));
+  const nunca = intervalo(60).filter(d => !fv[d]);
+  // acaso: 3000 simulações de V sorteios justos
+  const rnd = aleatorio(31122008), urna = intervalo(60); let maxIgual = 0, somaZeros = 0;
+  for (let s_ = 0; s_ < 3000; s_++) { const c = new Array(61).fill(0);
+    for (let n = 0; n < V; n++) for (let j = 0; j < 6; j++) { const r = j + Math.floor(rnd() * (60 - j)); const t = urna[j]; urna[j] = urna[r]; urna[r] = t; c[urna[j]]++; }
+    if (Math.max(...c) >= fv[rk[0]]) maxIgual++; for (let d = 1; d <= 60; d++) if (!c[d]) somaZeros++; }
+  // perfil: Viradas x todos os sorteios
+  const perfil = S => { let soma = 0, pares = 0, baixas = 0, altas = 0, viz = 0;
+    for (const s of S) { soma += s.reduce((a, b) => a + b, 0); pares += s.filter(d => d % 2 === 0).length; baixas += s.filter(d => d <= 30).length;
+      altas += s.filter(d => d >= 32).length; if (s.some((d, i) => s[i + 1] === d + 1)) viz++; }
+    const n = S.length; return { soma: soma / n, pares: pares / n, baixas: baixas / n, altas: altas / n, viz: viz / n * 100 }; };
+  const pV = perfil(SV), pT = perfil(A.S);
+  const repet = ed.slice(1).map((e, i) => e.dez.filter(d => ed[i].dez.includes(d)).length);
+  // jogos sugeridos para a Virada
+  const comb2 = combinar([fv, A.f]);
+  const combIA = IA && IA.combinada ? combinar([fv, IA.combinada]) : null;
+  const base = rankingDe(combIA || comb2), anti = [];
+  for (const d of base) { if (d > 31 && !anti.some(x => Math.abs(x - d) === 1)) anti.push(d); if (anti.length === 6) break; }
+  const campeas = rk.slice(0, 6).sort((a, b) => a - b), r2 = rankingDe(comb2);
+  let mix = r2.slice(0, 6).sort((a, b) => a - b), k = 6;   // garante que seja diferente das campeãs
+  while (mix.join() === campeas.join() && k < 60) mix = r2.slice(0, 5).concat(r2[k++]).sort((a, b) => a - b);
+  const jogos = [["Campeãs da Virada", `As 6 que mais saíram nas ${V} Viradas`, campeas, "ouro", true],
+    ["Virada + histórico", "Média do ranking da Virada com o ranking de todos os sorteios", mix, "", false]];
+  if (combIA) jogos.push(["Virada + IA", "Média do ranking da Virada com a IA combinada", top6De(combIA), "roxa", false]);
+  jogos.push(["Anti-divisão da Virada", "Só dezenas acima de 31 e sem vizinhas: muita gente joga datas, então, se ganhar, a chance de dividir é menor", anti.sort((a, b) => a - b), "rosa", false]);
+  // próxima Virada
+  const hoje = new Date(); let proxAno = hoje.getFullYear();
+  if (hoje.getMonth() === 0 && hoje.getDate() === 1 && !porAno.has(proxAno - 1)) proxAno--;   // Virada ainda em andamento
+  else if (porAno.has(proxAno)) proxAno++;
+  const alvo = new Date(proxAno, 11, 31), faltam = Math.max(0, Math.ceil((alvo - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 864e5));
+  return { ed, V, fv, rk, top10, nunca, pMax: maxIgual / 3000, zerosEsperado: somaZeros / 3000, pV, pT,
+    repMedia: repet.length ? repet.reduce((a, b) => a + b, 0) / repet.length : 0, jogos, proxAno, faltam, top10Comb: base.slice(0, 10) };
+}
+// Os jogos da Virada ficam guardados e são atualizados até o sorteio; quando o resultado sai, o app confere.
+function registrarVirada(VR, A) {
+  let reg = {}; try { reg = JSON.parse(localStorage.getItem(CHAVE_VIR) || "{}"); } catch (e) {}
+  if (!VR.ed.some(e => e.ano === VR.proxAno))
+    reg[VR.proxAno] = { atualizadoEm: new Date().toISOString(), baseAte: A.lista[A.N - 1][0], jogos: Object.fromEntries(VR.jogos.map(j => [j[0], j[2]])) };
+  try { localStorage.setItem(CHAVE_VIR, JSON.stringify(reg)); } catch (e) {}
+  return Object.entries(reg).map(([ano, r]) => ({ ano: +ano, ...r, res: VR.ed.find(e => e.ano === +ano) })).sort((a, b) => b.ano - a.ano);
+}
+
 /* ------------------------------------------------------------ acesso por convite e administrador */
 const CFG = window.ESTUDO_CFG || null;            // config.js: endereço do servidor de acessos
 const CH_TOKEN = "estudo_convite", CH_ADMIN = "estudo_admin", CH_OK = "estudo_ultimo_ok", CH_CONV_ADMIN = "estudo_convite_admin";
@@ -668,9 +733,10 @@ const ICONES = {
   desd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/></svg>',
   mapa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>',
   admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  virada: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="2.5"/></svg>',
   acertos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg>',
 };
-const ABAS = [["geral", "Visão geral", "Geral"], ["ia", "Inteligência", "IA"], ["acertos", "Acertos", "Acertos"], ["dias", "Por dia", "Dias"],
+const ABAS = [["geral", "Visão geral", "Geral"], ["virada", "Mega da Virada", "Virada"], ["ia", "Inteligência", "IA"], ["acertos", "Acertos", "Acertos"], ["dias", "Por dia", "Dias"],
   ["combos", "Combinações", "Combos"], ["desd", "Desdobramento", "Desdobr."], ["mapa", "Mapa", "Mapa"]];
 let abaAtual = localStorage.getItem("estudo_aba") || "geral";
 const abasVisiveis = () => SOU_ADMIN ? ABAS.concat([["admin", "Admin", "Admin"]]) : ABAS;
@@ -820,11 +886,62 @@ function render() {
       ${Object.entries(r.jogos).map(([k, v]) => `<div class="combo"><span style="font-size:12.5px;min-width:0">${k}<br><b style="color:${r.acertos[k] >= 3 ? "var(--amar)" : r.acertos[k] ? "var(--v1)" : "var(--txt3)"}">${r.acertos[k]} acerto(s)</b></span>
         <div class="bolas">${bolasConf(v, saiu)}</div></div>`).join("")}</section>`; }).join("")}`;
 
-  const paineis = { geral, ia, acertos, dias, combos, desd, mapa, admin: SOU_ADMIN ? htmlAdmin() : "" };
+  const virada = htmlVirada();
+  const paineis = { geral, virada, ia, acertos, dias, combos, desd, mapa, admin: SOU_ADMIN ? htmlAdmin() : "" };
   $("conteudo").innerHTML = abasVisiveis().map(([id]) => `<div class="painel${id === abaAtual ? " ativo" : ""}" id="p-${id}">${paineis[id]}</div>`).join("");
   ligarDesdobramento(); animarBarras();
   const bh = $("btnBaixarHist"); if (bh) bh.onclick = baixarHistorico;
+  const vd = $("virDesd"); if (vd) vd.onclick = () => { desdSel = new Set(VR_ATUAL.top10Comb); render(); trocarAba("desd"); };
   ligarAdmin();
+}
+
+let VR_ATUAL = null;
+function htmlVirada() {
+  const VR = VR_ATUAL = analisarVirada(A, IA);
+  if (!VR) return `<section class="card w12"><h2>Mega da Virada</h2><p class="nota">Ainda não há sorteios da Virada na base.</p></section>`;
+  const reg = registrarVirada(VR, A), esp = VR.V * 6 / 60;
+  const ultima = VR.ed[VR.V - 1];
+  const kp = [[VR.V, `edições (${VR.ed[0].ano} a ${ultima.ano})`], [dd(VR.top10[0].d), `mais sorteada na Virada (${VR.top10[0].v}×)`],
+    [VR.faltam ? `${VR.faltam} dia${VR.faltam > 1 ? "s" : ""}` : "hoje", `para a Virada ${VR.proxAno} (31/12)`], [VR.nunca.length, "dezenas que nunca saíram"]];
+  const cardJ = ([nome, como, d, cls, dest]) => `<div class="jogo${dest ? " destaque" : ""}"><h3>${nome}</h3><div class="bolas">${bolas(d, cls)}</div>
+    <p class="nota">${como}</p><div class="hist">Nas Viradas: ${(() => { const c = VR.ed.map(e => e.dez.filter(x => d.includes(x)).length); return `melhor acerto ${Math.max(...c)}, média ${br(c.reduce((a, b) => a + b, 0) / c.length, 2)}`; })()}</div></div>`;
+  const linhaP = (nome, a, b, c = 1) => `<tr><td>${nome}</td><td class="n">${br(a, c)}</td><td class="n">${br(b, c)}</td></tr>`;
+  const fmax = Math.max(...VR.fv.slice(1)) || 1;
+  const regHtml = reg.map(r => { const saiu = r.res ? new Set(r.res.dez) : null;
+    return `<div class="jogo${r.res ? "" : " destaque"}" style="margin-bottom:10px"><h3>Virada ${r.ano} ${r.res ? `<span class="selo">concurso ${r.res.n}</span>` : '<span class="tag ouro">aguardando o sorteio</span>'}</h3>
+      ${r.res ? `<div class="bolas" style="margin:6px 0 10px">${bolas(r.res.dez, "ouro p", false)}</div>` : `<p class="nota">Atualizados em ${new Date(r.atualizadoEm).toLocaleString("pt-BR")} com a base até o concurso ${r.baseAte}. Continuam sendo atualizados a cada sorteio até a Virada.</p>`}
+      <div class="lista">${Object.entries(r.jogos).map(([k, v]) => { const ac = saiu ? v.filter(d => saiu.has(d)).length : null;
+        return `<div class="combo"><span style="font-size:12.5px">${k}${saiu ? `<br><b style="color:${ac >= 3 ? "var(--amar)" : ac ? "var(--v1)" : "var(--txt3)"}">${ac} acerto(s)</b>` : ""}</span>
+        <div class="bolas">${saiu ? v.map((d, i) => `<span class="bola p ${saiu.has(d) ? "ouro acerto" : "apagada"}" style="--i:${i}">${dd(d)}</span>`).join("") : bolas(v, "p", false)}</div></div>`; }).join("")}</div></div>`; }).join("");
+  return `
+  <section class="card w12"><h2>Mega da Virada <span class="tag ouro">sorteio especial de 31/12</span></h2>
+    <p class="nota">Análise só dos sorteios da Virada, desde a primeira edição em 2008 (concurso ${VIRADA_DESDE}). O resultado de cada nova Virada entra aqui sozinho, assim que sai.</p>
+    <div class="kpis">${kp.map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("")}</div></section>
+  <section class="card w12"><h2>Jogos sugeridos para a Virada ${VR.proxAno}</h2>
+    <p class="nota">Sequências de 6 dezenas montadas a partir do histórico da Virada${IA ? " e da inteligência artificial" : ""}.</p>
+    <div class="jogos">${VR.jogos.map(cardJ).join("")}</div>
+    <div class="acoes"><button class="btn sec" id="virDesd">Levar o top 10 da Virada para o desdobramento</button></div></section>
+  <section class="card w8"><h2>As 10 que mais saíram na Virada</h2>
+    <p class="nota">Em ${VR.V} Viradas, o normal seria cada dezena sair cerca de ${br(esp)} vez(es).</p>
+    ${barras(VR.top10, VR.top10[0].v, 0, t => `${t.v}× <small>última: ${t.ult}</small>`)}</section>
+  <section class="card w4"><h2>Nunca saíram na Virada</h2>
+    <p class="nota">${VR.nunca.length} dezenas. Em sorteios justos, o normal seriam cerca de ${br(VR.zerosEsperado, 0)}.</p>
+    <div class="bolas">${bolas(VR.nunca, "p apagada", false)}</div></section>
+  <section class="card w6"><h2>Isso é acima do acaso?</h2>
+    <p class="nota">A dezena ${dd(VR.top10[0].d)} saiu ${VR.top10[0].v} vezes. Em 3.000 simulações de ${VR.V} sorteios justos, alguma dezena chegou a ${VR.top10[0].v} ou mais em
+    <b style="color:var(--txt)">${br(VR.pMax * 100, 0)}%</b> das vezes. ${VR.pMax > .05 ? "Ou seja: é um resultado comum, explicado pelo acaso." : "É um resultado incomum."}</p>
+    <p class="nota" style="margin:0">De uma Virada para a seguinte, repetiram em média ${br(VR.repMedia, 2)} dezenas (o acaso dá 0,60).</p></section>
+  <section class="card w6"><h2>Perfil dos sorteios</h2><p class="nota">Média por sorteio: Viradas comparadas com todos os sorteios.</p>
+    <table class="placar"><tr><th>Característica</th><th style="text-align:right">Viradas</th><th style="text-align:right">Todos</th></tr>
+    ${linhaP("Soma das 6 dezenas", VR.pV.soma, VR.pT.soma)}${linhaP("Dezenas pares", VR.pV.pares, VR.pT.pares, 2)}${linhaP("Baixas (01 a 30)", VR.pV.baixas, VR.pT.baixas, 2)}
+    ${linhaP("Acima de 31", VR.pV.altas, VR.pT.altas, 2)}${linhaP("Com par vizinho (%)", VR.pV.viz, VR.pT.viz)}</table></section>
+  <section class="card w12"><h2>Acompanhamento da Virada <span class="tag">registro automático</span></h2>
+    <p class="nota">Os jogos sugeridos ficam guardados neste aparelho. Quando sai o resultado da Virada, o app confere e marca os acertos em dourado.</p>${regHtml}</section>
+  <section class="card w12"><h2>Mapa da Virada</h2><p class="nota">Cor mais forte = mais vezes na Virada.</p>
+    <div class="mapa">${intervalo(60).map(d => { const t = VR.fv[d] / fmax;
+      return `<div class="cel" style="background:linear-gradient(135deg,rgba(255,200,87,${(.05 + t * .6).toFixed(2)}),rgba(124,108,255,${(.05 + t * .45).toFixed(2)}))" title="${dd(d)}: ${VR.fv[d]}×"><b>${dd(d)}</b><small>${VR.fv[d]}</small></div>`; }).join("")}</div></section>
+  <section class="card w12"><h2>Todas as Viradas</h2>
+    ${VR.ed.slice().reverse().map(e => `<div class="combo"><span style="font-size:13px"><b>${e.ano}</b> · concurso ${e.n}<br><small style="color:var(--txt3)">${dataBr(e.data)}</small></span><div class="bolas">${bolas(e.dez, "p", false)}</div></div>`).join("")}</section>`;
 }
 
 function ligarDesdobramento() {
