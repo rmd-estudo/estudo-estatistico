@@ -19,7 +19,14 @@
   function carregar() {
     try {
       const b = JSON.parse(localStorage.getItem(CHAVE));
-      if (b && b.ajustes) { b.ajustes = mesclar(clone(D.AJUSTES_INICIAIS), b.ajustes); b.orcamentos = b.orcamentos || []; return b; }
+      if (b && b.ajustes) {
+        const antigo = b.ajustes.precos && b.ajustes.precos.base !== 2;
+        if (antigo) {
+          if (b.ajustes.precos.exemplo !== false) { b.ajustes.precos = clone(D.AJUSTES_INICIAIS.precos); (b.ajustes.roldanas || []).forEach((r) => { const n = D.AJUSTES_INICIAIS.roldanas.find((x) => x.id === r.id); if (n && !r.preco) r.preco = n.preco; }); }
+          else { b.ajustes.precos.margem = 0; b.ajustes.precos.base = 2; } // quem já pôs preço de venda continua igual
+        }
+        b.ajustes = mesclar(clone(D.AJUSTES_INICIAIS), b.ajustes); b.orcamentos = b.orcamentos || []; return b;
+      }
     } catch (e) { /* começa do zero */ }
     return { ajustes: clone(D.AJUSTES_INICIAIS), orcamentos: [], seq: 0 };
   }
@@ -65,10 +72,77 @@
   function pecaPadrao(modeloId) {
     const m = C.modelo(modeloId || "box-fm");
     const vidro = m.tipo === "espelho" ? { tipo: "espelho", esp: 4, cor: "prata" } : m.tipo === "guarda" ? { tipo: "lamtemp", esp: 10, cor: "incolor" } : m.tipo === "tampo" ? { tipo: "temp", esp: 8, cor: "incolor" } : { tipo: "temp", esp: 8, cor: "incolor" };
-    const pux = m.tipo === "correr" || m.tipo === "canto" ? { tipo: m.grupo === "janela" || m.id === "sacada" ? "concha" : "tubH", cm: m.grupo === "janela" || m.id === "sacada" ? 0 : 40 } : m.tipo === "pivotante" ? { tipo: "tubH", cm: m.grupo === "porta" ? 60 : 40 } : m.tipo === "maxim" || m.tipo === "basculante" ? { tipo: "janela", cm: 0 } : m.tipo === "camarao" ? { tipo: "botao", cm: 0 } : { tipo: "nenhum", cm: 0 };
+    const pux = m.tipo === "correr" || m.tipo === "canto" ? (m.grupo === "janela" || m.id === "sacada" ? { tipo: "concha", cm: 0 } : m.grupo === "box" ? { tipo: "box1", cm: 0 } : { tipo: "tubH", cm: 40 }) : m.tipo === "pivotante" ? (m.grupo === "box" ? { tipo: "box1", cm: 0 } : { tipo: "tubH", cm: m.grupo === "porta" ? 60 : 40 }) : m.tipo === "maxim" || m.tipo === "basculante" ? { tipo: "janela", cm: 0 } : m.tipo === "camarao" ? { tipo: m.grupo === "box" ? "box1" : "botao", cm: 0 } : { tipo: "nenhum", cm: 0 };
     return { modeloId: m.id, ambiente: "", L: m.L, A: m.A, L2: m.L2 || 900, nFolhas: m.mm ? 4 : (m.folhas || m.divisoes || (m.padrao ? m.padrao.length : 1)), lado: "dir", qtd: 1, vidro, puxador: pux, ferragem: "preto", roldanaId: "auto", obs: "" };
   }
   function mini(p, w, h) { const c = C.calcular(p, aj()); return DES.desenhar(p, c, { w: w || 84, h: h || 66, mini: true, cotas: false }); }
+
+
+  // ------------------------------------------------------------------ vitrine da empresa (topo da entrada)
+  const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const saudacao = (h) => h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  const dois = (n) => String(n).padStart(2, "0");
+  function vitrine() {
+    const e = aj().empresa, d = new Date();
+    const chip = (ic, txt) => txt ? `<span class="chip">${ic}${esc(txt)}</span>` : "";
+    return `<section class="vitrine">
+      <div class="vit-fundo" aria-hidden="true">${e.logo ? `<img src="${esc(e.logo)}" alt="">` : I.vidro}</div>
+      <div class="vit-grade" aria-hidden="true"></div>
+      <div class="vit-linha1">
+        <div class="relogio"><div class="hora" id="relHora">${dois(d.getHours())}<span class="pisca">:</span>${dois(d.getMinutes())}</div><div class="data" id="relData">${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}</div></div>
+        <div class="tempo" id="tempo">${htmlTempo(tempoGuardado())}</div>
+      </div>
+      <div class="vit-risco" aria-hidden="true"></div>
+      <div class="vit-empresa">
+        ${e.logo ? `<img class="vit-logo" src="${esc(e.logo)}" alt="Logo ${esc(e.nome)}">` : ""}
+        <div class="vit-nomes"><span class="rot" id="saudacao">${saudacao(d.getHours())}!</span><h1 class="vit-nome">${esc(e.nome || "Minha Vidraçaria")}</h1>${e.slogan ? `<p class="vit-slogan">${esc(e.slogan)}</p>` : ""}</div>
+      </div>
+      <div class="chips">${chip("CNPJ ", e.doc)}${chip("📞 ", e.fone)}${chip("@ ", e.instagram ? e.instagram.replace(/^@/, "") : "")}${chip("📍 ", e.endereco || e.cidade)}</div>
+    </section>`;
+  }
+  function atualizarRelogio() {
+    const h = $("#relHora"); if (!h) return;
+    const d = new Date();
+    h.innerHTML = `${dois(d.getHours())}<span class="pisca">:</span>${dois(d.getMinutes())}`;
+    $("#relData").textContent = `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`;
+    const s = $("#saudacao"); if (s) s.textContent = saudacao(d.getHours()) + "!";
+  }
+  setInterval(atualizarRelogio, 15000);
+  // previsão do tempo (Open-Meteo, gratuito, sem chave) da cidade da empresa; guarda 30 minutos
+  const CODIGOS = { 0: ["☀️", "Céu limpo"], 1: ["🌤️", "Poucas nuvens"], 2: ["⛅", "Parcialmente nublado"], 3: ["☁️", "Nublado"], 45: ["🌫️", "Neblina"], 48: ["🌫️", "Neblina"], 51: ["🌦️", "Garoa"], 53: ["🌦️", "Garoa"], 55: ["🌦️", "Garoa forte"], 61: ["🌧️", "Chuva fraca"], 63: ["🌧️", "Chuva"], 65: ["🌧️", "Chuva forte"], 80: ["🌦️", "Pancadas de chuva"], 81: ["🌧️", "Pancadas de chuva"], 82: ["⛈️", "Chuva muito forte"], 95: ["⛈️", "Trovoada"], 96: ["⛈️", "Trovoada"], 99: ["⛈️", "Trovoada"] };
+  function tempoGuardado() { try { const t = JSON.parse(localStorage.getItem("ov_tempo")); return t && t.cidade === cidadeTempo() ? t : null; } catch (e) { return null; } }
+  function cidadeTempo() { return (aj().empresa.cidade || "Aracaju").split(/[·,\-\/]/)[0].trim() || "Aracaju"; }
+  function htmlTempo(t) {
+    if (!t) return `<div class="tempo-ic">🌡️</div><div><b>--°</b><span>previsão…</span></div>`;
+    const [ic, txt] = CODIGOS[t.cod] || ["🌡️", ""];
+    const chuva = t.chuva >= 60 ? "Vai chover" : t.chuva >= 30 ? "Pode chover" : "Sem chuva";
+    return `<div class="tempo-ic">${t.dia === 0 && t.cod <= 1 ? "🌙" : ic}</div><div><b>${Math.round(t.temp)}°</b><span>${esc(txt)}</span><span class="tempo-chuva ${t.chuva >= 30 ? "sim" : ""}">${chuva} · ${t.chuva}%</span><span class="tempo-mm">mín ${Math.round(t.min)}° · máx ${Math.round(t.max)}°</span></div>`;
+  }
+  async function buscarTempo() {
+    const g = tempoGuardado(); if (g && Date.now() - g.quando < 30 * 60000) return;
+    try {
+      const cidade = cidadeTempo();
+      let lat = -10.9472, lon = -37.0731;
+      if (!/^aracaju$/i.test(cidade)) {
+        const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cidade)}&count=1&language=pt&countryCode=BR`)).json();
+        if (r.results && r.results[0]) { lat = r.results[0].latitude; lon = r.results[0].longitude; }
+      }
+      const p = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
+      const t = { cidade, quando: Date.now(), temp: p.current.temperature_2m, cod: p.current.weather_code, dia: p.current.is_day, max: p.daily.temperature_2m_max[0], min: p.daily.temperature_2m_min[0], chuva: p.daily.precipitation_probability_max[0] || 0 };
+      localStorage.setItem("ov_tempo", JSON.stringify(t));
+      const el = $("#tempo"); if (el) el.innerHTML = htmlTempo(t);
+    } catch (e) { const el = $("#tempo"); if (el && !tempoGuardado()) el.innerHTML = `<div class="tempo-ic">🌡️</div><div><b>--°</b><span>sem internet</span></div>`; }
+  }
+  setInterval(buscarTempo, 30 * 60000);
+
+  // efeito de toque (onda de luz) em todos os botões
+  document.addEventListener("pointerdown", (ev) => {
+    const b = ev.target.closest(".btn, .menu a, .pilula, .btn-ico, .item"); if (!b) return;
+    const r = b.getBoundingClientRect(), o = document.createElement("span"), t = Math.max(r.width, r.height) * 2;
+    o.className = "onda"; o.style.cssText = `width:${t}px;height:${t}px;left:${ev.clientX - r.left - t / 2}px;top:${ev.clientY - r.top - t / 2}px`;
+    b.appendChild(o); setTimeout(() => o.remove(), 650);
+  });
 
   // ------------------------------------------------------------------ telas
   function telaInicio() {
@@ -79,13 +153,8 @@
     const espera = banco.orcamentos.filter((o) => o.status === "enviado");
     const M = aj().dev.modulos;
     return `${topo()}
-    <section class="hero">
-      <svg class="vidro-deco" viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="10" width="100" height="100" rx="8" fill="none" stroke="#5EE7FF" stroke-width="2"/><path d="M25 70L70 25M25 95L95 25" stroke="#B8F4FF" stroke-width="3" stroke-linecap="round"/></svg>
-      <span class="rot">Orçamento com desenho técnico</span>
-      <h1>Bom dia! Vamos orçar?</h1>
-      <p>Medidas de corte, peso de cada folha, roldanas certas e o desenho da peça montada no orçamento.</p>
-      <div class="linha-btns"><button class="btn forte" data-acao="novo">${I.mais}Novo orçamento</button>${M.voz ? `<button class="btn" data-acao="novoVoz">${I.mic}Falar o serviço</button>` : ""}</div>
-    </section>
+    ${vitrine()}
+    <div class="linha-btns acoes-inicio"><button class="btn forte grande" data-acao="novo">${I.mais}Novo orçamento</button>${M.voz ? `<button class="btn vidro-btn grande" data-acao="novoVoz">${I.mic}Falar o serviço</button>` : ""}</div>
     <div class="numeros">
       <div class="numero"><b>${R$(tot(doMes))}</b><span>orçado no mês</span></div>
       <div class="numero"><b>${aprov.length}</b><span>aprovado(s) · ${R$(tot(aprov))}</span></div>
@@ -227,6 +296,7 @@
     ${t.pecas.map(({ p, c }, i) => `<div class="card bloco"><div class="desenho">${DES.desenhar(p, c, { w: 380, h: 300 })}</div>
       <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px"><div><b>${i + 1}. ${esc(c.m.nome)}</b><div class="mini suave">${esc(p.ambiente || "")} ${p.L} × ${p.A} mm · ${p.qtd} un · ${descVidro(p)}</div></div><b>${R$(c.precos.total)}</b></div></div>`).join("")}
     <div class="card bloco"><table class="tabela"><tr><td>Subtotal</td><td>${R$(t.sub)}</td></tr>${t.desc ? `<tr><td>Desconto (${o.descontoPct}%)</td><td>− ${R$(t.desc)}</td></tr>` : ""}${t.frete ? `<tr><td>Frete / deslocamento</td><td>${R$(t.frete)}</td></tr>` : ""}<tr class="total"><td>Total</td><td>${R$(t.total)}</td></tr></table></div>
+    ${t.custo ? `<details class="fold so-voce bloco"><summary>Só para você: custo e lucro</summary><div><table class="tabela"><tr><td>Custo do material</td><td>${R$(t.custo)}</td></tr><tr><td>Mão de obra cobrada</td><td>${R$(t.mao)}</td></tr><tr class="total"><td>Fica para a vidraçaria</td><td>${R$(t.lucro)}</td></tr></table><p class="mini suave">Margem + mão de obra, já tirado o desconto. Não aparece no PDF nem no WhatsApp.</p></div></details>` : ""}
     <div class="linha-btns bloco"><button class="btn forte" data-acao="pdf">${I.pdf}Gerar PDF</button><button class="btn verde" data-acao="zapCliente">${I.zap}Enviar no WhatsApp</button></div>
     ${M.tempera ? `<div class="bloco"><a class="btn alerta cheio" href="#tempera/${o.id}">${I.fabrica}Pedido de corte para a têmpera</a></div>` : ""}
     <div class="linha-btns bloco"><a class="btn" href="#orc/${o.id}">Editar</a><button class="btn" data-acao="dupOrc">${I.copiar}Duplicar</button><button class="btn perigo" data-acao="delOrc">${I.lixo}Excluir</button></div>${rodapeRMD}`;
@@ -278,7 +348,7 @@
   function imprimir(html) { $("#impressao").innerHTML = html; setTimeout(() => window.print(), 60); }
   function cabPdf(titulo, o) {
     const e = aj().empresa;
-    return `<div class="cab"><div class="emp">${e.logo ? `<img src="${esc(e.logo)}" alt="">` : ""}<div><h1>${esc(e.nome)}</h1><div style="font-size:10pt;color:#4A5878">${esc(e.cidade || "")}${e.fone ? " · " + esc(e.fone) : ""}${e.doc ? " · " + esc(e.doc) : ""}</div></div></div><div class="num">${esc(titulo)}<b>Nº ${o.num}</b>${dataBr(o.criado)}</div></div>`;
+    return `<div class="cab"><div class="emp">${e.logo ? `<img src="${esc(e.logo)}" alt="">` : ""}<div><h1>${esc(e.nome)}</h1><div style="font-size:10pt;color:#4A5878">${[e.endereco, e.cidade].filter(Boolean).map(esc).join(" · ")}</div><div style="font-size:9.5pt;color:#4A5878">${[e.doc ? "CNPJ/CPF " + e.doc : "", e.fone ? "WhatsApp " + e.fone : "", e.email, e.instagram ? "@" + e.instagram.replace(/^@/, "") : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div><div class="num">${esc(titulo)}<b>Nº ${o.num}</b>${dataBr(o.criado)}</div></div>`;
   }
   function pdfOrcamento(o) {
     const t = C.totalOrcamento(o, aj()), cd = aj().condicoes;
@@ -406,14 +476,17 @@
     const P = aj().precos;
     const linha = (campo, rot, valor, sufixo) => `<div class="precos-linha"><span>${esc(rot)}${sufixo ? ` <span class="mini suave">${sufixo}</span>` : ""}</span><input data-alvo="preco" data-campo="${campo}" data-num="1" inputmode="decimal" value="${valor || 0}" aria-label="${esc(rot)}"></div>`;
     const kits = {}; D.MODELOS.forEach((m) => { (kits[m.kit] = kits[m.kit] || []).push(m.nome); });
-    return `${topo("Tabela de preços", "#inicio")}<h1>Tabela de preços</h1><p class="suave">O app usa esses valores em todo orçamento novo e nos que estão abertos.</p>
-    ${P.exemplo ? '<div class="faixa-exemplo">Os valores de vidro temperado 6, 8 e 10 mm são médias de mercado tiradas da internet, só de exemplo. Troque pelos seus e o aviso some.</div>' : ""}
-    <details class="fold" open><summary>Vidro (R$ por m²)</summary><div>${D.VIDROS.map((v) => v.esp.map((e) => linha(`vidro.${v.id}-${e}`, `${v.nome} ${e} mm`, P.vidro[v.id + "-" + e], "/m²")).join("")).join("")}</div></details>
+    const mg = +P.margem || 0, margemReal = mg ? Math.round(mg / (100 + mg) * 100) : 0;
+    return `${topo("Tabela de preços", "#inicio")}<h1>Tabela de preços</h1><p class="suave">Coloque o que você <b>paga</b> (custo). O app soma a sua margem no material e a mão de obra, e o cliente vê só o preço final.</p>
+    ${P.exemplo ? '<div class="faixa-exemplo">Banco de preços inicial: custos médios levantados em dezembro de 2026 (Aracaju e lojas do Brasil). Confira com a sua têmpera e o seu distribuidor; quando você mudar qualquer valor, o aviso some.</div>' : ""}
+    <div class="card bloco margem-card"><div class="precos-linha"><span><b>Margem sobre o material</b> <span class="mini suave">% somado ao custo</span></span><input data-alvo="preco" data-campo="margem" data-num="1" inputmode="decimal" value="${mg}" aria-label="Margem sobre o material"></div>
+      <p class="mini suave" style="margin-top:8px">Com ${mg}%: um material que custa R$ 100,00 sai por ${R$(100 * (1 + mg / 100))}. Do preço de venda do material, ${margemReal}% fica com você. O comum no ramo é de 60% a 100%, mais a mão de obra cobrada à parte.</p></div>
+    <details class="fold" open><summary>Vidro (custo em R$ por m²)</summary><div>${D.VIDROS.map((v) => v.esp.map((e) => linha(`vidro.${v.id}-${e}`, `${v.nome} ${e} mm`, P.vidro[v.id + "-" + e], "/m²")).join("")).join("")}</div></details>
     <details class="fold"><summary>Acréscimo por cor (%)</summary><div>${D.CORES.map((c) => linha(`corAdicional.${c.id}`, c.nome, P.corAdicional[c.id], "%")).join("")}</div></details>
-    <details class="fold"><summary>Kits de ferragem e perfis (R$ por peça)</summary><div>${Object.keys(kits).filter((k) => k !== "kitNenhum").map((k) => linha(`kit.${k}`, kits[k].join(" / "), P.kit[k])).join("")}</div></details>
-    <details class="fold"><summary>Puxadores (R$ cada)</summary><div>${D.PUXADORES.filter((x) => x.id !== "nenhum").map((x) => linha(`puxador.${x.id}`, x.nome, P.puxador[x.id])).join("")}</div></details>
-    <details class="fold"><summary>Mão de obra e serviços</summary><div>${linha("maoObraM2", "Mão de obra por m² de vidro", P.maoObraM2, "/m²")}${linha("maoObraPeca", "Mão de obra fixa por peça", P.maoObraPeca)}${linha("lapidacaoMetro", "Lapidação de borda (espelho, tampo)", P.lapidacaoMetro, "/m")}</div></details>
-    <details class="fold"><summary>Roldana extra (R$ cada)</summary><div>${aj().roldanas.map((r, i) => `<div class="precos-linha"><span>${esc(r.nome)}</span><input data-alvo="rold" data-i="${i}" data-campo="preco" data-num="1" inputmode="decimal" value="${r.preco || 0}" aria-label="Preço ${esc(r.nome)}"></div>`).join("")}<p class="mini suave">Cobrada só quando a folha precisa de mais de 2 roldanas pelo peso.</p></div></details>${rodapeRMD}`;
+    <details class="fold"><summary>Kits de ferragem e perfis (custo por conjunto)</summary><div>${Object.keys(kits).filter((k) => k !== "kitNenhum").map((k) => linha(`kit.${k}`, kits[k].join(" / "), P.kit[k])).join("")}</div></details>
+    <details class="fold"><summary>Puxadores (custo de cada)</summary><div>${D.PUXADORES.filter((x) => x.id !== "nenhum").map((x) => linha(`puxador.${x.id}`, x.nome, P.puxador[x.id])).join("")}</div></details>
+    <details class="fold"><summary>Mão de obra e serviços</summary><div>${linha("maoObraM2", "Mão de obra por m² de vidro", P.maoObraM2, "/m²")}${linha("maoObraPeca", "Mão de obra fixa por peça", P.maoObraPeca)}${linha("lapidacaoMetro", "Lapidação de borda: custo (espelho, tampo)", P.lapidacaoMetro, "/m")}</div></details>
+    <details class="fold"><summary>Roldana extra (custo de cada)</summary><div>${aj().roldanas.map((r, i) => `<div class="precos-linha"><span>${esc(r.nome)}</span><input data-alvo="rold" data-i="${i}" data-campo="preco" data-num="1" inputmode="decimal" value="${r.preco || 0}" aria-label="Preço ${esc(r.nome)}"></div>`).join("")}<p class="mini suave">Cobrada só quando a folha precisa de mais de 2 roldanas pelo peso (com a margem somada).</p></div></details>${rodapeRMD}`;
   }
 
   // -------- ajustes
@@ -422,10 +495,13 @@
     const reg = (campo, rot, ajuda) => `<label class="campo" style="margin-top:10px">${esc(rot)}<input data-alvo="aj" data-campo="regras.${campo}" data-num="1" inputmode="decimal" value="${campo.split(".").reduce((o, k) => o[k], R)}"><span class="mini">${esc(ajuda)}</span></label>`;
     return `${topo("Ajustes", "#inicio")}<h1>Ajustes</h1>
     <section class="card bloco"><h2>Aparência</h2><div class="rot" style="margin-top:10px">Tema</div><div class="pilulas" style="margin-top:6px">${[["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([v, r]) => `<button type="button" class="pilula" data-acao="tema" data-valor="${v}" aria-pressed="${a.tema === v}">${r}</button>`).join("")}</div></section>
-    <section class="card bloco"><h2>Sua empresa</h2><p class="mini suave">Aparece no topo do app, no PDF e nas mensagens.</p>
+    <section class="card bloco"><h2>Sua empresa</h2><p class="mini suave">Aparece em destaque na entrada do app, no PDF e nas mensagens. A cidade também serve para a previsão do tempo.</p>
       <label class="campo">Nome da empresa<input data-alvo="aj" data-campo="empresa.nome" value="${esc(e.nome)}"></label>
-      <div class="grade2" style="margin-top:10px"><label class="campo">WhatsApp<input data-alvo="aj" data-campo="empresa.fone" value="${esc(e.fone)}" inputmode="tel"></label><label class="campo">Cidade<input data-alvo="aj" data-campo="empresa.cidade" value="${esc(e.cidade)}"></label></div>
-      <label class="campo" style="margin-top:10px">CNPJ ou CPF (opcional)<input data-alvo="aj" data-campo="empresa.doc" value="${esc(e.doc)}"></label>
+      <label class="campo" style="margin-top:10px">Frase / slogan<input data-alvo="aj" data-campo="empresa.slogan" value="${esc(e.slogan || "")}" placeholder="Ex.: Box, espelhos e vidros temperados"></label>
+      <div class="grade2" style="margin-top:10px"><label class="campo">CNPJ ou CPF<input data-alvo="aj" data-campo="empresa.doc" value="${esc(e.doc)}" inputmode="numeric"></label><label class="campo">WhatsApp<input data-alvo="aj" data-campo="empresa.fone" value="${esc(e.fone)}" inputmode="tel"></label></div>
+      <div class="grade2" style="margin-top:10px"><label class="campo">E-mail<input data-alvo="aj" data-campo="empresa.email" value="${esc(e.email || "")}" inputmode="email" autocomplete="email"></label><label class="campo">Instagram<input data-alvo="aj" data-campo="empresa.instagram" value="${esc(e.instagram || "")}" placeholder="@suavidracaria"></label></div>
+      <label class="campo" style="margin-top:10px">Endereço<input data-alvo="aj" data-campo="empresa.endereco" value="${esc(e.endereco || "")}" placeholder="Rua, número, bairro"></label>
+      <label class="campo" style="margin-top:10px">Cidade<input data-alvo="aj" data-campo="empresa.cidade" value="${esc(e.cidade)}" placeholder="Aracaju · SE"></label>
       <div class="campo" style="margin-top:10px">Logo da empresa<label class="btn" style="margin-top:2px">Escolher a logo<input type="file" accept="image/*" data-acao-arquivo="logo" class="sr"></label></div>
       ${e.logo ? `<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><img src="${esc(e.logo)}" alt="Logo atual" style="width:56px;height:56px;border-radius:12px;object-fit:contain;background:#fff"><button class="btn" data-acao="tirarLogo">Tirar logo</button></div>` : ""}
     </section>
@@ -509,6 +585,7 @@
     render.mesma = location.hash;
     window.scrollTo(0, y);
     caber();
+    if ($("#tempo")) buscarTempo();
   }
   // diminui a letra do valor até caber no quadrinho (valores grandes não saem da caixa)
   function caber() {

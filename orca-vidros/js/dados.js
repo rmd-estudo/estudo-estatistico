@@ -73,6 +73,7 @@
   // entreFuros em mm: só os que têm ficha conferida; o resto a vidraçaria completa.
   const PUXADORES = [
     { id: "nenhum", nome: "Sem puxador" },
+    { id: "box1", nome: "Puxador de box tradicional (1 furo)", tamanhos: [{ cm: 0, entreFuros: null }] },
     { id: "tubH", nome: "Tubular H (duplo)", tamanhos: [{ cm: 20, entreFuros: 150 }, { cm: 30, entreFuros: null }, { cm: 40, entreFuros: 300 }, { cm: 60, entreFuros: null }, { cm: 100, entreFuros: null }] },
     { id: "tubS", nome: "Tubular simples", tamanhos: [{ cm: 20, entreFuros: 150 }, { cm: 30, entreFuros: null }, { cm: 40, entreFuros: 300 }] },
     { id: "chata", nome: "Barra chata", tamanhos: [{ cm: 30, entreFuros: null }, { cm: 40, entreFuros: 300 }, { cm: 60, entreFuros: null }] },
@@ -85,7 +86,7 @@
   const AJUSTES_INICIAIS = {
     versao: 1,
     tema: "escuro",
-    empresa: { nome: "Minha Vidraçaria", fone: "", cidade: "Aracaju · SE", doc: "", logo: "" },
+    empresa: { nome: "Minha Vidraçaria", slogan: "Vidros temperados, box, espelhos e esquadrias", fone: "", email: "", instagram: "", endereco: "", cidade: "Aracaju · SE", doc: "", logo: "", foneTempera: "" },
     regras: {
       transpasse: 50,           // mm, sobreposição entre folha fixa e de correr
       desconto: { box: 45, elegance: 30, janela: 40, porta: 45 },  // mm tirados da altura do vão (depende do kit: confira o seu)
@@ -102,28 +103,33 @@
       minimoPeca: 0             // m² mínimo cobrado por peça (0 = desligado)
     },
     roldanas: [
-      { id: "r1126dcp", nome: "Roldana dupla 1126 DCP (trilho Stanley invertido)", parKg: 40, preco: 0, fonte: "Bogoni: até 40 kg por porta" },
-      { id: "r1126", nome: "Carrinho duplo 1126 (côncava / meia-cana)", parKg: 80, preco: 0, fonte: "Vidroeste, Metaltec, LDM: o par aguenta até 80 kg" },
-      { id: "rpesada", nome: "Sistema para porta pesada (aparente)", parKg: 200, preco: 0, fonte: "Roll-it Duplex: até 200 kg" },
-      { id: "r1125", nome: "Roldana simples 1125", parKg: null, preco: 0, fonte: "Sem ficha de carga: preencha com a do seu fornecedor" }
+      { id: "r1126dcp", nome: "Roldana dupla 1126 DCP (trilho Stanley invertido)", parKg: 40, preco: 12, fonte: "Bogoni: até 40 kg por porta" },
+      { id: "r1126", nome: "Carrinho duplo 1126 (côncava / meia-cana)", parKg: 80, preco: 20, fonte: "Vidroeste, Metaltec, LDM: o par aguenta até 80 kg" },
+      { id: "rpesada", nome: "Sistema para porta pesada (aparente)", parKg: 200, preco: 120, fonte: "Roll-it Duplex: até 200 kg" },
+      { id: "r1125", nome: "Roldana simples 1125", parKg: null, preco: 10, fonte: "Sem ficha de carga: preencha com a do seu fornecedor" }
     ],
+    // Valores de CUSTO (o que a vidraçaria paga à têmpera / distribuidora), levantados em dezembro de 2026
+    // a partir de preços de varejo de Aracaju e do Brasil. São um ponto de partida: cada vidraçaria troca pelos seus.
+    // O preço de venda = custo + margem (markup) sobre o material + mão de obra.
     precos: {
       exemplo: true,
-      vidro: {   // R$ por m², chave "tipo-espessura"
-        "temp-6": 110, "temp-8": 130, "temp-10": 190, "temp-12": 0,
-        "lam-6": 0, "lam-8": 0, "lam-10": 0, "lamtemp-8": 0, "lamtemp-10": 0, "lamtemp-12": 0, "lamtemp-16": 0, "lamtemp-20": 0,
-        "comum-3": 0, "comum-4": 0, "comum-5": 0, "comum-6": 0, "espelho-3": 0, "espelho-4": 0, "espelho-6": 0
+      base: 2,
+      margem: 70,        // % somado ao custo do material (vidro, kit, puxador, roldana, lapidação)
+      vidro: {   // R$ por m² de custo, chave "tipo-espessura"
+        "temp-6": 110, "temp-8": 130, "temp-10": 190, "temp-12": 290,
+        "lam-6": 160, "lam-8": 190, "lam-10": 230, "lamtemp-8": 300, "lamtemp-10": 360, "lamtemp-12": 430, "lamtemp-16": 560, "lamtemp-20": 700,
+        "comum-3": 45, "comum-4": 60, "comum-5": 75, "comum-6": 90, "espelho-3": 110, "espelho-4": 140, "espelho-6": 210
       },
-      corAdicional: { incolor: 0, verde: 0, fume: 0, bronze: 0, jateado: 0, prata: 0, refletivo: 0 }, // % a mais no m²
-      kit: {
-        kitBox: 0, kitBoxCanto: 0, kitElegance: 0, kitBoxAbrir: 0, kitCamarao: 0, kitJanela: 0, kitJanela4: 0,
-        kitMaxim: 0, kitBasculante: 0, kitPivotante: 0, kitFixo: 0, kitPortaCorrer: 0, kitPortaCorrer4: 0,
-        kitPortaPivotante: 0, kitPortaMola: 0, kitEspelho: 0, kitGuarda: 0, kitSacada: 0, kitNenhum: 0
+      corAdicional: { incolor: 0, verde: 10, fume: 15, bronze: 15, jateado: 25, prata: 0, refletivo: 35 }, // % a mais no m²
+      kit: {     // R$ de custo por conjunto (perfis + acessórios)
+        kitBox: 230, kitBoxCanto: 280, kitElegance: 380, kitBoxAbrir: 150, kitCamarao: 420, kitJanela: 160, kitJanela4: 240,
+        kitMaxim: 140, kitBasculante: 110, kitPivotante: 160, kitFixo: 60, kitPortaCorrer: 280, kitPortaCorrer4: 420,
+        kitPortaPivotante: 260, kitPortaMola: 650, kitEspelho: 25, kitGuarda: 200, kitSacada: 600, kitNenhum: 0
       },
-      puxador: { tubH: 0, tubS: 0, chata: 0, alcaU: 0, concha: 0, botao: 0, janela: 0, nenhum: 0 },
-      maoObraM2: 0,      // R$ por m² de vidro
-      maoObraPeca: 0,    // R$ fixo por peça
-      lapidacaoMetro: 0, // R$ por metro de borda (espelho, tampo)
+      puxador: { box1: 25, tubH: 90, tubS: 55, chata: 70, alcaU: 60, concha: 15, botao: 15, janela: 12, nenhum: 0 },
+      maoObraM2: 80,     // R$ por m² de vidro (medição, transporte e instalação)
+      maoObraPeca: 30,   // R$ fixo por peça (silicone, parafusos, deslocamento)
+      lapidacaoMetro: 12, // R$ de custo por metro de borda (espelho, tampo)
       siliconeTubo: 0
     },
     condicoes: { validade: 7, pagamento: "Pix, dinheiro ou cartão", garantia: "1 ano na ferragem e instalação", prazo: "Até 10 dias úteis após a medição" },

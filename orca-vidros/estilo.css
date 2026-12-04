@@ -187,3 +187,83 @@ details.fold > div { padding-bottom: 14px; }
 .folha h2 { font-size: 18px; margin: 0 0 4px; text-align: center; }
 @keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
 @media (min-width: 700px) { .folha-fundo { align-items: center; } .folha { border-radius: 22px; border-bottom: 1px solid var(--borda2); } }
+
+/* ---------------- vitrine da empresa (entrada) ---------------- */
+.vitrine { position: relative; overflow: hidden; border-radius: 26px; padding: 20px 18px 18px; isolation: isolate;
+  background: radial-gradient(120% 120% at 100% 0%, rgba(94, 231, 255, .28), transparent 55%), radial-gradient(90% 90% at 0% 100%, rgba(43, 107, 224, .30), transparent 60%), linear-gradient(160deg, var(--card2), var(--card));
+  border: 1px solid var(--borda2); box-shadow: 0 18px 50px rgba(0, 0, 0, .35), 0 0 0 1px rgba(94, 231, 255, .08) inset; }
+.vitrine::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; z-index: -1;
+  background: conic-gradient(from var(--giro, 0deg), transparent 0 60%, var(--acento) 75%, transparent 90%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: girar 6s linear infinite; }
+@property --giro { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes girar { to { --giro: 360deg; } }
+.vit-fundo { position: absolute; right: -8%; top: 50%; transform: translateY(-50%) rotate(-8deg); width: 78%; max-width: 380px; aspect-ratio: 1; opacity: .13; z-index: -1; pointer-events: none; filter: saturate(1.2); }
+.vit-fundo img, .vit-fundo svg { width: 100%; height: 100%; object-fit: contain; }
+[data-tema="claro"] .vit-fundo { opacity: .10; }
+.vit-grade { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .25;
+  background-image: linear-gradient(rgba(94, 231, 255, .12) 1px, transparent 1px), linear-gradient(90deg, rgba(94, 231, 255, .12) 1px, transparent 1px); background-size: 26px 26px;
+  -webkit-mask: radial-gradient(circle at 80% 20%, #000, transparent 70%); mask: radial-gradient(circle at 80% 20%, #000, transparent 70%); }
+.vit-linha1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.relogio .hora { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: clamp(44px, 14vw, 64px); line-height: 1; letter-spacing: -1px;
+  background: linear-gradient(180deg, var(--texto) 30%, var(--acento)); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 30px var(--brilho); }
+.relogio .pisca { animation: piscar 1s steps(2) infinite; }
+@keyframes piscar { 50% { opacity: .25; } }
+.relogio .data { margin-top: 6px; font-size: 14px; color: var(--suave); }
+.relogio .data::first-letter { text-transform: uppercase; }
+.tempo { display: flex; gap: 8px; align-items: center; text-align: right; padding: 8px 10px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid var(--borda); backdrop-filter: blur(6px); }
+[data-tema="claro"] .tempo { background: rgba(255, 255, 255, .7); }
+.tempo-ic { font-size: 30px; line-height: 1; animation: flutuar 4s ease-in-out infinite; }
+@keyframes flutuar { 50% { transform: translateY(-4px); } }
+.tempo b { display: block; font-family: "Space Grotesk", sans-serif; font-size: 24px; line-height: 1; }
+.tempo span { display: block; font-size: 11.5px; color: var(--suave); margin-top: 2px; white-space: nowrap; }
+.tempo .tempo-chuva { font-weight: 700; color: var(--ok); }
+.tempo .tempo-chuva.sim { color: var(--alerta); }
+.vit-risco { height: 1px; margin: 16px 0 14px; background: linear-gradient(90deg, transparent, var(--acento), transparent); box-shadow: 0 0 12px var(--acento); }
+.vit-empresa { display: flex; align-items: center; gap: 14px; }
+.vit-logo { width: 64px; height: 64px; border-radius: 18px; object-fit: contain; background: #fff; padding: 4px; flex: none; box-shadow: 0 0 0 2px var(--acento), 0 0 24px var(--brilho); }
+.vit-nomes { min-width: 0; }
+.vit-nome { font-size: clamp(24px, 7.4vw, 34px); line-height: 1.08; margin-top: 2px; background: linear-gradient(90deg, var(--texto), var(--acento), var(--texto)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: correr-cor 6s linear infinite; overflow-wrap: anywhere; }
+@keyframes correr-cor { to { background-position: -200% 0; } }
+.vit-slogan { margin: 4px 0 0; font-size: 14px; color: var(--suave); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.chip { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: rgba(94, 231, 255, .08); border: 1px solid var(--borda2); color: var(--texto); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.chip:empty { display: none; }
+.acoes-inicio { margin-top: 14px; }
+.btn.grande { min-height: 58px; font-size: 16px; border-radius: 18px; white-space: nowrap; padding: 0 12px; }
+
+/* ---------------- botões com mais efeito ---------------- */
+.btn, .menu a, .pilula, .btn-ico, .item { position: relative; overflow: hidden; }
+.onda { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, .55), rgba(94, 231, 255, .25) 40%, transparent 70%); transform: scale(0); animation: onda .65s ease-out forwards; }
+@keyframes onda { to { transform: scale(1); opacity: 0; } }
+.btn { transition: transform .15s, box-shadow .25s, border-color .25s, filter .25s; }
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0) scale(.96); }
+.btn svg { transition: transform .3s; }
+.btn:hover svg { transform: scale(1.15) rotate(-6deg); }
+.btn.forte { background: linear-gradient(120deg, var(--acento), var(--acento2), #6A8CFF, var(--acento)); background-size: 300% 100%; animation: fundo-vivo 7s ease infinite; box-shadow: 0 8px 26px var(--brilho), 0 0 0 1px rgba(255, 255, 255, .25) inset; }
+.btn.forte:hover { box-shadow: 0 10px 34px var(--brilho), 0 0 0 1px rgba(255, 255, 255, .4) inset; filter: brightness(1.08); }
+@keyframes fundo-vivo { 50% { background-position: 100% 0; } }
+.btn.verde { background: linear-gradient(120deg, var(--ok), var(--ok2), #3FF0C8, var(--ok)); background-size: 300% 100%; animation: fundo-vivo 8s ease infinite; box-shadow: 0 8px 24px rgba(52, 232, 158, .35), 0 0 0 1px rgba(255, 255, 255, .25) inset; }
+.btn.verde::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .4) 50%, transparent 70%); transform: translateX(-120%); animation: brilho 4.2s infinite 1s; }
+.btn.vidro-btn { background: rgba(255, 255, 255, .06); backdrop-filter: blur(8px); border: 1px solid var(--borda2); }
+.btn.vidro-btn::before, .menu a::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--giro, 0deg), transparent 0 65%, var(--acento) 80%, transparent 95%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: girar 5s linear infinite; opacity: .8; }
+.menu a { background: linear-gradient(160deg, var(--card2), var(--card)); }
+.menu a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .10) 50%, transparent 65%); transform: translateX(-130%); transition: transform .7s; pointer-events: none; }
+.menu a:hover::after { transform: translateX(130%); }
+.menu a:hover { transform: translateY(-3px); }
+.menu a svg { filter: drop-shadow(0 0 8px var(--brilho)); transition: transform .3s; }
+.menu a:hover svg { transform: scale(1.12); }
+.menu a:nth-child(2)::before { animation-delay: -1.2s; } .menu a:nth-child(3)::before { animation-delay: -2.4s; } .menu a:nth-child(4)::before { animation-delay: -3.6s; }
+.numero { position: relative; background: linear-gradient(160deg, var(--card2), var(--card)); box-shadow: 0 0 0 1px rgba(94, 231, 255, .05) inset; }
+.numero::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--acento), transparent); opacity: .7; }
+.btn-ico { transition: transform .2s, box-shadow .25s, border-color .25s; }
+.btn-ico:hover { border-color: var(--acento); box-shadow: 0 0 16px var(--brilho); transform: rotate(-8deg); }
+.pilula { transition: transform .15s, box-shadow .25s; }
+.pilula[aria-pressed="true"] { box-shadow: 0 0 14px var(--brilho); }
+.item { transition: transform .15s, border-color .25s, box-shadow .25s; }
+.item:hover { border-color: var(--acento); box-shadow: 0 0 18px var(--brilho); transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .vitrine::before, .btn.forte, .btn.verde, .btn.verde::after, .btn.vidro-btn::before, .menu a::before, .vit-nome, .tempo-ic, .relogio .pisca { animation: none !important; }
+}

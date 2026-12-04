@@ -162,6 +162,12 @@
         const largura = op.mini ? 2 : 5;
         if (horizontal || t === "janela") { svg += `<rect x="${px - comp / 4}" y="${Y((f.y || 0) + f.h) - 10}" width="${comp / 2}" height="${largura}" rx="2" fill="${ferr}" stroke="${ferrTraco}"/>`; return; }
         if (t === "concha") { svg += `<ellipse cx="${px}" cy="${centroY}" rx="${op.mini ? 1.5 : 4}" ry="${op.mini ? 4 : 10}" fill="${ferr}" stroke="${ferrTraco}"/>`; return; }
+        if (t === "box1") {   // puxador tradicional de box: pequeno, preso por 1 furo no meio
+          const cc = op.mini ? 7 : Math.max(16, S(90)), lg = op.mini ? 2 : 6;
+          svg += `<rect x="${px - lg / 2}" y="${centroY - cc / 2}" width="${lg}" height="${cc}" rx="${lg / 2}" fill="${ferr}" stroke="${ferrTraco}"/>`;
+          if (!op.mini) svg += `<circle cx="${px}" cy="${centroY}" r="1.6" fill="${ferrTraco}"/>`;
+          return;
+        }
         if (t === "botao") { svg += `<circle cx="${px}" cy="${centroY}" r="${op.mini ? 2 : 5}" fill="${ferr}" stroke="${ferrTraco}"/>`; return; }
         const y1 = centroY - comp / 2;
         if (t === "chata") svg += `<rect x="${px - largura / 2 - 1}" y="${y1}" width="${largura + 2}" height="${comp}" rx="1" fill="${ferr}" stroke="${ferrTraco}"/>`;

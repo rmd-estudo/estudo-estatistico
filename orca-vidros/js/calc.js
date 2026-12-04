@@ -153,27 +153,35 @@
   function precificar(p, m, folhas, qtd, aj, rold) {
     const P = aj.precos, R = aj.regras, itens = [];
     const chave = p.vidro.tipo + "-" + p.vidro.esp;
-    const precoM2 = (P.vidro[chave] || 0) * (1 + (P.corAdicional[p.vidro.cor] || 0) / 100);
+    const mk = 1 + (+P.margem || 0) / 100;   // margem (markup) sobre o custo do material
+    let custo = 0;
+    const custoM2 = (P.vidro[chave] || 0) * (1 + (P.corAdicional[p.vidro.cor] || 0) / 100);
+    const precoM2 = custoM2 * mk;
     const m2 = folhas.reduce((s, f) => s + areaCobrada(f, R), 0) * qtd;
     const vNome = (D().VIDROS.find((v) => v.id === p.vidro.tipo) || {}).nome || "Vidro";
     const cNome = (D().CORES.find((c) => c.id === p.vidro.cor) || {}).nome || "";
     itens.push({ nome: `${vNome} ${p.vidro.esp} mm ${cNome.toLowerCase()}`, det: `${fmtNum(m2, 2)} m² × ${fmtR(precoM2)}`, valor: m2 * precoM2, tipo: "material", semPreco: !precoM2 });
-    const kit = P.kit[m.kit] || 0;
+    custo += m2 * custoM2;
+    const kitCusto = P.kit[m.kit] || 0, kit = kitCusto * mk;
+    if (m.kit !== "kitNenhum") custo += kitCusto * qtd;
     if (m.kit !== "kitNenhum") itens.push({ nome: "Kit de ferragens e perfis", det: `${qtd} × ${fmtR(kit)}`, valor: kit * qtd, tipo: "material", semPreco: !kit });
     if (p.puxador && p.puxador.tipo && p.puxador.tipo !== "nenhum") {
-      const pp = P.puxador[p.puxador.tipo] || 0;
+      const ppCusto = P.puxador[p.puxador.tipo] || 0, pp = ppCusto * mk;
       const nPux = folhas.filter((f) => f.tipo === "M" || f.tipo === "P").length || 1;
+      custo += ppCusto * nPux * qtd;
       itens.push({ nome: "Puxador " + ((D().PUXADORES.find((x) => x.id === p.puxador.tipo) || {}).nome || "") + (p.puxador.cm ? " " + p.puxador.cm + " cm" : ""), det: `${nPux * qtd} × ${fmtR(pp)}`, valor: pp * nPux * qtd, tipo: "material", semPreco: !pp });
     }
-    rold.forEach((r) => { if (r.roldana && r.roldana.preco) itens.push({ nome: `Roldanas extra (folha ${r.folha})`, det: `${Math.max(0, r.qtd - 2) * qtd} un`, valor: Math.max(0, r.qtd - 2) * qtd * r.roldana.preco, tipo: "material" }); });
+    rold.forEach((r) => { const n = Math.max(0, r.qtd - 2) * qtd; if (r.roldana && r.roldana.preco && n) { custo += n * r.roldana.preco; itens.push({ nome: `Roldanas extra (folha ${r.folha})`, det: `${n} un`, valor: n * r.roldana.preco * mk, tipo: "material" }); } });
     if ((m.tipo === "espelho" || m.tipo === "tampo") && P.lapidacaoMetro) {
       const per = folhas.reduce((s, f) => s + 2 * (f.w + f.h) / 1000, 0) * qtd;
-      itens.push({ nome: "Lapidação das bordas", det: `${fmtNum(per, 2)} m × ${fmtR(P.lapidacaoMetro)}`, valor: per * P.lapidacaoMetro, tipo: "material" });
+      custo += per * P.lapidacaoMetro;
+      itens.push({ nome: "Lapidação das bordas", det: `${fmtNum(per, 2)} m × ${fmtR(P.lapidacaoMetro * mk)}`, valor: per * P.lapidacaoMetro * mk, tipo: "material" });
     }
     const mo = m2 * (P.maoObraM2 || 0) + qtd * (P.maoObraPeca || 0);
     itens.push({ nome: "Mão de obra (medição e instalação)", det: P.maoObraPeca ? `${fmtNum(m2, 2)} m² + ${qtd} peça(s)` : `${fmtNum(m2, 2)} m²`, valor: mo, tipo: "mao", semPreco: !mo });
     const total = itens.reduce((s, i) => s + i.valor, 0);
-    return { itens, total, m2, material: itens.filter((i) => i.tipo === "material").reduce((s, i) => s + i.valor, 0), mao: mo };
+    const material = itens.filter((i) => i.tipo === "material").reduce((s, i) => s + i.valor, 0);
+    return { itens, total, m2, material, mao: mo, custo, lucro: material - custo };
   }
 
   function totalOrcamento(o, aj) {
@@ -181,7 +189,8 @@
     const sub = pecas.reduce((s, x) => s + x.c.precos.total, 0);
     const desc = sub * ((+o.descontoPct || 0) / 100);
     const total = Math.max(0, sub - desc + (+o.frete || 0));
-    return { pecas, sub, desc, frete: +o.frete || 0, total, m2: pecas.reduce((s, x) => s + (x.c.areaVidro || 0), 0) };
+    const custo = pecas.reduce((s, x) => s + (x.c.precos.custo || 0), 0), mao = pecas.reduce((s, x) => s + (x.c.precos.mao || 0), 0);
+    return { pecas, sub, desc, frete: +o.frete || 0, total, custo, mao, lucro: sub - desc - custo, m2: pecas.reduce((s, x) => s + (x.c.areaVidro || 0), 0) };
   }
 
   function fmtR(v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
