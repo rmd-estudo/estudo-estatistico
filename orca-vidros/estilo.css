@@ -267,3 +267,54 @@ details.fold > div { padding-bottom: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .vitrine::before, .btn.forte, .btn.verde, .btn.verde::after, .btn.vidro-btn::before, .menu a::before, .vit-nome, .tempo-ic, .relogio .pisca { animation: none !important; }
 }
+
+/* ---------------- contadores (acessórios, serviços) ---------------- */
+.linha-cont { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--borda); }
+.linha-cont:last-child { border-bottom: 0; }
+.linha-cont > div:first-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.linha-cont b { font-size: 14.5px; font-weight: 600; }
+.linha-cont.ativo b { color: var(--acento); }
+.contador { display: flex; align-items: center; gap: 8px; flex: none; }
+.contador b { min-width: 26px; text-align: center; font-family: "Space Grotesk", sans-serif; font-size: 17px; }
+.btn-ico.peq-ico { width: 38px; height: 38px; font-size: 20px; font-weight: 700; border-radius: 11px; color: var(--acento); }
+.ico-serv { color: var(--acento); }
+.ico-serv svg { width: 30px; height: 30px; filter: drop-shadow(0 0 8px var(--brilho)); }
+h1 svg { width: 26px; height: 26px; vertical-align: -3px; margin-right: 6px; color: var(--acento); }
+.lista-serv { list-style: none; margin: 10px 0 0; padding: 0; }
+.lista-serv li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--borda); font-size: 14px; }
+.lista-serv li:last-child { border-bottom: 0; }
+.acoes-mini { display: flex; gap: 6px; flex: none; }
+.acoes-mini .btn-ico { width: 40px; height: 40px; }
+.caixa-ok { padding: 12px 14px; border-radius: 14px; background: rgba(52, 232, 158, .12); border: 1px solid var(--ok); color: var(--ok); font-weight: 600; }
+.btn.destaque { border-color: var(--ok); color: var(--ok); box-shadow: 0 0 18px rgba(52, 232, 158, .3); }
+.selo-ok { width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; color: #03261A; background: linear-gradient(180deg, var(--ok), var(--ok2)); box-shadow: 0 0 30px rgba(52, 232, 158, .5); animation: pulsar 1.6s infinite; }
+
+/* ---------------- valores editáveis ---------------- */
+.tabela-edit { display: grid; gap: 2px; }
+.linha-valor { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--borda); }
+.linha-valor.total { border-bottom: 0; border-top: 2px solid var(--borda2); padding-top: 10px; font-weight: 700; font-size: 17px; }
+.linha-valor.total b { font-family: "Space Grotesk", sans-serif; color: var(--acento); }
+.lv-nome { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.lv-campo { display: flex; align-items: center; gap: 6px; flex: none; }
+.lv-campo span { color: var(--suave); font-size: 13px; }
+.lv-campo input, .lv-texto { background: var(--fundo2); border: 1px solid var(--borda2); border-radius: 10px; color: var(--texto); padding: 8px 10px; min-height: 40px; }
+.lv-campo input { width: 104px; text-align: right; font-weight: 600; }
+.lv-texto { flex: 1; min-width: 0; }
+.lv-campo input:focus, .lv-texto:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px var(--brilho); }
+.linha-valor.editado .lv-campo input { border-color: var(--alerta); color: var(--alerta); }
+.btn.peq-btn { min-height: 42px; margin-top: 8px; font-size: 14px; border-style: dashed; }
+
+/* ---------------- PDF: manutenção, ordem de serviço, recibo ---------------- */
+.pdf .peca.serv { grid-template-columns: 30mm 1fr; }
+.pdf .serv-ico { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #0B6FA8; font-size: 8pt; letter-spacing: .05em; border-right: 1px solid #E3E8F2; }
+.pdf .serv-ico svg { width: 34px; height: 34px; }
+.pdf .checar { margin-top: 6px; font-size: 10pt; font-weight: 700; color: #0B1630; }
+.pdf .recibo-valor { margin: 18px 0 8px; font-size: 26pt; font-weight: 800; text-align: center; color: #0B1630; border: 2px solid #0B1630; border-radius: 10px; padding: 8px; }
+.pdf .recibo-txt { font-size: 11.5pt; line-height: 1.7; margin: 10px 0; }
+.linha-valor { flex-wrap: wrap; }
+.linha-valor .lv-nome { flex: 1 1 160px; }
+.linha-valor .lv-campo { margin-left: auto; }
+.linha-valor.extra .lv-texto { flex: 1 1 100%; }
+.linha-valor.extra .lv-campo { margin-top: 6px; }
+.lv-campo input { width: 96px; }
+.linha-cont > div:first-child { flex: 1; }

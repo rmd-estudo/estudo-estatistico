@@ -48,7 +48,9 @@
   function calcular(p, aj) {
     const m = modelo(p.modeloId);
     const R = aj.regras;
-    const L = +p.L || 0, A = +p.A || 0, qtd = Math.max(1, +p.qtd || 1);
+    const L = +p.L || 0, qtd = Math.max(1, +p.qtd || 1);
+    const forma = m.tipo === "tampo" ? (p.forma || "retangular") : m.tipo === "cantoneira" ? "triangulo" : "retangular";
+    const A = forma === "redondo" ? L : (+p.A || 0);
     const esp = +p.vidro.esp || 8;
     const alertas = [], formulas = [];
     let folhas = [];
@@ -91,14 +93,21 @@
       formulas.push(`${n} painéis: (${L} − ${n + 1} × ${R.guardaVao}) ÷ ${n} = ${mm(w)} mm · altura ${A} mm`);
       if (A < 1100) alertas.push("Guarda-corpo abaixo de 1.100 mm do piso: a ABNT NBR 14718 pede no mínimo 1.100 mm.");
       if (p.vidro.tipo !== "lam" && p.vidro.tipo !== "lamtemp") alertas.push("Guarda-corpo: use vidro de segurança laminado ou laminado temperado.");
+    } else if (m.tipo === "cantoneira") {
+      folhas = [{ rotulo: "Cantoneira", tipo: "C", w: mm(L), h: mm(A), x: 0, y: 0 }];
+      formulas.push(`Cantoneira em triângulo: lados ${L} × ${A} mm junto às paredes (canto a 90°)`);
     } else { // espelho, tampo, prateleira
       folhas = [{ rotulo: m.tipo === "espelho" ? "Espelho" : m.nome, tipo: m.tipo === "espelho" ? "E" : "T", w: mm(L), h: mm(A), x: 0, y: 0 }];
-      formulas.push(`Medida exata: ${L} × ${A} mm`);
+      formulas.push(forma === "redondo" ? `Redondo: diâmetro ${L} mm (corte a partir de uma chapa ${L} × ${L})` : forma === "oval" ? `Oval: ${L} × ${A} mm (corte a partir de uma chapa ${L} × ${A})` : `Medida exata: ${L} × ${A} mm${forma === "cantos" ? ", cantos arredondados" : ""}`);
     }
 
     // área e peso por folha
     folhas.forEach((f) => {
-      f.area = (f.w / 1000) * (f.h / 1000);
+      const ret = (f.w / 1000) * (f.h / 1000);
+      f.area = forma === "redondo" || forma === "oval" ? Math.PI * ret / 4 : forma === "triangulo" ? ret / 2 : ret;
+      f.cobra = forma === "triangulo" ? ret / 2 : ret;   // redondo e oval saem de uma chapa retangular
+      const a = f.w / 2000, b = f.h / 2000;   // semi-eixos em metros
+      f.perimetro = forma === "redondo" ? Math.PI * f.w / 1000 : forma === "oval" ? Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))) : forma === "triangulo" ? (f.w + f.h + Math.hypot(f.w, f.h)) / 1000 : 2 * (f.w + f.h) / 1000;
       f.peso = f.area * esp * 2.5;
     });
     formulas.push(`Peso = m² × ${esp} mm × 2,5 kg`);
@@ -141,11 +150,12 @@
     const areaVidro = folhas.reduce((s, f) => s + f.area, 0) * qtd;
     const pesoTotal = folhas.reduce((s, f) => s + f.peso, 0) * qtd;
 
-    return { m, folhas, cortes, areaVidro, pesoTotal, roldanas: rold, alertas, formulas, precos: precificar(p, m, folhas, qtd, aj, rold) };
+    return { m, folhas, cortes, areaVidro, pesoTotal, roldanas: rold, alertas, formulas, forma, dim: { L, A }, precos: precificar(p, m, folhas, qtd, aj, rold) };
   }
 
   function areaCobrada(f, R) {
     let w = f.w, h = f.h;
+    if (f.cobra != null && f.cobra !== (w / 1000) * (h / 1000)) return Math.max(f.cobra, R.minimoPeca || 0);
     if (R.arredondaCobranca > 0) { w = Math.ceil(w / R.arredondaCobranca) * R.arredondaCobranca; h = Math.ceil(h / R.arredondaCobranca) * R.arredondaCobranca; }
     return Math.max((w / 1000) * (h / 1000), R.minimoPeca || 0);
   }
@@ -172,29 +182,64 @@
       itens.push({ nome: "Puxador " + ((D().PUXADORES.find((x) => x.id === p.puxador.tipo) || {}).nome || "") + (p.puxador.cm ? " " + p.puxador.cm + " cm" : ""), det: `${nPux * qtd} × ${fmtR(pp)}`, valor: pp * nPux * qtd, tipo: "material", semPreco: !pp });
     }
     rold.forEach((r) => { const n = Math.max(0, r.qtd - 2) * qtd; if (r.roldana && r.roldana.preco && n) { custo += n * r.roldana.preco; itens.push({ nome: `Roldanas extra (folha ${r.folha})`, det: `${n} un`, valor: n * r.roldana.preco * mk, tipo: "material" }); } });
-    if ((m.tipo === "espelho" || m.tipo === "tampo") && P.lapidacaoMetro) {
-      const per = folhas.reduce((s, f) => s + 2 * (f.w + f.h) / 1000, 0) * qtd;
-      custo += per * P.lapidacaoMetro;
-      itens.push({ nome: "Lapidação das bordas", det: `${fmtNum(per, 2)} m × ${fmtR(P.lapidacaoMetro * mk)}`, valor: per * P.lapidacaoMetro * mk, tipo: "material" });
+    const borda = p.borda || "lapidado";
+    if ((m.tipo === "espelho" || m.tipo === "tampo" || m.tipo === "cantoneira") && borda !== "sem") {
+      const pm = borda === "bisote" ? (P.bisoteMetro || 0) : (P.lapidacaoMetro || 0);
+      const per = folhas.reduce((s, f) => s + f.perimetro, 0) * qtd;
+      if (pm) { custo += per * pm; itens.push({ nome: borda === "bisote" ? "Bisotê nas bordas" : "Lapidação das bordas", det: `${fmtNum(per, 2)} m × ${fmtR(pm * mk)}`, valor: per * pm * mk, tipo: "material" }); }
     }
+    (p.acessorios || []).forEach((x) => {
+      const a = D().ACESSORIOS.find((y) => y.id === x.id); if (!a || !(x.qtd > 0)) return;
+      const cu = (P.acessorio || {})[a.id] || 0, n = x.qtd * qtd;
+      custo += cu * n;
+      itens.push({ nome: a.nome, det: `${fmtNum(n, n % 1 ? 1 : 0)} ${a.un} × ${fmtR(cu * mk)}`, valor: cu * n * mk, tipo: "material", semPreco: !cu });
+    });
     const mo = m2 * (P.maoObraM2 || 0) + qtd * (P.maoObraPeca || 0);
     itens.push({ nome: "Mão de obra (medição e instalação)", det: P.maoObraPeca ? `${fmtNum(m2, 2)} m² + ${qtd} peça(s)` : `${fmtNum(m2, 2)} m²`, valor: mo, tipo: "mao", semPreco: !mo });
+    editaveis(itens, p);
     const total = itens.reduce((s, i) => s + i.valor, 0);
     const material = itens.filter((i) => i.tipo === "material").reduce((s, i) => s + i.valor, 0);
-    return { itens, total, m2, material, mao: mo, custo, lucro: material - custo };
+    return { itens, total, m2, material, mao: itens.filter((i) => i.tipo === "mao").reduce((s, i) => s + i.valor, 0), custo, lucro: total - custo };
+  }
+
+  // manutenção: serviços (preço cobrado) + peças de reposição (custo + margem) + serviço avulso
+  function precoServico(s, aj) {
+    const P = aj.precos, mk = 1 + (+P.margem || 0) / 100, itens = [];
+    let custo = 0, mao = 0;
+    Object.keys(s.itens || {}).forEach((id) => {
+      const q = +s.itens[id] || 0, sv = D().SERVICOS.find((x) => x.id === id); if (!q || !sv) return;
+      const v = (P.servico || {})[id] || 0; mao += v * q;
+      itens.push({ nome: sv.nome, det: `${q} × ${fmtR(v)}`, valor: v * q, tipo: "mao", semPreco: !v });
+    });
+    Object.keys(s.pecas || {}).forEach((id) => {
+      const q = +s.pecas[id] || 0, a = D().ACESSORIOS.find((x) => x.id === id); if (!q || !a) return;
+      const cu = (P.acessorio || {})[id] || 0; custo += cu * q;
+      itens.push({ nome: a.nome, det: `${q} ${a.un} × ${fmtR(cu * mk)}`, valor: cu * q * mk, tipo: "material", semPreco: !cu });
+    });
+    if (s.extraNome || +s.extraValor) { mao += +s.extraValor || 0; itens.push({ nome: s.extraNome || "Outro serviço", det: "", valor: +s.extraValor || 0, tipo: "mao" }); }
+    editaveis(itens, s);
+    return { itens, total: itens.reduce((t, i) => t + i.valor, 0), custo, mao: itens.filter((i) => i.tipo === "mao").reduce((t, i) => t + i.valor, 0) };
+  }
+  // valores que o vidraceiro mudou à mão (por item) e itens a mais que ele colocou
+  function editaveis(itens, obj) {
+    const V = obj.valores || {};
+    itens.forEach((i) => { i.chave = i.nome; i.calculado = i.valor; if (V[i.chave] != null && V[i.chave] !== "") { i.valor = +V[i.chave] || 0; i.editado = true; } });
+    (obj.extras || []).forEach((x, k) => { if (x && (x.nome || +x.valor)) itens.push({ nome: x.nome || "Item a mais", det: "", valor: +x.valor || 0, tipo: "extra", extra: k }); });
   }
 
   function totalOrcamento(o, aj) {
     const pecas = (o.pecas || []).map((p) => ({ p, c: calcular(p, aj) }));
-    const sub = pecas.reduce((s, x) => s + x.c.precos.total, 0);
+    const servicos = (o.servicos || []).map((s) => ({ s, c: precoServico(s, aj) }));
+    const extras = (o.extras || []).filter((x) => x && (x.nome || +x.valor));
+    const sub = pecas.reduce((s, x) => s + x.c.precos.total, 0) + servicos.reduce((t, x) => t + x.c.total, 0) + extras.reduce((t, x) => t + (+x.valor || 0), 0);
     const desc = sub * ((+o.descontoPct || 0) / 100);
     const total = Math.max(0, sub - desc + (+o.frete || 0));
-    const custo = pecas.reduce((s, x) => s + (x.c.precos.custo || 0), 0), mao = pecas.reduce((s, x) => s + (x.c.precos.mao || 0), 0);
-    return { pecas, sub, desc, frete: +o.frete || 0, total, custo, mao, lucro: sub - desc - custo, m2: pecas.reduce((s, x) => s + (x.c.areaVidro || 0), 0) };
+    const custo = pecas.reduce((s, x) => s + (x.c.precos.custo || 0), 0) + servicos.reduce((t, x) => t + x.c.custo, 0), mao = pecas.reduce((s, x) => s + (x.c.precos.mao || 0), 0) + servicos.reduce((t, x) => t + x.c.mao, 0);
+    return { pecas, servicos, extras, sub, desc, frete: +o.frete || 0, total, custo, mao, lucro: sub - desc - custo, m2: pecas.reduce((s, x) => s + (x.c.areaVidro || 0), 0) };
   }
 
   function fmtR(v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
   function fmtNum(v, d) { return (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
 
-  window.OV_CALC = { calcular, totalOrcamento, modelo, padraoDaPeca, fmtR, fmtNum, r1 };
+  window.OV_CALC = { calcular, totalOrcamento, precoServico, modelo, padraoDaPeca, fmtR, fmtNum, r1 };
 })();

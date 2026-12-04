@@ -25,7 +25,7 @@
     const vistas = m.tipo === "canto"
       ? [{ L: +p.L, folhas: c.folhas.filter((f) => !f.lado2), titulo: "FRENTE" }, { L: +p.L2 || m.L2, folhas: c.folhas.filter((f) => f.lado2), titulo: "LATERAL" }]
       : [{ L: +p.L, folhas: c.folhas, titulo: "" }];
-    const A = +p.A;
+    const A = c.dim ? c.dim.A : +p.A;
     const pad = op.mini ? 6 : 34, padTop = op.mini ? 6 : 38, padBase = op.mini ? 6 : (op.cotas ? 58 : 22);
     const gapV = op.mini ? 8 : 40;
     const totalL = vistas.reduce((s, v) => s + v.L, 0);
@@ -45,7 +45,11 @@
       const X = (mmX) => ox + mmX * s, Y = (mmY) => oy + mmY * s, S = (mmv) => mmv * s;
       const L = v.L;
       // paredes e piso
-      if (!op.mini && m.tipo !== "tampo" && m.tipo !== "espelho") {
+      if (m.tipo === "cantoneira" && !op.mini) {   // vista de cima: as duas paredes do canto
+        svg += `<rect x="${X(0) - 10}" y="${Y(0) - 10}" width="10" height="${S(A) + 30}" fill="url(#${id}h)"/>`;
+        svg += `<rect x="${X(0) - 10}" y="${Y(0) - 10}" width="${S(L) + 30}" height="10" fill="url(#${id}h)"/>`;
+      }
+      if (!op.mini && m.tipo !== "tampo" && m.tipo !== "espelho" && m.tipo !== "cantoneira") {
         svg += `<rect x="${X(0) - 10}" y="${Y(0) - 6}" width="10" height="${S(A) + 6}" fill="url(#${id}h)"/>`;
         svg += `<rect x="${X(L)}" y="${Y(0) - 6}" width="10" height="${S(A) + 6}" fill="url(#${id}h)"/>`;
         svg += `<rect x="${X(0) - 10}" y="${Y(A)}" width="${S(L) + 20}" height="7" fill="url(#${id}h)"/>`;
@@ -72,16 +76,27 @@
         const espelho = f.tipo === "E";
         const fill = espelho ? `url(#${id}e)` : `url(#${id}g)`;
         const op1 = f.tipo === "F" ? 0.75 : 1;
-        svg += `<g opacity="${op1}"><rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" rx="${m.tipo === "tampo" ? 6 : 1.5}" fill="${fill}" stroke="${f.tipo === "M" ? K.cota : K.linha}" stroke-width="${f.tipo === "M" ? 1.6 : 1.2}"/>`;
+        const forma = c.forma || "retangular";
+        const tr = `stroke="${f.tipo === "M" ? K.cota : K.linha}" stroke-width="${f.tipo === "M" ? 1.6 : 1.2}"`;
+        if (f.tipo === "C") svg += `<g opacity="${op1}"><path d="M${fx} ${fy} L${fx + fw} ${fy} L${fx} ${fy + fh} Z" fill="${fill}" ${tr}/>`;
+        else if (f.tipo === "T" && (forma === "redondo" || forma === "oval")) svg += `<g opacity="${op1}"><ellipse cx="${fx + fw / 2}" cy="${fy + fh / 2}" rx="${fw / 2}" ry="${fh / 2}" fill="${fill}" ${tr}/>`;
+        else svg += `<g opacity="${op1}"><rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" rx="${f.tipo === "T" ? (forma === "cantos" ? Math.min(fw, fh) * 0.12 : 4) : 1.5}" fill="${fill}" ${tr}/>`;
         // reflexos
-        if (fw > 30) svg += `<path d="M${fx + fw * 0.12} ${fy + fh * 0.22} L${fx + fw * 0.34} ${fy + fh * 0.06} M${fx + fw * 0.12} ${fy + fh * 0.36} L${fx + fw * 0.5} ${fy + fh * 0.08}" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="${op.mini ? 1 : 1.6}" stroke-linecap="round"/>`;
+        if (fw > 30 && f.tipo !== "C") svg += `<path d="M${fx + fw * 0.12} ${fy + fh * 0.22} L${fx + fw * 0.34} ${fy + fh * 0.06} M${fx + fw * 0.12} ${fy + fh * 0.36} L${fx + fw * 0.5} ${fy + fh * 0.08}" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="${op.mini ? 1 : 1.6}" stroke-linecap="round"/>`;
         if (espelho && fw > 20) svg += `<rect x="${fx + 4}" y="${fy + 4}" width="${fw - 8}" height="${fh - 8}" fill="none" stroke="#FFFFFF" stroke-opacity="0.8"/>`;
-        if (m.tipo === "tampo" && fw > 20) svg += `<rect x="${fx + S(15)}" y="${fy + S(15)}" width="${fw - S(30)}" height="${fh - S(30)}" rx="4" fill="none" stroke="#FFFFFF" stroke-opacity="0.7"/>`;
+        if (f.tipo === "T" && fw > 20 && (p.borda || "lapidado") !== "sem") {
+          const b = Math.max(2, S(p.borda === "bisote" ? 25 : 12));
+          if (forma === "redondo" || forma === "oval") svg += `<ellipse cx="${fx + fw / 2}" cy="${fy + fh / 2}" rx="${fw / 2 - b}" ry="${fh / 2 - b}" fill="none" stroke="#FFFFFF" stroke-opacity="0.7"/>`;
+          else svg += `<rect x="${fx + b}" y="${fy + b}" width="${fw - 2 * b}" height="${fh - 2 * b}" rx="${forma === "cantos" ? Math.min(fw, fh) * 0.1 : 3}" fill="none" stroke="#FFFFFF" stroke-opacity="0.7"/>`;
+        }
+        if (f.tipo === "C" && fw > 20) svg += `<path d="M${fx + fw * 0.12} ${fy + fh * 0.4} L${fx + fw * 0.4} ${fy + fh * 0.12}" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>`;
         svg += `</g>`;
 
         // rótulo e medida de corte
-        if (!op.mini && fw > 46) {
-          const t = { F: "FIXA", M: "CORRER", P: "ABRIR", A: "ARTICULADA", X: "MAXIM-AR", B: "BASCULA", G: "PAINEL", E: "ESPELHO", T: "TAMPO" }[f.tipo] || "";
+        if (!op.mini && fw > 46 && f.tipo === "C") {
+          svg += `<text x="${fx + fw * 0.3}" y="${fy + fh * 0.3}" fill="${K.texto}" font-size="${fs - 2}" font-weight="700" text-anchor="middle">CANTO</text>`;
+        } else if (!op.mini && fw > 46) {
+          const t = { F: "FIXA", M: "CORRER", P: "ABRIR", A: "ARTICULADA", X: "MAXIM-AR", B: "BASCULA", G: "PAINEL", E: "ESPELHO", T: /prateleira/i.test(m.nome) ? "PRATELEIRA" : "TAMPO" }[f.tipo] || "";
           svg += `<text x="${fx + fw / 2}" y="${fy + fh * 0.62}" fill="${K.texto}" font-size="${fs - 2}" font-weight="700" text-anchor="middle" letter-spacing="0.5">${t}</text>`;
           svg += `<text x="${fx + fw / 2}" y="${fy + fh * 0.62 + fs + 2}" fill="${K.texto}" font-size="${fs - 2}" text-anchor="middle">${f.w} × ${f.h}</text>`;
           if (f.peso && fh > 90) svg += `<text x="${fx + fw / 2}" y="${fy + fh * 0.62 + 2 * fs + 3}" fill="${K.suave}" font-size="${fs - 3}" text-anchor="middle">${window.OV_CALC.fmtNum(f.peso, 1)} kg</text>`;
@@ -135,9 +150,10 @@
 
       // cotas
       if (op.cotas && !op.mini) {
-        const cy = Y(0) - (m.aparente ? 22 : 16);
-        svg += cotaH(X(0), X(L), cy, `${L}`, K, fs);
-        if (vi === vistas.length - 1) svg += cotaV(X(L) + 18, Y(0), Y(A), `${A}`, K, fs);
+        const cy = Y(0) - (m.aparente ? 22 : m.tipo === "cantoneira" ? 26 : 16);
+        const redondo = c.forma === "redondo";
+        svg += cotaH(X(0), X(L), cy, redondo ? `Ø ${L}` : `${L}`, K, fs);
+        if (vi === vistas.length - 1 && !redondo) svg += cotaV(X(L) + 18, Y(0), Y(A), `${A}`, K, fs);
         const n = v.folhas.length;
         if (n > 1 && n <= 6 && m.tipo !== "fixo" && m.tipo !== "guarda" && m.tipo !== "camarao") {
           const f0 = v.folhas.find((f) => f.tipo === "M") || v.folhas[0];

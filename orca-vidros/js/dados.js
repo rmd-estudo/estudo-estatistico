@@ -42,20 +42,24 @@
     { id: "guarda", grupo: "outros", nome: "Guarda-corpo", tipo: "guarda", kit: "kitGuarda", A: 1100, L: 3000 },
     { id: "sacada", grupo: "outros", nome: "Fechamento de sacada (correr)", tipo: "correr", padrao: "MMMM", mm: true, kit: "kitSacada", desconto: "janela", A: 1200, L: 3000 },
     { id: "divisoria", grupo: "outros", nome: "Divisória de vidro fixa", tipo: "fixo", kit: "kitFixo", A: 2400, L: 2000, divisoes: 2 },
-    { id: "tampo", grupo: "outros", nome: "Tampo de mesa", tipo: "tampo", kit: "kitNenhum", A: 800, L: 1400 },
-    { id: "prateleira", grupo: "outros", nome: "Prateleira", tipo: "tampo", kit: "kitNenhum", A: 250, L: 800 }
+    // ---------------- MESA, PRATELEIRA E CANTONEIRA
+    { id: "tampo", grupo: "mesa", nome: "Tampo de mesa", tipo: "tampo", kit: "kitNenhum", A: 800, L: 1400, vidroPadrao: { tipo: "temp", esp: 8 } },
+    { id: "tampo-protecao", grupo: "mesa", nome: "Vidro de proteção de mesa", tipo: "tampo", kit: "kitNenhum", A: 800, L: 1400, vidroPadrao: { tipo: "comum", esp: 4 }, acess: [["batente", 4]] },
+    { id: "prateleira", grupo: "mesa", nome: "Prateleira", tipo: "tampo", kit: "kitNenhum", A: 250, L: 800, vidroPadrao: { tipo: "comum", esp: 8 }, acess: [["tucano", 2]] },
+    { id: "cantoneira", grupo: "mesa", nome: "Cantoneira de vidro (canto)", tipo: "cantoneira", kit: "kitNenhum", A: 300, L: 300, vidroPadrao: { tipo: "comum", esp: 8 }, acess: [["supCantoneira", 2]] },
+    { id: "tampo-balcao", grupo: "mesa", nome: "Tampo de balcão / aparador", tipo: "tampo", kit: "kitNenhum", A: 400, L: 1200, vidroPadrao: { tipo: "temp", esp: 10 } }
   ];
 
   const GRUPOS = [
     { id: "box", nome: "Box" }, { id: "janela", nome: "Janela" },
-    { id: "porta", nome: "Porta" }, { id: "outros", nome: "Espelho, guarda-corpo e outros" }
+    { id: "porta", nome: "Porta" }, { id: "mesa", nome: "Mesa, prateleira e cantoneira" }, { id: "outros", nome: "Espelho, guarda-corpo e outros" }
   ];
 
   const VIDROS = [
     { id: "temp", nome: "Temperado", esp: [6, 8, 10, 12] },
     { id: "lam", nome: "Laminado", esp: [6, 8, 10] },
     { id: "lamtemp", nome: "Laminado temperado", esp: [8, 10, 12, 16, 20] },
-    { id: "comum", nome: "Comum (float)", esp: [3, 4, 5, 6] },
+    { id: "comum", nome: "Comum (float)", esp: [3, 4, 5, 6, 8, 10] },
     { id: "espelho", nome: "Espelho", esp: [3, 4, 6] }
   ];
   const CORES = [
@@ -81,6 +85,73 @@
     { id: "concha", nome: "Concha de transpasse", tamanhos: [{ cm: 0, entreFuros: null }] },
     { id: "botao", nome: "Botão / bola", tamanhos: [{ cm: 0, entreFuros: null }] },
     { id: "janela", nome: "Puxador de janela", tamanhos: [{ cm: 0, entreFuros: null }] }
+  ];
+
+  // formas do tampo e acabamento da borda
+  const FORMAS = [
+    { id: "retangular", nome: "Retangular" }, { id: "cantos", nome: "Cantos arredondados" },
+    { id: "redondo", nome: "Redondo" }, { id: "oval", nome: "Oval" }
+  ];
+  const BORDAS = [
+    { id: "lapidado", nome: "Lapidado" }, { id: "bisote", nome: "Bisotê" }, { id: "sem", nome: "Sem acabamento" }
+  ];
+
+  // acessórios e peças de reposição (o preço fica na tabela, como custo)
+  // para: em que tipo de serviço / grupo de peça eles aparecem primeiro
+  const ACESSORIOS = [
+    { id: "tucano", nome: "Suporte tucano (bico de tucano)", un: "un", para: ["mesa"] },
+    { id: "jacare", nome: "Suporte jacaré", un: "un", para: ["mesa"] },
+    { id: "maoFrancesa", nome: "Mão francesa / suporte em L", un: "un", para: ["mesa"] },
+    { id: "supCantoneira", nome: "Suporte de cantoneira", un: "un", para: ["mesa"] },
+    { id: "batente", nome: "Batente de silicone (pezinho do tampo)", un: "un", para: ["mesa"] },
+    { id: "garraTampo", nome: "Garra / suporte de tampo em inox", un: "un", para: ["mesa"] },
+    { id: "botaoFrances", nome: "Botão francês", un: "un", para: ["espelho", "outros"] },
+    { id: "presilha", nome: "Presilha / garra de espelho", un: "un", para: ["espelho", "outros"] },
+    { id: "colaEspelho", nome: "Cola para espelho", un: "tubo", para: ["espelho", "outros"] },
+    { id: "silicone", nome: "Silicone", un: "tubo", para: ["box", "janela", "porta", "outros", "espelho"] },
+    { id: "roldana", nome: "Roldana (reposição)", un: "un", para: ["box", "janela", "porta"] },
+    { id: "puxadorBox", nome: "Puxador de box (reposição)", un: "un", para: ["box"] },
+    { id: "kitBoxRep", nome: "Kit box completo (perfis e acessórios)", un: "un", para: ["box"] },
+    { id: "borracha", nome: "Borracha / vedação", un: "m", para: ["box", "janela", "porta"] },
+    { id: "escova", nome: "Escova de vedação", un: "m", para: ["janela", "porta"] },
+    { id: "trilho", nome: "Trilho / perfil de alumínio", un: "m", para: ["box", "janela", "porta"] },
+    { id: "fecho", nome: "Fecho / trinco de janela", un: "un", para: ["janela"] },
+    { id: "fechadura", nome: "Fechadura 1520 com contra-fechadura", un: "un", para: ["porta"] },
+    { id: "puxadorPorta", nome: "Puxador de porta (reposição)", un: "un", para: ["porta"] },
+    { id: "dobradica", nome: "Dobradiça / pivô (par)", un: "par", para: ["porta", "box"] },
+    { id: "molaPiso", nome: "Mola de piso", un: "un", para: ["porta"] },
+    { id: "parafusos", nome: "Parafusos e buchas (jogo)", un: "jogo", para: ["box", "janela", "porta", "espelho", "mesa", "outros"] }
+  ];
+
+  // serviços de manutenção (preço cobrado do cliente, sem margem)
+  const ONDE = [
+    { id: "box", nome: "Box" }, { id: "janela", nome: "Janela" }, { id: "porta", nome: "Porta" },
+    { id: "espelho", nome: "Espelho" }, { id: "mesa", nome: "Mesa / prateleira" }, { id: "outros", nome: "Outro" }
+  ];
+  const SERVICOS = [
+    { id: "visita", nome: "Visita técnica / avaliação", para: ["box", "janela", "porta", "espelho", "mesa", "outros"] },
+    { id: "trocaRoldanaBox", nome: "Trocar roldanas", para: ["box"] },
+    { id: "trocaPuxBox", nome: "Trocar puxador", para: ["box"] },
+    { id: "trocaKitBox", nome: "Trocar o kit (perfis e trilhos)", para: ["box"] },
+    { id: "regularBox", nome: "Regular / alinhar a porta", para: ["box"] },
+    { id: "vedacaoBox", nome: "Trocar borracha / vedação", para: ["box"] },
+    { id: "siliconeBox", nome: "Refazer o silicone", para: ["box", "janela", "outros"] },
+    { id: "remontarBox", nome: "Desmontar e remontar", para: ["box", "outros"] },
+    { id: "trocaVidro", nome: "Trocar o vidro (mão de obra)", para: ["box", "janela", "porta", "outros"] },
+    { id: "trocaRoldanaJan", nome: "Trocar roldanas", para: ["janela"] },
+    { id: "escovaJan", nome: "Trocar escova de vedação", para: ["janela"] },
+    { id: "fechoJan", nome: "Trocar fecho / trinco", para: ["janela"] },
+    { id: "regularJan", nome: "Regular a janela", para: ["janela"] },
+    { id: "trocaRoldanaPorta", nome: "Trocar roldanas", para: ["porta"] },
+    { id: "fechaduraPorta", nome: "Trocar fechadura", para: ["porta"] },
+    { id: "molaPorta", nome: "Trocar mola de piso", para: ["porta"] },
+    { id: "regularPorta", nome: "Regular a porta / a mola", para: ["porta"] },
+    { id: "dobradicaPorta", nome: "Trocar dobradiça / pivô", para: ["porta"] },
+    { id: "puxPorta", nome: "Trocar puxador", para: ["porta"] },
+    { id: "refixarEspelho", nome: "Refixar o espelho", para: ["espelho"] },
+    { id: "fixacaoEspelho", nome: "Trocar a fixação (botões / presilhas)", para: ["espelho"] },
+    { id: "suportePrat", nome: "Trocar suportes da prateleira", para: ["mesa"] },
+    { id: "instalarPrat", nome: "Reinstalar prateleira / tampo", para: ["mesa"] }
   ];
 
   const AJUSTES_INICIAIS = {
@@ -118,7 +189,7 @@
       vidro: {   // R$ por m² de custo, chave "tipo-espessura"
         "temp-6": 110, "temp-8": 130, "temp-10": 190, "temp-12": 290,
         "lam-6": 160, "lam-8": 190, "lam-10": 230, "lamtemp-8": 300, "lamtemp-10": 360, "lamtemp-12": 430, "lamtemp-16": 560, "lamtemp-20": 700,
-        "comum-3": 45, "comum-4": 60, "comum-5": 75, "comum-6": 90, "espelho-3": 110, "espelho-4": 140, "espelho-6": 210
+        "comum-3": 45, "comum-4": 60, "comum-5": 75, "comum-6": 90, "comum-8": 120, "comum-10": 150, "espelho-3": 110, "espelho-4": 140, "espelho-6": 210
       },
       corAdicional: { incolor: 0, verde: 10, fume: 15, bronze: 15, jateado: 25, prata: 0, refletivo: 35 }, // % a mais no m²
       kit: {     // R$ de custo por conjunto (perfis + acessórios)
@@ -129,12 +200,24 @@
       puxador: { box1: 25, tubH: 90, tubS: 55, chata: 70, alcaU: 60, concha: 15, botao: 15, janela: 12, nenhum: 0 },
       maoObraM2: 80,     // R$ por m² de vidro (medição, transporte e instalação)
       maoObraPeca: 30,   // R$ fixo por peça (silicone, parafusos, deslocamento)
-      lapidacaoMetro: 12, // R$ de custo por metro de borda (espelho, tampo)
+      lapidacaoMetro: 12, // R$ de custo por metro de borda lapidada (espelho, tampo, prateleira)
+      bisoteMetro: 25,    // R$ de custo por metro de borda bisotê
+      acessorio: {        // R$ de custo de cada acessório / peça de reposição
+        tucano: 12, jacare: 15, maoFrancesa: 18, supCantoneira: 8, batente: 1.5, garraTampo: 25, botaoFrances: 4, presilha: 3,
+        colaEspelho: 35, silicone: 25, roldana: 15, puxadorBox: 25, kitBoxRep: 230, borracha: 8, escova: 6, trilho: 35,
+        fecho: 18, fechadura: 60, puxadorPorta: 90, dobradica: 60, molaPiso: 450, parafusos: 5
+      },
+      servico: {          // R$ cobrado do cliente por serviço de manutenção (mão de obra)
+        visita: 60, trocaRoldanaBox: 80, trocaPuxBox: 40, trocaKitBox: 180, regularBox: 80, vedacaoBox: 60, siliconeBox: 70,
+        remontarBox: 150, trocaVidro: 120, trocaRoldanaJan: 70, escovaJan: 60, fechoJan: 40, regularJan: 60,
+        trocaRoldanaPorta: 100, fechaduraPorta: 90, molaPorta: 250, regularPorta: 90, dobradicaPorta: 120, puxPorta: 50,
+        refixarEspelho: 80, fixacaoEspelho: 60, suportePrat: 50, instalarPrat: 60
+      },
       siliconeTubo: 0
     },
     condicoes: { validade: 7, pagamento: "Pix, dinheiro ou cartão", garantia: "1 ano na ferragem e instalação", prazo: "Até 10 dias úteis após a medição" },
-    dev: { senhaHash: "", nomeApp: "Orça-Vidros", grupos: { box: true, janela: true, porta: true, outros: true }, modulos: { tempera: true, clientes: true, precos: true, voz: true } }
+    dev: { senhaHash: "", nomeApp: "Orça-Vidros", grupos: { box: true, janela: true, porta: true, mesa: true, outros: true }, modulos: { tempera: true, clientes: true, precos: true, voz: true } }
   };
 
-  window.OV_DADOS = { MODELOS, GRUPOS, VIDROS, CORES, FERRAGEM, PUXADORES, AJUSTES_INICIAIS };
+  window.OV_DADOS = { MODELOS, GRUPOS, VIDROS, CORES, FERRAGEM, PUXADORES, FORMAS, BORDAS, ACESSORIOS, ONDE, SERVICOS, AJUSTES_INICIAIS };
 })();
