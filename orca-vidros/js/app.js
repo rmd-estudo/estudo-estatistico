@@ -69,7 +69,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "6";
+  const VERSAO = "7";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -170,7 +170,7 @@
     const espera = banco.orcamentos.filter((o) => o.status === "enviado");
     const M = aj().dev.modulos;
     return `${topo()}
-    ${vitrine()}
+    ${faixaTeste()}${vitrine()}
     <div class="linha-btns acoes-inicio"><button class="btn forte grande" data-acao="novo">${I.mais}Novo orçamento</button>${M.voz ? `<button class="btn vidro-btn grande" data-acao="novoVoz">${I.mic}Falar o serviço</button>` : ""}</div>
     <div class="numeros">
       <div class="numero"><b>${R$(tot(doMes))}</b><span>orçado no mês</span></div>
@@ -783,6 +783,77 @@
     <div class="bloco"><button class="btn cheio" data-acao="devSair">Sair da área</button></div>${rodapeRMD}`;
   }
 
+
+  // ------------------------------------------------------------------ licença: modo teste, liberado ou bloqueado (controlado no RMD Empresas)
+  const LIC = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy", sistema: "orcavidros", zap: "5579988653766", guarda: "rmd_orcavidros_lic" };
+  function licLer() { try { return JSON.parse(localStorage.getItem(LIC.guarda)) || null; } catch (e) { return null; } }
+  function licGravar(v) { try { localStorage.setItem(LIC.guarda, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } }
+  (function codigoDoLink() {
+    const m = location.search.match(/[?&]lic=([A-Za-z0-9]{4,16})/);
+    if (!m) return;
+    const atual = licLer();
+    if (!atual || atual.codigo !== m[1].toUpperCase()) licGravar({ codigo: m[1].toUpperCase(), res: null, conferido: 0 });
+    history.replaceState(null, "", location.pathname + location.hash);
+  })();
+  // situação de agora: "sem" (sem código), "conferindo", "ok", "vencido", "bloqueado", "inexistente"
+  function licEstado() {
+    const l = licLer();
+    if (!l || !l.codigo) return { s: "sem" };
+    if (!l.res) return { s: "conferindo", l };
+    const r = l.res;
+    if (r.situacao === "bloqueado" || r.situacao === "inexistente") return { s: r.situacao, l };
+    if (r.ate && new Date(r.ate).getTime() <= Date.now()) return { s: "vencido", l };   // vence mesmo sem internet
+    if (r.situacao === "vencido") return { s: "vencido", l };
+    return { s: "ok", l };
+  }
+  let licEmCurso = null;
+  async function licConferir(forcar) {
+    const l = licLer(); if (!l || !l.codigo) return;
+    if (!forcar && l.res && Date.now() - (l.conferido || 0) < 10 * 60000) return;
+    if (licEmCurso) return licEmCurso;
+    licEmCurso = (async () => {
+      const antes = licEstado().s;
+      try {
+        const r = await fetch(`${LIC.url}/rest/v1/rpc/rmd_licenca_ver`, { method: "POST", cache: "no-store", headers: { apikey: LIC.chave, Authorization: "Bearer " + LIC.chave, "Content-Type": "application/json" }, body: JSON.stringify({ p_codigo: l.codigo, p_sistema: LIC.sistema }) });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const res = await r.json();
+        licGravar({ codigo: l.codigo, res, conferido: Date.now() });
+      } catch (e) {
+        if (!l.res) { const el = $("#licMsg"); if (el) el.textContent = "Sem internet para conferir o código. Conecte e toque em Conferir de novo."; }
+      } finally { licEmCurso = null; }
+      if (licEstado().s !== antes) render();
+    })();
+    return licEmCurso;
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) licConferir(false); });
+  setInterval(() => licConferir(false), 30 * 60000);
+  const zapRMD = (txt) => `https://wa.me/${LIC.zap}?text=${encodeURIComponent(txt)}`;
+  function diasFaltam(ate) { return Math.max(0, Math.ceil((new Date(ate).getTime() - Date.now()) / 86400000)); }
+  function faixaTeste() {
+    const e = licEstado(); if (e.s !== "ok" || !e.l.res || e.l.res.tipo !== "teste") return "";
+    const d = diasFaltam(e.l.res.ate);
+    return `<div class="faixa-teste"><span>🧪 <b>Modo teste</b> · ${d <= 1 ? "termina hoje" : "faltam " + d + " dias"}</span><a class="btn forte peq-btn" href="${zapRMD(`Olá! Estou testando o RMD Orça-Vidros (código ${e.l.codigo}) e quero liberar o aplicativo.`)}" target="_blank" rel="noopener">Quero liberar</a></div>`;
+  }
+  function telaLicenca(e) {
+    const cod = e.l ? e.l.codigo : "";
+    const t = {
+      sem: ["Ative o RMD Orça-Vidros", "Para usar o aplicativo, digite o código que a RMD mandou ou peça um teste grátis."],
+      conferindo: ["Conferindo o seu acesso…", "Um instante: estamos conferindo o código " + esc(cod) + "."],
+      vencido: ["O período de teste terminou", "Seus orçamentos continuam guardados neste aparelho. Para continuar usando, fale com a RMD e libere o aplicativo."],
+      bloqueado: ["Acesso suspenso", (e.l && e.l.res && e.l.res.motivo ? esc(e.l.res.motivo) + ". " : "") + "Seus orçamentos continuam guardados neste aparelho. Fale com a RMD para liberar."],
+      inexistente: ["Código não encontrado", "O código " + esc(cod) + " não existe. Confira o código ou fale com a RMD."]
+    }[e.s];
+    const msgZap = e.s === "sem" ? "Olá! Quero testar o RMD Orça-Vidros, o aplicativo de orçamento de vidros." : `Olá! Quero liberar o RMD Orça-Vidros (código ${cod}).`;
+    return `<section class="licenca"><div class="lic-ico">${I.vidro}</div>
+      <span class="rot">RMD Orça-Vidros</span><h1>${t[0]}</h1><p class="suave">${t[1]}</p>
+      ${e.s === "conferindo" ? '<div class="lic-girando" aria-hidden="true"></div>' : ""}
+      <p class="mini" id="licMsg" role="status"></p>
+      ${e.s !== "conferindo" ? `<a class="btn verde cheio grande" href="${zapRMD(msgZap)}" target="_blank" rel="noopener">${I.zap}${e.s === "sem" ? "Quero testar grátis" : "Liberar pelo WhatsApp"}</a>` : ""}
+      ${e.s === "vencido" || e.s === "bloqueado" || e.s === "conferindo" ? `<button class="btn vidro-btn cheio" data-acao="licConferir">Já paguei: conferir de novo</button>` : ""}
+      <form class="lic-form" data-form="licCodigo"><label class="campo">${e.s === "sem" ? "Tenho um código" : "Usar outro código"}<input name="codigo" autocomplete="off" autocapitalize="characters" maxlength="16" placeholder="Ex.: 7F3A9C21" value=""></label><button class="btn forte cheio" type="submit">Ativar</button></form>
+      <p class="mini suave">RMD Tecnologia · Aracaju, Sergipe · WhatsApp (79) 98865-3766</p></section>`;
+  }
+
   // ------------------------------------------------------------------ rotas
   function render() {
     tema();
@@ -791,6 +862,8 @@
     ctxPeca = null; ctxServ = null;
     const M = aj().dev.modulos;
     let html;
+    const est = licEstado();
+    if (est.s !== "ok") { app.innerHTML = telaLicenca(est); if (est.s === "conferindo") licConferir(true); return; }
     switch (h[0]) {
       case "orc": html = telaOrc(h[1]); break;
       case "peca": html = telaPeca(h[1], +h[2]); break;
@@ -868,6 +941,7 @@
       const o = orc(location.hash.split("/")[1]), antes = o.status; o.status = el.dataset.valor; salvar(); render();
       if (o.status === "aprovado" && antes !== "aprovado") avisoAprovado(o);
     },
+    licConferir() { const m = $("#licMsg"); if (m) m.textContent = "Conferindo…"; licConferir(true).then(() => { const n = $("#licMsg"); if (n && licEstado().s !== "ok") n.textContent = "Ainda não está liberado. Se já pagou, a RMD libera em instantes."; }); },
     pdfOS() { baixarPdf("os"); },
     zapOS() { enviar("os"); },
     osConcluir() { const o = orc(location.hash.split("/")[1]); garantirOS(o).concluida = hoje(); salvar(); render(); aviso("Serviço concluído."); },
@@ -943,6 +1017,11 @@
       const h = await hash(f.senha.value), salvo = aj().dev.senhaHash || await hash("1234");
       if (h === salvo) { sessionStorage.setItem("ov_dev", "1"); render(); } else { $("#devErro").textContent = "Senha incorreta."; }
     }
+    if (f.dataset.form === "licCodigo") {
+      const c = String(f.codigo.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (c.length < 4) { const m = $("#licMsg"); if (m) m.textContent = "Digite o código que a RMD mandou."; return; }
+      licGravar({ codigo: c, res: null, conferido: 0 }); render(); return;
+    }
     if (f.dataset.form === "devSenha") { aj().dev.senhaHash = await hash(f.nova.value); salvar(); f.reset(); aviso("Senha trocada."); }
   });
 
@@ -996,4 +1075,5 @@
   window.OV_VOZ = { interpretar };
 
   render();
+  licConferir(false);
 })();
