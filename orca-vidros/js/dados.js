@@ -226,7 +226,7 @@
     // impostos (Sergipe / Aracaju). Percentual sobre o MATERIAL (mercadoria) e sobre o SERVIÇO (mão de obra).
     // modo "incluso": o imposto já está no preço; só é mostrado ao cliente (Lei 12.741/2012) e descontado do seu lucro.
     // modo "somar": o imposto é somado ao preço do cliente.
-    impostos: { regime: "simples", material: 4, servico: 6, modo: "incluso", mostrar: true },
+    impostos: { regime: "simples", material: 4, servico: 6, modo: "incluso", mostrar: false, v: 2 },
     condicoes: { validade: 7, pagamento: "Pix, dinheiro ou cartão", garantia: "1 ano na ferragem e instalação", prazo: "Até 10 dias úteis após a medição" },
     dev: { senhaHash: "", nomeApp: "Orça-Vidros", grupos: { box: true, janela: true, porta: true, mesa: true, outros: true }, modulos: { tempera: true, clientes: true, precos: true, voz: true } }
   };

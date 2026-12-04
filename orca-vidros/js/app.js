@@ -25,6 +25,7 @@
           if (b.ajustes.precos.exemplo !== false) { b.ajustes.precos = clone(D.AJUSTES_INICIAIS.precos); (b.ajustes.roldanas || []).forEach((r) => { const n = D.AJUSTES_INICIAIS.roldanas.find((x) => x.id === r.id); if (n && !r.preco) r.preco = n.preco; }); }
           else { b.ajustes.precos.margem = 0; b.ajustes.precos.base = 2; } // quem já pôs preço de venda continua igual
         }
+        if (b.ajustes.impostos && !b.ajustes.impostos.v) { b.ajustes.impostos.mostrar = false; b.ajustes.impostos.v = 2; } // o cliente não vê os impostos
         b.ajustes = mesclar(clone(D.AJUSTES_INICIAIS), b.ajustes); b.orcamentos = b.orcamentos || []; return b;
       }
     } catch (e) { /* começa do zero */ }
@@ -69,7 +70,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "8";
+  const VERSAO = "9";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -392,6 +393,21 @@
     return `${n} serviço(s)${np ? " · " + np + " peça(s)" : ""}`;
   }
 
+  // -------- só para o dono: cobrado, custo, imposto e lucro de cada coisa (o cliente não vê)
+  function blocoDono(t) {
+    const r = C.resumoDono(t, aj()), imp = t.impostos, pc = (v) => num(v, v % 1 ? 1 : 0) + "%";
+    const card = (l) => `<div class="dono-item"><div class="dono-tit"><b>${esc(l.nome)}</b><span class="dono-lucro ${l.lucro < 0 ? "neg" : ""}">${R$(l.lucro)} <small>${pc(Math.round(l.lucroPct * 10) / 10)}</small></span></div>
+      <div class="dono-grade"><span>Cobrado<b>${R$(l.cobrado)}</b></span><span>Custo<b>${R$(l.custo)}</b></span><span>Imposto ${pc(l.pct)}<b>${R$(l.imposto)}</b></span><span>Lucro<b>${R$(l.lucro)}</b></span></div></div>`;
+    return `<details class="fold so-voce bloco" open><summary>🔒 Só para você: custo, impostos e lucro</summary><div>
+      <p class="mini suave" style="margin:0 0 10px">Cada coisa que foi cobrada neste orçamento: o que custou, o imposto que vai pagar e o que fica de verdade. O cliente não vê.${t.desc ? " Já com o desconto." : ""}</p>
+      ${r.linhas.map(card).join("")}
+      <div class="dono-total"><div class="dono-tit"><b>Total do orçamento</b><span class="dono-lucro ${r.tot.lucro < 0 ? "neg" : ""}">${R$(r.tot.lucro)} <small>${pc(Math.round(r.tot.lucroPct * 10) / 10)}</small></span></div>
+        <div class="dono-grade"><span>Cobrado<b>${R$(r.tot.cobrado)}</b></span><span>Custo<b>${R$(r.tot.custo)}</b></span><span>Impostos<b>${R$(r.tot.imposto)}</b></span><span>Lucro real<b>${R$(r.tot.lucro)}</b></span></div></div>
+      ${r.tot.imposto ? `<div class="dono-separar"><b>💰 Separe para os impostos: ${R$(r.tot.imposto)}</b><span>Material (${esc(nomeRegime(imp.regime))} ${pc(imp.pm)}): ${R$(r.impMaterial)} · Serviço e mão de obra (${pc(imp.ps)}): ${R$(r.impServico)}</span>${imp.modo === "somar" ? "<span>Este imposto foi somado ao preço do cliente: não sai do seu lucro.</span>" : ""}</div>` : `<div class="dono-separar"><span>${imp.regime === "mei" ? "MEI: o imposto é o valor fixo do mês (DAS); não sai deste orçamento." : 'Sem imposto configurado. Ajuste em <a href="#ajustes">Ajustes → Impostos</a>.'}</span></div>`}
+      <p class="mini suave" style="margin-top:8px">Lucro do material = preço − custo − imposto. A mão de obra é toda sua (menos o imposto do serviço).</p>
+    </div></details>`;
+  }
+
   // -------- impostos no orçamento, ordem de serviço e recibo
   // tributos da parte paga neste recibo (proporcional ao total do serviço)
   function tribRecibo(t, valor) {
@@ -532,7 +548,7 @@
       <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px"><div><b>${i + 1}. ${esc(c.m.nome)}</b><div class="mini suave">${esc(p.ambiente || "")} ${medidaTxt(p, c)} · ${p.qtd} un · ${descVidro(p)}</div></div><b>${R$(c.precos.total)}</b></div></div>`).join("")}
     ${t.servicos.map(({ s, c }) => `<div class="card bloco"><div style="display:flex;justify-content:space-between;gap:10px"><b>${I.chave} Manutenção · ${esc(nomeOnde(s.onde))}${s.ambiente ? " · " + esc(s.ambiente) : ""}</b><b>${R$(c.total)}</b></div><ul class="lista-serv">${c.itens.map((x) => `<li><span>${esc(x.nome)}${x.det ? ` <span class="mini suave">${esc(x.det)}</span>` : ""}</span><span>${R$(x.valor)}</span></li>`).join("")}</ul></div>`).join("")}
     <div class="card bloco"><table class="tabela"><tr><td>Subtotal</td><td>${R$(t.sub)}</td></tr>${t.desc ? `<tr><td>Desconto (${o.descontoPct}%)</td><td>− ${R$(t.desc)}</td></tr>` : ""}${t.frete ? `<tr><td>Frete / deslocamento</td><td>${R$(t.frete)}</td></tr>` : ""}${t.impostos.modo === "somar" ? linhaImpostoHtml(t, "tabela") : ""}<tr class="total"><td>Total</td><td>${R$(t.total)}</td></tr>${t.impostos.modo !== "somar" ? linhaImpostoHtml(t, "tabela") : ""}</table></div>
-    ${t.custo ? `<details class="fold so-voce bloco"><summary>Só para você: custo e lucro</summary><div><table class="tabela"><tr><td>Custo do material</td><td>${R$(t.custo)}</td></tr><tr><td>Mão de obra cobrada</td><td>${R$(t.mao)}</td></tr>${t.impostos.total ? `<tr><td>Impostos (${esc(nomeRegime(t.impostos.regime))}: ${txtTributos(t.impostos)})${t.impostos.modo === "somar" ? " · o cliente paga à parte" : ""}</td><td>− ${R$(t.impostos.total)}</td></tr>` : ""}<tr class="total"><td>Fica para a vidraçaria</td><td>${R$(t.lucro)}</td></tr></table><p class="mini suave">Margem + mão de obra, já tirados o desconto${t.impostos.total && t.impostos.modo !== "somar" ? " e os impostos" : ""}. Não aparece no PDF nem no WhatsApp.</p></div></details>` : ""}
+    ${t.sub ? blocoDono(t) : ""}
     <div class="linha-btns bloco"><button class="btn forte" data-acao="pdf">${I.pdf}Gerar PDF</button><button class="btn verde" data-acao="zapCliente">${I.zap}Enviar no WhatsApp</button></div>
     <div class="linha-btns bloco"><a class="btn vidro-btn ${o.status === "aprovado" ? "destaque" : ""}" href="#os/${o.id}">${I.os}Ordem de serviço${o.os ? " nº " + o.os.num : ""}</a><a class="btn vidro-btn" href="#recibo/${o.id}">${I.recibo}Recibo${(o.pagamentos || []).length ? " (" + o.pagamentos.length + ")" : ""}</a></div>
     ${M.tempera && o.pecas.length ? `<div class="bloco"><a class="btn alerta cheio" href="#tempera/${o.id}">${I.fabrica}Pedido de corte para a têmpera</a></div>` : ""}
@@ -757,8 +773,9 @@
       <div class="rot" style="margin-top:12px">No preço do cliente</div><div class="pilulas" style="margin-top:6px">
         <button type="button" class="pilula" data-acao="impModo" data-valor="incluso" aria-pressed="${I.modo !== "somar"}">Já está no meu preço</button>
         <button type="button" class="pilula" data-acao="impModo" data-valor="somar" aria-pressed="${I.modo === "somar"}">Somar ao preço</button></div>
-      <p class="mini suave" style="margin-top:6px">${I.modo === "somar" ? "O imposto entra como uma linha a mais e aumenta o total do cliente." : "O total do cliente não muda: o imposto sai do seu lucro, e o cliente vê o valor aproximado dos tributos (Lei 12.741/2012)."}</p>
-      <label class="linha-chk" style="margin-top:8px"><input type="checkbox" id="impMostrar" ${I.mostrar !== false ? "checked" : ""}> Mostrar os tributos para o cliente (orçamento, ordem de serviço e recibo)</label>
+      <p class="mini suave" style="margin-top:6px">${I.modo === "somar" ? "O imposto entra como uma linha a mais e aumenta o total do cliente." : "O total do cliente não muda: o imposto já está dentro do preço e sai do seu lucro."}</p>
+      <label class="linha-chk" style="margin-top:8px"><input type="checkbox" id="impMostrar" ${I.mostrar !== false ? "checked" : ""}> Mostrar também para o cliente o valor aproximado dos tributos (Lei 12.741/2012)</label>
+      <p class="mini suave" style="margin-top:4px">Desmarcado: o cliente não vê os impostos. Você sempre vê, em cada orçamento, na parte "Só para você".</p>
       <p class="mini" style="margin-top:8px">Exemplo: R$ 1.000,00 de material e R$ 500,00 de serviço = ${R$(exMat + exServ)} de impostos.</p>
       <p class="mini suave">Valores iniciais de Sergipe e Aracaju (dezembro de 2026). Confirme com o seu contador: o percentual muda com o faturamento e com o tipo de serviço.</p></section>`;
   }

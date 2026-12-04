@@ -170,32 +170,32 @@
     const m2 = folhas.reduce((s, f) => s + areaCobrada(f, R), 0) * qtd;
     const vNome = (D().VIDROS.find((v) => v.id === p.vidro.tipo) || {}).nome || "Vidro";
     const cNome = (D().CORES.find((c) => c.id === p.vidro.cor) || {}).nome || "";
-    itens.push({ nome: `${vNome} ${p.vidro.esp} mm ${cNome.toLowerCase()}`, det: `${fmtNum(m2, 2)} m² × ${fmtR(precoM2)}`, valor: m2 * precoM2, tipo: "material", semPreco: !precoM2 });
+    itens.push({ nome: `${vNome} ${p.vidro.esp} mm ${cNome.toLowerCase()}`, det: `${fmtNum(m2, 2)} m² × ${fmtR(precoM2)}`, valor: m2 * precoM2, tipo: "material", cat: "vidro", custo: m2 * custoM2, semPreco: !precoM2 });
     custo += m2 * custoM2;
     const kitCusto = P.kit[m.kit] || 0, kit = kitCusto * mk;
     if (m.kit !== "kitNenhum") custo += kitCusto * qtd;
-    if (m.kit !== "kitNenhum") itens.push({ nome: "Kit de ferragens e perfis", det: `${qtd} × ${fmtR(kit)}`, valor: kit * qtd, tipo: "material", semPreco: !kit });
+    if (m.kit !== "kitNenhum") itens.push({ nome: "Kit de ferragens e perfis", det: `${qtd} × ${fmtR(kit)}`, valor: kit * qtd, tipo: "material", cat: "ferragem", custo: kitCusto * qtd, semPreco: !kit });
     if (p.puxador && p.puxador.tipo && p.puxador.tipo !== "nenhum") {
       const ppCusto = P.puxador[p.puxador.tipo] || 0, pp = ppCusto * mk;
       const nPux = folhas.filter((f) => f.tipo === "M" || f.tipo === "P").length || 1;
       custo += ppCusto * nPux * qtd;
-      itens.push({ nome: ((n) => /^puxador/i.test(n) ? n : "Puxador " + n)((D().PUXADORES.find((x) => x.id === p.puxador.tipo) || {}).nome || "") + (p.puxador.cm ? " " + p.puxador.cm + " cm" : ""), det: `${nPux * qtd} × ${fmtR(pp)}`, valor: pp * nPux * qtd, tipo: "material", semPreco: !pp });
+      itens.push({ nome: ((n) => /^puxador/i.test(n) ? n : "Puxador " + n)((D().PUXADORES.find((x) => x.id === p.puxador.tipo) || {}).nome || "") + (p.puxador.cm ? " " + p.puxador.cm + " cm" : ""), det: `${nPux * qtd} × ${fmtR(pp)}`, valor: pp * nPux * qtd, tipo: "material", cat: "ferragem", custo: ppCusto * nPux * qtd, semPreco: !pp });
     }
-    rold.forEach((r) => { const n = Math.max(0, r.qtd - 2) * qtd; if (r.roldana && r.roldana.preco && n) { custo += n * r.roldana.preco; itens.push({ nome: `Roldanas extra (folha ${r.folha})`, det: `${n} un`, valor: n * r.roldana.preco * mk, tipo: "material" }); } });
+    rold.forEach((r) => { const n = Math.max(0, r.qtd - 2) * qtd; if (r.roldana && r.roldana.preco && n) { custo += n * r.roldana.preco; itens.push({ nome: `Roldanas extra (folha ${r.folha})`, det: `${n} un`, valor: n * r.roldana.preco * mk, tipo: "material", cat: "ferragem", custo: n * r.roldana.preco }); } });
     const borda = p.borda || "lapidado";
     if ((m.tipo === "espelho" || m.tipo === "tampo" || m.tipo === "cantoneira") && borda !== "sem") {
       const pm = borda === "bisote" ? (P.bisoteMetro || 0) : (P.lapidacaoMetro || 0);
       const per = folhas.reduce((s, f) => s + f.perimetro, 0) * qtd;
-      if (pm) { custo += per * pm; itens.push({ nome: borda === "bisote" ? "Bisotê nas bordas" : "Lapidação das bordas", det: `${fmtNum(per, 2)} m × ${fmtR(pm * mk)}`, valor: per * pm * mk, tipo: "material" }); }
+      if (pm) { custo += per * pm; itens.push({ nome: borda === "bisote" ? "Bisotê nas bordas" : "Lapidação das bordas", det: `${fmtNum(per, 2)} m × ${fmtR(pm * mk)}`, valor: per * pm * mk, tipo: "material", cat: "acabamento", custo: per * pm }); }
     }
     (p.acessorios || []).forEach((x) => {
       const a = D().ACESSORIOS.find((y) => y.id === x.id); if (!a || !(x.qtd > 0)) return;
       const cu = (P.acessorio || {})[a.id] || 0, n = x.qtd * qtd;
       custo += cu * n;
-      itens.push({ nome: a.nome, det: `${fmtNum(n, n % 1 ? 1 : 0)} ${a.un} × ${fmtR(cu * mk)}`, valor: cu * n * mk, tipo: "material", semPreco: !cu });
+      itens.push({ nome: a.nome, det: `${fmtNum(n, n % 1 ? 1 : 0)} ${a.un} × ${fmtR(cu * mk)}`, valor: cu * n * mk, tipo: "material", cat: "acessorio", custo: cu * n, semPreco: !cu });
     });
     const mo = m2 * (P.maoObraM2 || 0) + qtd * (P.maoObraPeca || 0);
-    itens.push({ nome: "Mão de obra (medição e instalação)", det: P.maoObraPeca ? `${fmtNum(m2, 2)} m² + ${qtd} peça(s)` : `${fmtNum(m2, 2)} m²`, valor: mo, tipo: "mao", semPreco: !mo });
+    itens.push({ nome: "Mão de obra (medição e instalação)", det: P.maoObraPeca ? `${fmtNum(m2, 2)} m² + ${qtd} peça(s)` : `${fmtNum(m2, 2)} m²`, valor: mo, tipo: "mao", cat: "mao", custo: 0, semPreco: !mo });
     editaveis(itens, p);
     const total = itens.reduce((s, i) => s + i.valor, 0);
     const material = itens.filter((i) => i.tipo === "material").reduce((s, i) => s + i.valor, 0);
@@ -209,14 +209,14 @@
     Object.keys(s.itens || {}).forEach((id) => {
       const q = +s.itens[id] || 0, sv = D().SERVICOS.find((x) => x.id === id); if (!q || !sv) return;
       const v = (P.servico || {})[id] || 0; mao += v * q;
-      itens.push({ nome: sv.nome, det: `${q} × ${fmtR(v)}`, valor: v * q, tipo: "mao", semPreco: !v });
+      itens.push({ nome: sv.nome, det: `${q} × ${fmtR(v)}`, valor: v * q, tipo: "mao", cat: "manutencao", custo: 0, semPreco: !v });
     });
     Object.keys(s.pecas || {}).forEach((id) => {
       const q = +s.pecas[id] || 0, a = D().ACESSORIOS.find((x) => x.id === id); if (!q || !a) return;
       const cu = (P.acessorio || {})[id] || 0; custo += cu * q;
-      itens.push({ nome: a.nome, det: `${q} ${a.un} × ${fmtR(cu * mk)}`, valor: cu * q * mk, tipo: "material", semPreco: !cu });
+      itens.push({ nome: a.nome, det: `${q} ${a.un} × ${fmtR(cu * mk)}`, valor: cu * q * mk, tipo: "material", cat: "reposicao", custo: cu * q, semPreco: !cu });
     });
-    if (s.extraNome || +s.extraValor) { mao += +s.extraValor || 0; itens.push({ nome: s.extraNome || "Outro serviço", det: "", valor: +s.extraValor || 0, tipo: "mao" }); }
+    if (s.extraNome || +s.extraValor) { mao += +s.extraValor || 0; itens.push({ nome: s.extraNome || "Outro serviço", det: "", valor: +s.extraValor || 0, tipo: "mao", cat: "manutencao", custo: 0 }); }
     editaveis(itens, s);
     return { itens, total: itens.reduce((t, i) => t + i.valor, 0), custo, mao: itens.filter((i) => i.tipo === "mao").reduce((t, i) => t + i.valor, 0) };
   }
@@ -224,7 +224,7 @@
   function editaveis(itens, obj) {
     const V = obj.valores || {};
     itens.forEach((i) => { i.chave = i.nome; i.calculado = i.valor; if (V[i.chave] != null && V[i.chave] !== "") { i.valor = +V[i.chave] || 0; i.editado = true; } });
-    (obj.extras || []).forEach((x, k) => { if (x && (x.nome || +x.valor)) itens.push({ nome: x.nome || "Item a mais", det: "", valor: +x.valor || 0, tipo: "extra", extra: k }); });
+    (obj.extras || []).forEach((x, k) => { if (x && (x.nome || +x.valor)) itens.push({ nome: x.nome || "Item a mais", det: "", valor: +x.valor || 0, tipo: "extra", cat: "extra", custo: 0, extra: k }); });
   }
 
   function totalOrcamento(o, aj) {
@@ -251,11 +251,32 @@
     const f = sub > 0 ? (sub - desc) / sub : 1;    // o desconto entra proporcional
     mat *= f; serv *= f;
     const vm = mat * pm / 100, vs = serv * ps / 100;
-    return { regime: I.regime || "simples", modo: I.modo || "incluso", mostrar: I.mostrar !== false, pm, ps, baseMat: mat, baseServ: serv, material: vm, servico: vs, total: vm + vs };
+    return { regime: I.regime || "simples", modo: I.modo || "incluso", mostrar: I.mostrar === true, pm, ps, baseMat: mat, baseServ: serv, material: vm, servico: vs, total: vm + vs };
+  }
+  // para o dono: de cada coisa, quanto foi cobrado, o custo, o imposto e o lucro de verdade
+  const CATS = [
+    ["vidro", "Vidro"], ["ferragem", "Ferragens e kit (perfis, puxador, roldanas)"], ["acessorio", "Acessórios"], ["acabamento", "Lapidação / bisotê"],
+    ["mao", "Mão de obra da instalação"], ["manutencao", "Serviços de manutenção"], ["reposicao", "Peças de reposição"], ["extra", "Itens a mais"]
+  ];
+  function resumoDono(t, aj) {
+    const imp = t.impostos, f = t.sub > 0 ? (t.sub - t.desc) / t.sub : 1, soma = {};
+    const add = (cat, valor, custo, mat) => { const s = soma[cat] = soma[cat] || { cobrado: 0, custo: 0, mat }; s.cobrado += valor * f; s.custo += custo || 0; };
+    t.pecas.forEach((x) => x.c.precos.itens.forEach((i) => add(i.cat || (i.tipo === "material" ? "acessorio" : "mao"), i.valor, i.custo, i.tipo === "material")));
+    t.servicos.forEach((x) => x.c.itens.forEach((i) => add(i.cat || (i.tipo === "material" ? "reposicao" : "manutencao"), i.valor, i.custo, i.tipo === "material")));
+    t.extras.forEach((x) => add("extra", +x.valor || 0, 0, false));
+    const linhas = CATS.filter(([k]) => soma[k] && (soma[k].cobrado || soma[k].custo)).map(([k, nome]) => {
+      const s = soma[k], pct = s.mat ? imp.pm : imp.ps, imposto = s.cobrado * pct / 100;
+      const lucro = s.cobrado - s.custo - (imp.modo === "somar" ? 0 : imposto);
+      return { cat: k, nome, material: s.mat, cobrado: s.cobrado, custo: s.custo, pct, imposto, lucro, lucroPct: s.cobrado ? lucro / s.cobrado * 100 : 0 };
+    });
+    if (t.frete) linhas.push({ cat: "frete", nome: "Frete / deslocamento", material: false, cobrado: t.frete, custo: 0, pct: 0, imposto: 0, lucro: t.frete, lucroPct: 100 });
+    const tot = linhas.reduce((a, l) => ({ cobrado: a.cobrado + l.cobrado, custo: a.custo + l.custo, imposto: a.imposto + l.imposto, lucro: a.lucro + l.lucro }), { cobrado: 0, custo: 0, imposto: 0, lucro: 0 });
+    tot.lucroPct = tot.cobrado ? tot.lucro / tot.cobrado * 100 : 0;
+    return { linhas, tot, impMaterial: linhas.filter((l) => l.material).reduce((a, l) => a + l.imposto, 0), impServico: linhas.filter((l) => !l.material).reduce((a, l) => a + l.imposto, 0) };
   }
 
   function fmtR(v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
   function fmtNum(v, d) { return (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
 
-  window.OV_CALC = { calcular, totalOrcamento, precoServico, modelo, padraoDaPeca, fmtR, fmtNum, r1 };
+  window.OV_CALC = { calcular, totalOrcamento, precoServico, resumoDono, modelo, padraoDaPeca, fmtR, fmtNum, r1 };
 })();
