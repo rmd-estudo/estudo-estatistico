@@ -70,9 +70,9 @@ button, input, select, textarea { font-family: inherit; font-size: 16px; }
 .hero .vidro-deco { position: absolute; right: -34px; bottom: -34px; width: 140px; opacity: .18; pointer-events: none; }
 .hero > *:not(.vidro-deco) { position: relative; }
 .numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-.numero { background: var(--card); border: 1px solid var(--borda); border-radius: 16px; padding: 12px; }
-.numero b { display: block; font-family: "Space Grotesk", sans-serif; font-size: 20px; }
-.numero span { font-size: 12px; color: var(--suave); }
+.numero { background: var(--card); border: 1px solid var(--borda); border-radius: 16px; padding: 12px 10px; min-width: 0; overflow: hidden; }
+.numero b { display: block; font-family: "Space Grotesk", sans-serif; font-size: clamp(14px, 4.6vw, 20px); white-space: nowrap; overflow: hidden; letter-spacing: -.2px; }
+.numero span { display: block; font-size: 12px; line-height: 1.3; color: var(--suave); }
 .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .menu a { display: flex; flex-direction: column; gap: 8px; padding: 16px; min-height: 104px; border-radius: 18px; background: var(--card); border: 1px solid var(--borda); color: var(--texto); text-decoration: none; transition: border-color .2s, box-shadow .2s, transform .12s; }
 .menu a:hover { border-color: var(--acento); box-shadow: 0 0 20px var(--brilho); }
@@ -174,3 +174,16 @@ details.fold > div { padding-bottom: 14px; }
 .pdf .assina { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 34px; font-size: 9pt; color: #4A5878; text-align: center; }
 .pdf .assina div { border-top: 1px solid #0B1630; padding-top: 4px; }
 .pdf .rodape { margin-top: 16px; font-size: 8pt; color: #8090A8; text-align: center; }
+
+/* PDF de verdade: montado fora da tela na largura de uma folha A4 */
+.pdf-render { position: fixed; left: -10000px; top: 0; width: 760px; background: #fff; color: #0B1630; font-family: Inter, Arial, sans-serif; font-size: 14px; padding: 0; }
+.pdf-render .pdf { padding: 4px; }
+.pdf-render .pdf .peca { grid-template-columns: 300px 1fr; }
+.pdf-render .pdf .totais { width: 300px; }
+
+/* janela de escolha (PDF ou só texto) */
+.folha-fundo { position: fixed; inset: 0; z-index: 50; background: rgba(2, 8, 20, .62); backdrop-filter: blur(4px); display: flex; align-items: flex-end; justify-content: center; animation: aparecer .18s ease-out; }
+.folha { width: min(520px, 100%); background: var(--fundo2, var(--card)); border: 1px solid var(--borda2); border-bottom: 0; border-radius: 22px 22px 0 0; padding: 20px 16px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 10px; box-shadow: 0 -10px 40px var(--brilho); }
+.folha h2 { font-size: 18px; margin: 0 0 4px; text-align: center; }
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 700px) { .folha-fundo { align-items: center; } .folha { border-radius: 22px; border-bottom: 1px solid var(--borda2); } }

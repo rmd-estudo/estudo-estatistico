@@ -267,11 +267,11 @@
       .concat(L.map((x) => `• ${x.qtd} un · ${x.w} × ${x.h} mm · ${x.vidro}${x.obs ? " (" + x.obs + ")" : ""}`))
       .concat(["", `Total: ${num(L.reduce((s, x) => s + x.area, 0), 2)} m²`, "Medidas em milímetros (largura × altura)."]).join("\n");
   }
-  function textoCliente(o) {
+  function textoCliente(o, comPdf) {
     const t = C.totalOrcamento(o, aj()), e = aj().empresa, cd = aj().condicoes;
     return [`Olá${o.cliente.nome ? ", " + o.cliente.nome.split(" ")[0] : ""}! Segue o orçamento nº ${o.num} da ${e.nome}:`, ""]
       .concat(t.pecas.map(({ p, c }, i) => `${i + 1}. ${c.m.nome}${p.ambiente ? " (" + p.ambiente + ")" : ""}: ${p.L} × ${p.A} mm, ${descVidro(p)}${p.qtd > 1 ? ", " + p.qtd + " un" : ""} · ${R$(c.precos.total)}`))
-      .concat(["", t.desc ? `Desconto: − ${R$(t.desc)}` : "", t.frete ? `Frete: ${R$(t.frete)}` : "", `*Total: ${R$(t.total)}*`, "", `Pagamento: ${cd.pagamento}`, `Prazo: ${cd.prazo}`, `Garantia: ${cd.garantia}`, `Válido por ${cd.validade} dias.`, "", "O PDF com o desenho de cada peça vai em seguida."]).filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
+      .concat(["", t.desc ? `Desconto: − ${R$(t.desc)}` : "", t.frete ? `Frete: ${R$(t.frete)}` : "", `*Total: ${R$(t.total)}*`, "", `Pagamento: ${cd.pagamento}`, `Prazo: ${cd.prazo}`, `Garantia: ${cd.garantia}`, `Válido por ${cd.validade} dias.`].concat(comPdf ? ["", "O PDF com o desenho de cada peça vai em seguida."] : [])).filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
   }
 
   // -------- PDF (impressão)
@@ -293,15 +293,112 @@
     h += `<div class="totais"><div><span>Subtotal</span><span>${R$(t.sub)}</span></div>${t.desc ? `<div><span>Desconto (${o.descontoPct}%)</span><span>− ${R$(t.desc)}</span></div>` : ""}${t.frete ? `<div><span>Frete</span><span>${R$(t.frete)}</span></div>` : ""}<div class="grande"><span>Total</span><span>${R$(t.total)}</span></div></div>`;
     h += `<div class="cond"><b>Pagamento:</b> ${esc(cd.pagamento)} · <b>Prazo:</b> ${esc(cd.prazo)} · <b>Garantia:</b> ${esc(cd.garantia)} · <b>Validade:</b> ${cd.validade} dias.${o.obs ? "<br><b>Observações:</b> " + esc(o.obs) : ""}<br>Medidas finais conferidas na medição. Desenho ilustrativo, sem escala.</div>`;
     h += `<div class="assina"><div>${esc(aj().empresa.nome)}</div><div>Cliente: ${esc(o.cliente.nome || "")}</div></div><div class="rodape">Feito com RMD Orça-Vidros · sistema RMD</div></div>`;
-    imprimir(h);
+    return h;
   }
   function pdfTempera(o) {
     const L = linhasTempera(o);
-    imprimir(`<div class="pdf">${cabPdf("PEDIDO DE CORTE", o)}<p style="font-size:10pt">Medidas em milímetros (largura × altura). Ref. cliente: ${esc(o.cliente.nome || "")}</p>
+    return (`<div class="pdf">${cabPdf("PEDIDO DE CORTE", o)}<p style="font-size:10pt">Medidas em milímetros (largura × altura). Ref. cliente: ${esc(o.cliente.nome || "")}</p>
     <table><tr><th>Qtd</th><th>Medida (mm)</th><th>Vidro</th><th>Peça</th><th>Furos / observações</th></tr>${L.map((x) => `<tr><td>${x.qtd}</td><td><b>${x.w} × ${x.h}</b></td><td>${esc(x.vidro)}</td><td>${x.peca}. ${esc(x.rot)}</td><td>${esc(x.obs)}</td></tr>`).join("")}</table>
     <div class="totais"><div class="grande"><span>Total</span><span>${num(L.reduce((s, x) => s + x.area, 0), 2)} m²</span></div><div><span>Peso</span><span>${num(L.reduce((s, x) => s + x.peso, 0), 1)} kg</span></div></div>
     ${o.pecas.map((p, i) => { const c = C.calcular(p, aj()); return `<div class="peca"><div>${DES.desenhar(p, c, { w: 300, h: 240, tema: "papel" })}</div><div><h3>${i + 1}. ${esc(c.m.nome)}</h3><div style="font-size:9pt">${c.formulas.map(esc).join("<br>")}</div></div></div>`; }).join("")}
     <div class="rodape">Feito com RMD Orça-Vidros · sistema RMD</div></div>`);
+  }
+
+
+  // -------- arquivo PDF de verdade (para baixar e mandar no WhatsApp)
+  let libsPdf = null;
+  function carregarLibsPdf() {
+    if (libsPdf) return libsPdf;
+    const js = (src) => new Promise((ok, erro) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { libsPdf = null; erro(new Error("sem internet")); }; document.head.appendChild(s); });
+    libsPdf = Promise.all([js("js/vendor/jspdf.umd.min.js"), js("js/vendor/html2canvas.min.js")]);
+    return libsPdf;
+  }
+  async function arquivoPdf(html, nome) {
+    await carregarLibsPdf();
+    const caixa = document.createElement("div");
+    caixa.className = "pdf-render";
+    caixa.innerHTML = html;
+    document.body.appendChild(caixa);
+    try {
+      await new Promise((r) => setTimeout(r, 80));
+      const tela = await window.html2canvas(caixa, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false });
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+      const mg = 10, largura = 210 - 2 * mg, alturaPag = 297 - 2 * mg;
+      const pxPorMm = tela.width / largura, fatiaPx = Math.floor(alturaPag * pxPorMm);
+      // corta as páginas fora dos blocos (peça, totais) para nada ficar partido ao meio
+      const topoCaixa = caixa.getBoundingClientRect().top, escala = tela.width / caixa.offsetWidth;
+      const blocos = [...caixa.querySelectorAll(".peca, .totais, .cond, .assina, tr")].map((b) => { const r = b.getBoundingClientRect(); return [(r.top - topoCaixa) * escala, (r.bottom - topoCaixa) * escala]; });
+      let y = 0, pag = 0;
+      while (y < tela.height - 2) {
+        let fim = Math.min(y + fatiaPx, tela.height);
+        if (fim < tela.height) { const corta = blocos.find(([a, b]) => a < fim && b > fim && a > y + 40); if (corta) fim = Math.floor(corta[0]) - 4; }
+        const pedaco = document.createElement("canvas"); pedaco.width = tela.width; pedaco.height = fim - y;
+        pedaco.getContext("2d").drawImage(tela, 0, y, tela.width, fim - y, 0, 0, tela.width, fim - y);
+        if (pag) doc.addPage();
+        doc.addImage(pedaco.toDataURL("image/jpeg", 0.92), "JPEG", mg, mg, largura, (fim - y) / pxPorMm);
+        y = fim; pag++;
+      }
+      return new File([doc.output("blob")], nome, { type: "application/pdf" });
+    } finally { caixa.remove(); }
+  }
+  const nomeArq = (prefixo, o) => `${prefixo}-${o.num}${o.cliente.nome ? "-" + o.cliente.nome.normalize("NFD").replace(/[^\w ]/g, "").trim().split(/\s+/)[0] : ""}.pdf`;
+  function baixar(arq) { const a = document.createElement("a"); a.href = URL.createObjectURL(arq); a.download = arq.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  function abrirZap(fone, texto) { const tel = digitos(fone); window.open(`https://wa.me/${tel ? "55" + tel.replace(/^55/, "") : ""}?text=${encodeURIComponent(texto)}`, "_blank", "noopener"); }
+  async function enviarPdf(arq, fone, texto) {
+    if (navigator.canShare && navigator.canShare({ files: [arq] })) {
+      try { await navigator.share({ files: [arq], text: texto }); return "ok"; }
+      catch (e) { if (e && e.name === "AbortError") return "cancelou"; }
+    }
+    // computador ou aparelho sem compartilhamento de arquivo: baixa o PDF e abre a conversa
+    baixar(arq);
+    abrirZap(fone, texto + "\n\n(PDF em anexo)");
+    aviso("PDF salvo nos Downloads. Anexe na conversa do WhatsApp.");
+    return "ok";
+  }
+  // escolha: PDF ou só texto
+  function escolherEnvio(para) {
+    const f = document.createElement("div");
+    f.className = "folha-fundo";
+    f.innerHTML = `<div class="folha" role="dialog" aria-modal="true" aria-label="Como enviar">
+      <h2>Como enviar ${para === "tempera" ? "para a têmpera" : "para o cliente"}?</h2>
+      <button class="btn forte cheio" data-envio="pdf">${I.pdf}PDF com os desenhos</button>
+      <button class="btn verde cheio" data-envio="texto">${I.zap}Só o texto</button>
+      <button class="btn cheio" data-envio="">Cancelar</button></div>`;
+    document.body.appendChild(f);
+    return new Promise((ok) => {
+      f.addEventListener("click", (ev) => {
+        const b = ev.target.closest("[data-envio]");
+        if (!b && ev.target !== f) return;
+        f.remove(); ok(b ? b.dataset.envio : "");
+      });
+    });
+  }
+  async function enviar(para) {
+    const o = orc(location.hash.split("/")[1]);
+    const modo = await escolherEnvio(para);
+    if (!modo) return;
+    const fone = para === "tempera" ? aj().empresa.foneTempera : o.cliente.fone;
+    if (modo === "texto") abrirZap(fone, para === "tempera" ? textoTempera(o) : textoCliente(o, false));
+    else {
+      aviso("Gerando o PDF…");
+      try {
+        const arq = para === "tempera" ? await arquivoPdf(pdfTempera(o), nomeArq("pedido-tempera", o)) : await arquivoPdf(pdfOrcamento(o), nomeArq("orcamento", o));
+        const r = await enviarPdf(arq, fone, para === "tempera" ? `Pedido de corte · orçamento nº ${o.num}` : textoCurto(o));
+        if (r !== "ok") return;
+      } catch (e) { aviso("Não deu para gerar o PDF agora. Tente de novo com internet."); return; }
+    }
+    if (para === "cliente" && o.status === "rascunho") { o.status = "enviado"; salvar(); render(); }
+  }
+  async function baixarPdf(para) {
+    const o = orc(location.hash.split("/")[1]);
+    aviso("Gerando o PDF…");
+    try { baixar(para === "tempera" ? await arquivoPdf(pdfTempera(o), nomeArq("pedido-tempera", o)) : await arquivoPdf(pdfOrcamento(o), nomeArq("orcamento", o))); aviso("PDF salvo."); }
+    catch (e) { aviso("Não deu para gerar o PDF agora. Tente de novo com internet."); }
+  }
+  function textoCurto(o) {
+    const t = C.totalOrcamento(o, aj()), e = aj().empresa;
+    return `Olá${o.cliente.nome ? ", " + o.cliente.nome.split(" ")[0] : ""}! Segue o orçamento nº ${o.num} da ${e.nome}, com o desenho de cada peça. Total: ${R$(t.total)}.`;
   }
 
   // -------- tabela de preços
@@ -411,7 +508,17 @@
     app.innerHTML = html;
     render.mesma = location.hash;
     window.scrollTo(0, y);
+    caber();
   }
+  // diminui a letra do valor até caber no quadrinho (valores grandes não saem da caixa)
+  function caber() {
+    document.querySelectorAll(".numero b, .caber").forEach((b) => {
+      b.style.fontSize = "";
+      let t = parseFloat(getComputedStyle(b).fontSize);
+      while (b.scrollWidth > b.clientWidth + 1 && t > 11) { t -= 1; b.style.fontSize = t + "px"; }
+    });
+  }
+  window.addEventListener("resize", () => { clearTimeout(caber.t); caber.t = setTimeout(caber, 120); });
   window.addEventListener("hashchange", () => { render.mesma = null; render(); });
 
   // ------------------------------------------------------------------ ações
@@ -447,10 +554,10 @@
     dupPeca() { const { o, p } = ctxPeca; o.pecas.push(clone(p)); salvar(); aviso("Peça duplicada."); location.hash = `#peca/${o.id}/${o.pecas.length - 1}`; },
     delPeca() { const { o, idx } = ctxPeca; if (!confirm("Excluir esta peça do orçamento?")) return; o.pecas.splice(idx, 1); salvar(); location.hash = `#orc/${o.id}`; },
     status(el) { const o = orc(location.hash.split("/")[1]); o.status = el.dataset.valor; salvar(); render(); },
-    pdf() { pdfOrcamento(orc(location.hash.split("/")[1])); },
-    pdfTempera() { pdfTempera(orc(location.hash.split("/")[1])); },
-    zapCliente() { const o = orc(location.hash.split("/")[1]); const tel = digitos(o.cliente.fone); window.open(`https://wa.me/${tel ? "55" + tel.replace(/^55/, "") : ""}?text=${encodeURIComponent(textoCliente(o))}`, "_blank", "noopener"); if (o.status === "rascunho") { o.status = "enviado"; salvar(); render(); } },
-    zapTempera() { const o = orc(location.hash.split("/")[1]); const tel = digitos(aj().empresa.foneTempera); window.open(`https://wa.me/${tel ? "55" + tel.replace(/^55/, "") : ""}?text=${encodeURIComponent(textoTempera(o))}`, "_blank", "noopener"); },
+    pdf() { baixarPdf("cliente"); },
+    pdfTempera() { baixarPdf("tempera"); },
+    zapCliente() { enviar("cliente"); },
+    zapTempera() { enviar("tempera"); },
     copiarTempera() { const o = orc(location.hash.split("/")[1]); navigator.clipboard.writeText(textoTempera(o)).then(() => aviso("Pedido copiado."), () => aviso("Não deu para copiar.")); },
     dupOrc() { const o = orc(location.hash.split("/")[1]); const n = novoOrc(); Object.assign(n, clone(o), { id: n.id, num: n.num, criado: n.criado, status: "rascunho" }); banco.orcamentos[banco.orcamentos.length - 1] = n; salvar(); aviso("Orçamento duplicado."); location.hash = `#orc/${n.id}`; },
     delOrc() { const id = location.hash.split("/")[1]; if (!confirm("Excluir este orçamento? Não tem como desfazer.")) return; banco.orcamentos = banco.orcamentos.filter((o) => o.id !== id); salvar(); location.hash = "#lista"; },
