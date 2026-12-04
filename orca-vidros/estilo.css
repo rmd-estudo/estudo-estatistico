@@ -318,3 +318,14 @@ h1 svg { width: 26px; height: 26px; vertical-align: -3px; margin-right: 6px; col
 .linha-valor.extra .lv-campo { margin-top: 6px; }
 .lv-campo input { width: 96px; }
 .linha-cont > div:first-child { flex: 1; }
+/* previsão do tempo: nunca passa da caixa; em celular fica numa faixa embaixo do relógio */
+.vit-linha1 { flex-wrap: wrap; }
+.tempo { min-width: 0; max-width: 100%; text-align: left; gap: 10px; }
+.tempo b { flex: none; font-size: 28px; }
+.tempo-txt { min-width: 0; }
+.tempo span { white-space: normal; overflow-wrap: break-word; }
+@media (max-width: 460px) {
+  .vit-linha1 { flex-direction: column; align-items: stretch; gap: 12px; }
+  .tempo { padding: 10px 14px; }
+  .tempo b { font-size: 32px; }
+}

@@ -117,10 +117,10 @@
   function tempoGuardado() { try { const t = JSON.parse(localStorage.getItem("ov_tempo")); return t && t.cidade === cidadeTempo() ? t : null; } catch (e) { return null; } }
   function cidadeTempo() { return (aj().empresa.cidade || "Aracaju").split(/[·,\-\/]/)[0].trim() || "Aracaju"; }
   function htmlTempo(t) {
-    if (!t) return `<div class="tempo-ic">🌡️</div><div><b>--°</b><span>previsão…</span></div>`;
+    if (!t) return `<div class="tempo-ic">🌡️</div><b>--°</b><div class="tempo-txt"><span>previsão…</span></div>`;
     const [ic, txt] = CODIGOS[t.cod] || ["🌡️", ""];
     const chuva = t.chuva >= 60 ? "Vai chover" : t.chuva >= 30 ? "Pode chover" : "Sem chuva";
-    return `<div class="tempo-ic">${t.dia === 0 && t.cod <= 1 ? "🌙" : ic}</div><div><b>${Math.round(t.temp)}°</b><span>${esc(txt)}</span><span class="tempo-chuva ${t.chuva >= 30 ? "sim" : ""}">${chuva} · ${t.chuva}%</span><span class="tempo-mm">mín ${Math.round(t.min)}° · máx ${Math.round(t.max)}°</span></div>`;
+    return `<div class="tempo-ic">${t.dia === 0 && t.cod <= 1 ? "🌙" : ic}</div><b>${Math.round(t.temp)}°</b><div class="tempo-txt"><span>${esc(txt)}</span><span class="tempo-chuva ${t.chuva >= 30 ? "sim" : ""}">${chuva} · ${t.chuva}%</span><span class="tempo-mm">mín ${Math.round(t.min)}° · máx ${Math.round(t.max)}°</span></div>`;
   }
   async function buscarTempo() {
     const g = tempoGuardado(); if (g && Date.now() - g.quando < 30 * 60000) return;
@@ -135,7 +135,7 @@
       const t = { cidade, quando: Date.now(), temp: p.current.temperature_2m, cod: p.current.weather_code, dia: p.current.is_day, max: p.daily.temperature_2m_max[0], min: p.daily.temperature_2m_min[0], chuva: p.daily.precipitation_probability_max[0] || 0 };
       localStorage.setItem("ov_tempo", JSON.stringify(t));
       const el = $("#tempo"); if (el) el.innerHTML = htmlTempo(t);
-    } catch (e) { const el = $("#tempo"); if (el && !tempoGuardado()) el.innerHTML = `<div class="tempo-ic">🌡️</div><div><b>--°</b><span>sem internet</span></div>`; }
+    } catch (e) { const el = $("#tempo"); if (el && !tempoGuardado()) el.innerHTML = `<div class="tempo-ic">🌡️</div><b>--°</b><div class="tempo-txt"><span>sem internet</span></div>`; }
   }
   setInterval(buscarTempo, 30 * 60000);
 
