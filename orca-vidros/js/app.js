@@ -70,7 +70,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "11";
+  const VERSAO = "12";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -222,6 +222,86 @@
     document.body.appendChild(f);
     f.addEventListener("click", (ev) => { if (ev.target === f || ev.target.closest("[data-fechar]") || ev.target.closest("a")) f.remove(); });
     const m = $(".menu .num-rede"); const n = redeNaoLidos(); if (m) { if (n) m.textContent = n; else m.remove(); }
+  }
+  // ---------------- pedido de corte direto para a fábrica (RMD Rede Vidro)
+  const ST_PED = { novo: "Enviado", aceito: "Aceito", cortando: "Cortando", tempera: "Na têmpera", pronto: "Pronto p/ retirar", entregue: "Entregue", cancelado: "Cancelado" };
+  const ORDEM_PED = ["novo", "aceito", "cortando", "tempera", "pronto", "entregue"];
+  const TIPO_FAB = { tempera: "Têmpera", distribuidora: "Distribuidora", aluminio: "Alumínio", outro: "Fornecedor" };
+  function redeEmpresas() { try { const g = JSON.parse(localStorage.getItem("ov_rede_empresas")); return (g && g.lista) || []; } catch (e) { return []; } }
+  async function redeBuscarEmpresas(forcar) {
+    let g = null; try { g = JSON.parse(localStorage.getItem("ov_rede_empresas")); } catch (e) {}
+    if (!forcar && g && Date.now() - g.quando < 30 * 60000) return;
+    try {
+      const lista = (await redeChamar("rede_empresas_lista", { p_uf: null })) || [];
+      const mudou = JSON.stringify((g && g.lista) || []) !== JSON.stringify(lista);
+      localStorage.setItem("ov_rede_empresas", JSON.stringify({ quando: Date.now(), lista }));
+      if (mudou && /^#tempera\//.test(location.hash)) render();
+    } catch (e) {}
+  }
+  const foneRede = () => (aj().empresa.fone || "").trim();
+  function blocoRedePedido(o, m2) {
+    setTimeout(() => { redeBuscarEmpresas(false); redeAtualizarPedidos(o, false); }, 0);
+    const env = o.rede || [];
+    let h = `<section class="card bloco rede-ped"><h2>${I.fabrica}Mandar pela RMD Rede Vidro</h2>
+      <p class="suave mini" style="margin:4px 0 12px">O pedido chega direto no painel da fábrica e você acompanha a produção aqui, sem precisar mandar mensagem.</p>`;
+    if (env.length) h += env.map((r) => {
+      const pos = ORDEM_PED.indexOf(r.status || "novo");
+      return `<div class="ped-rede ${r.status === "cancelado" ? "cancelado" : ""}"><div class="pr-topo"><b>${esc(r.empresa)}</b><span class="sit-rede s-${r.status || "novo"}">${esc(ST_PED[r.status || "novo"])}</span></div>
+        <div class="mini suave">Pedido nº ${r.id} · enviado em ${dataBr(r.enviado)}${r.previsao ? " · previsão " + new Date(r.previsao + "T12:00:00").toLocaleDateString("pt-BR") : ""}</div>
+        ${r.status !== "cancelado" ? `<div class="pr-passos">${ORDEM_PED.map((st, i) => `<div class="${i <= pos ? "ok" : ""} ${i === pos ? "agora" : ""}"><i></i><span>${ST_PED[st]}</span></div>`).join("")}</div>` : ""}
+        ${r.resposta ? `<div class="pr-recado">💬 ${esc(r.resposta)}</div>` : ""}</div>`;
+    }).join("") + `<button class="btn cheio" data-acao="atualizarPedidosRede">Atualizar situação</button>`;
+    const fabs = redeEmpresas();
+    const sel = o.redeFab && fabs.some((f) => f.codigo === o.redeFab) ? o.redeFab : (fabs[0] && fabs[0].codigo);
+    h += `<div class="titulo-sec" style="margin-top:${env.length ? 16 : 0}px"><h2 style="font-size:15px">${env.length ? "Mandar para outra fábrica" : "Escolha a fábrica"}</h2></div>`;
+    if (!fabs.length) h += `<p class="suave mini">Buscando as fábricas da rede… Se não aparecer nenhuma, confira a internet. Ainda não há fábricas cadastradas na sua região?</p><button class="btn cheio" data-acao="buscarFabricas">Buscar fábricas</button>`;
+    else h += `<div class="fabs" role="radiogroup" aria-label="Fábrica">${fabs.map((f) => `<button type="button" role="radio" aria-checked="${f.codigo === sel}" class="fab ${f.codigo === sel ? "sel" : ""}" data-acao="escolherFab" data-cod="${esc(f.codigo)}">
+        <span class="fab-ini">${esc(String(f.nome).split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase())}</span>
+        <span class="fab-meio"><b>${esc(f.nome)}</b><span class="mini suave">${esc(TIPO_FAB[f.tipo] || "")}${f.cidade ? " · " + esc(f.cidade) : ""}</span></span>
+        <span class="fab-val">${f.preco_m2 ? `<b>${R$(f.preco_m2)}/m²</b><span class="mini">≈ ${R$(f.preco_m2 * m2)}</span>` : `<span class="mini suave">preço a combinar</span>`}${f.prazo_dias != null ? `<span class="mini suave">${f.prazo_dias} dia(s)</span>` : ""}</span></button>`).join("")}</div>
+      ${foneRede() ? "" : `<label class="campo" style="margin-top:10px">Telefone da sua vidraçaria (a fábrica usa para falar com você)<input data-alvo="aj" data-campo="empresa.fone" inputmode="tel" placeholder="DDD e número" value=""></label>`}
+      <label class="campo" style="margin-top:10px">Observação para a fábrica (opcional)<input id="obsRede" maxlength="300" placeholder="Ex.: incolor, entregar na obra, urgente"></label>
+      <button class="btn forte cheio" style="margin-top:12px" data-acao="enviarRede" data-cod="${esc(sel)}">${I.fabrica}Enviar pedido para a fábrica</button>
+      <p class="suave mini" style="margin:8px 0 0">Preço por m² e prazo são os informados pela fábrica; o valor final é com ela.</p>`;
+    return h + `</section>`;
+  }
+  async function redeAtualizarPedidos(o, forcar) {
+    const abertos = (o.rede || []).filter((r) => !["entregue", "cancelado"].includes(r.status));
+    if (!abertos.length || (!forcar && Date.now() - (o.redeConferido || 0) < 60000)) return false;
+    o.redeConferido = Date.now(); let mudou = false;
+    for (const r of abertos) {
+      try {
+        const v = await redeChamar("rede_pedido_ver", { p_id: r.id, p_fone: r.fone });
+        if (v && (v.status !== r.status || v.previsao !== r.previsao || v.resposta !== r.resposta)) {
+          if (v.status !== r.status) aviso(`${r.empresa}: pedido nº ${r.id} ${String(ST_PED[v.status]).toLowerCase()}`);
+          Object.assign(r, { status: v.status, previsao: v.previsao, resposta: v.resposta }); mudou = true;
+        }
+      } catch (e) {}
+    }
+    salvar();
+    if (mudou && (location.hash === "#tempera/" + o.id || location.hash === "#ver/" + o.id)) render();
+    return mudou;
+  }
+  // de tempos em tempos confere os pedidos em produção
+  setInterval(() => { if (document.hidden || !redeLigada()) return; banco.orcamentos.filter((o) => (o.rede || []).some((r) => !["entregue", "cancelado"].includes(r.status))).slice(-10).forEach((o) => redeAtualizarPedidos(o, false)); }, 5 * 60000);
+  async function enviarRede(el) {
+    const o = orc(location.hash.split("/")[1]); if (!o) return;
+    const cod = el.dataset.cod, fab = redeEmpresas().find((f) => f.codigo === cod); if (!fab) return aviso("Escolha a fábrica.");
+    const fone = foneRede(); if (!fone) { aviso("Coloque o telefone da sua vidraçaria."); const c = $("[data-campo='empresa.fone']"); if (c) c.focus(); return; }
+    const L = linhasTempera(o); if (!L.length) return aviso("O orçamento não tem peças para cortar.");
+    const lic = licLer() || {};
+    const itens = L.map((x) => ({ desc: `${x.peca}. ${x.nome} · ${x.rot}${x.obs ? " — " + x.obs : ""}`, l: x.w, a: x.h, esp: x.vidro, q: x.qtd }));
+    const m2 = Math.round(L.reduce((s, x) => s + x.area, 0) * 1000) / 1000;
+    const obs = [`Orçamento nº ${o.num}${o.cliente.nome ? " · cliente " + o.cliente.nome : ""}`, ($("#obsRede") || {}).value || ""].filter(Boolean).join(" · ");
+    el.disabled = true; el.textContent = "Enviando…";
+    try {
+      const r = await fetch(`${LIC.url}/rest/v1/rpc/rede_pedido_enviar`, { method: "POST", cache: "no-store", headers: { apikey: LIC.chave, Authorization: "Bearer " + LIC.chave, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_empresa_cod: cod, p_nome: aj().empresa.nome || "Vidraçaria", p_fone: fone, p_cod: lic.codigo || "", p_itens: itens, p_m2: m2, p_obs: obs }) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) throw new Error((j && j.hint) || "Não foi possível enviar agora.");
+      o.rede = o.rede || []; o.rede.unshift({ id: j.id, empresa: j.empresa, cod, fone, status: "novo", enviado: new Date().toISOString(), previsao: null, resposta: null });
+      o.redeFab = cod; salvar(); render(); aviso(`Pedido nº ${j.id} enviado para ${j.empresa}!`);
+    } catch (e) { el.disabled = false; el.innerHTML = `${I.fabrica}Enviar pedido para a fábrica`; aviso(e.message === "Failed to fetch" ? "Sem internet. Tente de novo." : e.message); }
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) redeBuscar(false); });
   setInterval(() => { if (!document.hidden) redeBuscar(false); }, 10 * 60000);
@@ -739,7 +819,7 @@
     ${t.sub ? blocoDono(t) : ""}
     <div class="linha-btns bloco"><button class="btn forte" data-acao="pdf">${I.pdf}Gerar PDF</button><button class="btn verde" data-acao="zapCliente">${I.zap}Enviar no WhatsApp</button></div>
     <div class="linha-btns bloco"><a class="btn vidro-btn ${o.status === "aprovado" ? "destaque" : ""}" href="#os/${o.id}">${I.os}Ordem de serviço${o.os ? " nº " + o.os.num : ""}</a><a class="btn vidro-btn" href="#recibo/${o.id}">${I.recibo}Recibo${(o.pagamentos || []).length ? " (" + o.pagamentos.length + ")" : ""}</a></div>
-    ${M.tempera && o.pecas.length ? `<div class="bloco"><a class="btn alerta cheio" href="#tempera/${o.id}">${I.fabrica}Pedido de corte para a têmpera</a></div>` : ""}
+    ${M.tempera && o.pecas.length ? `<div class="bloco"><a class="btn alerta cheio" href="#tempera/${o.id}">${I.fabrica}Pedido de corte para a têmpera${(o.rede || []).length ? ` · <span class="sit-rede s-${o.rede[0].status || "novo"}">${esc(ST_PED[o.rede[0].status || "novo"])}</span>` : ""}</a></div>` : ""}
     <div class="linha-btns bloco"><a class="btn" href="#orc/${o.id}">Editar</a><button class="btn" data-acao="dupOrc">${I.copiar}Duplicar</button><button class="btn perigo" data-acao="delOrc">${I.lixo}Excluir</button></div>${rodapeRMD}`;
   }
   function medidaTxt(p, c) { return c && c.forma === "redondo" ? `Ø ${p.L} mm` : `${p.L} × ${p.A} mm${c && c.forma && c.forma !== "retangular" && c.forma !== "triangulo" ? " " + ((D.FORMAS.find((f) => f.id === c.forma) || {}).nome || "").toLowerCase() : ""}${c && c.forma === "triangulo" ? " (cantoneira)" : ""}`; }
@@ -773,6 +853,8 @@
     return `${topo("Pedido da têmpera", "#ver/" + o.id)}<h1>Pedido de corte</h1><p class="suave">Orçamento nº ${o.num} · ${esc(o.cliente.nome || "")} · medidas em milímetros</p>
     <div class="card bloco"><table class="tabela"><tr><th>Peça</th><th>Medida (L × A)</th></tr>${L.map((x) => `<tr><td><b>${x.qtd} × ${esc(x.vidro)}</b><div class="mini suave">${x.peca}. ${esc(x.nome)} · ${esc(x.rot)}</div>${x.obs ? `<div class="mini">${esc(x.obs)}</div>` : ""}</td><td><b>${x.w} × ${x.h}</b></td></tr>`).join("")}
     <tr class="total"><td>${num(m2, 2)} m² · ${num(kg, 1)} kg</td><td>${L.reduce((s, x) => s + x.qtd, 0)} vidro(s)</td></tr></table></div>
+    ${redeLigada() ? blocoRedePedido(o, m2) : ""}
+    ${redeLigada() ? `<div class="titulo-sec"><h2>Ou mande pelo WhatsApp</h2></div>` : ""}
     <label class="campo bloco">WhatsApp da têmpera / distribuidora<input data-alvo="aj" data-campo="empresa.foneTempera" value="${esc(aj().empresa.foneTempera || "")}" inputmode="tel" placeholder="DDD e número"></label>
     <div class="linha-btns bloco"><button class="btn verde" data-acao="zapTempera">${I.zap}Mandar para a têmpera</button><button class="btn" data-acao="pdfTempera">${I.pdf}PDF do pedido</button><button class="btn" data-acao="copiarTempera">${I.copiar}Copiar texto</button></div>${rodapeRMD}`;
   }
@@ -1164,6 +1246,10 @@
 
   const ACOES = {
     abrirAviso(el) { abrirAviso(el.dataset.id); },
+    escolherFab(el) { const o = orc(location.hash.split("/")[1]); if (!o) return; o.redeFab = el.dataset.cod; salvar(); render(); },
+    enviarRede(el) { enviarRede(el); },
+    async buscarFabricas(el) { el.disabled = true; el.textContent = "Buscando…"; await redeBuscarEmpresas(true); render(); if (!redeEmpresas().length) aviso("Nenhuma fábrica encontrada agora."); },
+    async atualizarPedidosRede(el) { const o = orc(location.hash.split("/")[1]); if (!o) return; el.disabled = true; el.textContent = "Conferindo…"; const m = await redeAtualizarPedidos(o, true); if (!m) { render(); aviso("Sem novidade no pedido."); } },
     async atualizarAvisos(el) { el.disabled = true; el.textContent = "Buscando…"; await redeBuscar(true); render(); aviso(redeAvisos().length ? "Avisos atualizados." : "Nenhum aviso novo."); },
     novo() { const o = novoOrc(); o.pecas.push(pecaPadrao()); salvar(); location.hash = `#peca/${o.id}/0`; },
     novoVoz() { const o = novoOrc(); o.pecas.push(pecaPadrao()); salvar(); location.hash = `#peca/${o.id}/0`; setTimeout(() => ouvir(), 300); },
@@ -1226,7 +1312,7 @@
     zapCliente() { enviar("cliente"); },
     zapTempera() { enviar("tempera"); },
     copiarTempera() { const o = orc(location.hash.split("/")[1]); navigator.clipboard.writeText(textoTempera(o)).then(() => aviso("Pedido copiado."), () => aviso("Não deu para copiar.")); },
-    dupOrc() { const o = orc(location.hash.split("/")[1]); const n = novoOrc(); Object.assign(n, clone(o), { id: n.id, num: n.num, criado: n.criado, status: "rascunho" }); banco.orcamentos[banco.orcamentos.length - 1] = n; salvar(); aviso("Orçamento duplicado."); location.hash = `#orc/${n.id}`; },
+    dupOrc() { const o = orc(location.hash.split("/")[1]); const n = novoOrc(); Object.assign(n, clone(o), { id: n.id, num: n.num, criado: n.criado, status: "rascunho" }); delete n.rede; delete n.redeConferido; banco.orcamentos[banco.orcamentos.length - 1] = n; salvar(); aviso("Orçamento duplicado."); location.hash = `#orc/${n.id}`; },
     delOrc() { const id = location.hash.split("/")[1]; if (!confirm("Excluir este orçamento? Não tem como desfazer.")) return; banco.orcamentos = banco.orcamentos.filter((o) => o.id !== id); salvar(); location.hash = "#lista"; },
     tema(el) { aj().tema = el.dataset.valor; salvar(); render(); },
     ajustarLogoAtual() { const e = aj().empresa; if (!e.logoOriginal && !e.logo) return; const img = new Image(); img.onload = () => ajustarLogo(img); img.src = e.logoOriginal || e.logo; },
