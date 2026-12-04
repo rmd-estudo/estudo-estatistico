@@ -382,3 +382,40 @@ h1 svg { width: 26px; height: 26px; vertical-align: -3px; margin-right: 6px; col
 .logo-ver img.quadrada { width: 140px; height: 140px; object-fit: contain; }
 .logo-ver { width: 100%; display: flex; justify-content: center; }
 .folha input[type="range"] { width: 100%; accent-color: var(--acento); margin-top: 6px; min-height: 28px; }
+
+/* ---------- RMD Rede Vidro: avisos das fábricas na tela inicial ---------- */
+.vit-palco { position: relative; }
+.vit-palco.tem-rede { min-height: 112px; display: flex; flex-direction: column; justify-content: center; }
+.vit-marca { transition: transform .8s cubic-bezier(.2, .8, .2, 1), opacity .6s, filter .6s; }
+.vit-palco.com-recado .vit-marca { transform: translateY(-16px) scale(.96); opacity: 0; filter: blur(5px); pointer-events: none; }
+.vit-recado { position: absolute; inset: 0; display: flex; align-items: center; opacity: 0; transform: translateY(30px); transition: transform .8s cubic-bezier(.2, .8, .2, 1) .15s, opacity .6s .15s; pointer-events: none; }
+.vit-palco.com-recado .vit-recado { opacity: 1; transform: none; pointer-events: auto; }
+.recado { --cor: #5ee7ff; width: 100%; text-align: left; font: inherit; color: var(--texto); cursor: pointer; position: relative; overflow: hidden; display: grid; gap: 4px;
+  padding: 12px 14px; border-radius: 18px; border: 1px solid color-mix(in srgb, var(--cor) 60%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cor) 22%, var(--card)), var(--card) 70%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cor) 15%, transparent), 0 0 26px color-mix(in srgb, var(--cor) 25%, transparent); }
+.recado::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .16) 50%, transparent 65%); background-size: 250% 100%; animation: reflexoRec 3.5s ease-in-out infinite; pointer-events: none; }
+@keyframes reflexoRec { 0% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
+.t-aumento, .av-aumento { --cor: #ff7a90; } .t-evento, .av-evento { --cor: #b69cff; } .t-aviso, .av-aviso { --cor: #ffc857; } .t-promocao, .av-promocao { --cor: #5ee7ff; }
+[data-tema="claro"] .t-promocao, [data-tema="claro"] .av-promocao { --cor: #0b8fc2; } [data-tema="claro"] .t-aumento, [data-tema="claro"] .av-aumento { --cor: #d6365a; }
+[data-tema="claro"] .t-evento, [data-tema="claro"] .av-evento { --cor: #7c5cdb; } [data-tema="claro"] .t-aviso, [data-tema="claro"] .av-aviso { --cor: #b7791f; }
+.rec-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.rec-tipo { display: inline-flex; align-items: center; gap: 5px; width: fit-content; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; color: var(--cor); border: 1px solid var(--cor); background: color-mix(in srgb, var(--cor) 12%, transparent); white-space: nowrap; }
+.rec-emp { font-size: 12px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-tit { font-family: "Space Grotesk", Inter, sans-serif; font-size: 17px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rec-pe { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--suave); }
+.rec-pontos { display: inline-flex; gap: 4px; }
+.rec-pontos i { width: 6px; height: 6px; border-radius: 50%; background: var(--borda2); transition: all .3s; }
+.rec-pontos i.on { width: 16px; border-radius: 3px; background: var(--cor); box-shadow: 0 0 8px var(--cor); }
+.menu a.menu-rede { position: relative; }
+.ico-rede { font-size: 24px !important; line-height: 1; color: inherit !important; }
+.num-rede { position: absolute; top: 10px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ff4d6d; color: #fff; font-style: normal; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 12px rgba(255, 77, 109, .6); animation: pulsoRede 2s ease-in-out infinite; }
+@keyframes pulsoRede { 50% { transform: scale(1.12); } }
+.cartao-aviso { width: 100%; text-align: left; font: inherit; color: var(--texto); display: grid; gap: 5px; cursor: pointer; margin-bottom: 10px; border-left: 4px solid var(--cor) !important; }
+.cartao-aviso b { font-size: 16px; }
+.cav-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cav-txt { font-size: 14px; color: var(--suave); line-height: 1.45; }
+.novo-av { font-size: 11px; font-weight: 800; color: #fff; background: #ff4d6d; padding: 2px 8px; border-radius: 999px; }
+.folha-aviso .rec-tipo { justify-self: start; }
+@media (prefers-reduced-motion: reduce) { .vit-marca, .vit-recado { transition: opacity .3s !important; } .recado::after, .num-rede { animation: none !important; } }
+a.pilula { text-decoration: none; }

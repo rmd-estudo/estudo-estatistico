@@ -70,7 +70,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "10";
+  const VERSAO = "11";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -99,11 +99,12 @@
         <div class="tempo" id="tempo">${htmlTempo(tempoGuardado())}</div>
       </div>
       <div class="vit-risco" aria-hidden="true"></div>
+      <div class="vit-palco ${redeAvisos().length ? "tem-rede" : ""}" id="palco"><div class="vit-marca">
       ${e.logo && logoLarga(e) ? `<div class="vit-banner" style="${e.logoFundo ? "background:" + e.logoFundo : ""}"><img src="${esc(e.logo)}" alt="Logo ${esc(e.nome)}"></div>` : ""}
       <div class="vit-empresa">
         ${e.logo && !logoLarga(e) ? `<img class="vit-logo" src="${esc(e.logo)}" alt="Logo ${esc(e.nome)}" style="${e.logoFundo ? "background:" + e.logoFundo : ""}">` : ""}
         <div class="vit-nomes"><span class="rot" id="saudacao">${saudacao(d.getHours())}!</span><h1 class="vit-nome">${esc(e.nome || "Minha Vidraçaria")}</h1>${e.slogan ? `<p class="vit-slogan">${esc(e.slogan)}</p>` : ""}</div>
-      </div>
+      </div></div><div class="vit-recado" aria-live="polite"></div></div>
       <div class="chips">${chip("CNPJ ", e.doc)}${chip("📞 ", e.fone)}${chip("@ ", e.instagram ? e.instagram.replace(/^@/, "") : "")}${chip("📍 ", e.endereco || e.cidade)}</div>
     </section>`;
   }
@@ -141,6 +142,89 @@
     } catch (e) { const el = $("#tempo"); if (el && !tempoGuardado()) el.innerHTML = `<div class="tempo-ic">🌡️</div><b>--°</b><div class="tempo-txt"><span>sem internet</span></div>`; }
   }
   setInterval(buscarTempo, 30 * 60000);
+
+  // ---------------- RMD Rede Vidro: avisos das fábricas e distribuidoras na tela inicial
+  const REDE = { guarda: "ov_rede_avisos", lidos: "ov_rede_lidos", contados: "ov_rede_contados" };
+  const TIPOS_AV = { promocao: ["Promoção", "🏷️"], aumento: ["Aumento de preço", "📈"], evento: ["Evento", "📅"], aviso: ["Aviso", "📢"] };
+  const redeLigada = () => aj().dev.modulos.rede !== false;
+  const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+  const lerLista = (k) => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
+  function redeAvisos() {
+    if (!redeLigada()) return [];
+    let g = null; try { g = JSON.parse(localStorage.getItem(REDE.guarda)); } catch (e) {}
+    const hj = hojeISO();
+    return ((g && g.lista) || []).filter((a) => !a.valido_ate || a.valido_ate >= hj);
+  }
+  const redeNaoLidos = () => { const l = lerLista(REDE.lidos); return redeAvisos().filter((a) => !l.includes(a.id)).length; };
+  function cidadeRede() { const c = (aj().empresa.cidade || "").split(/[·,\-\/]/)[0].trim(); return c || null; }
+  async function redeChamar(nome, corpo) {
+    const r = await fetch(`${LIC.url}/rest/v1/rpc/${nome}`, { method: "POST", cache: "no-store", headers: { apikey: LIC.chave, Authorization: "Bearer " + LIC.chave, "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const t = await r.text(); return t ? JSON.parse(t) : null;
+  }
+  async function redeBuscar(forcar) {
+    if (!redeLigada() || redeBuscar.em) return;
+    let g = null; try { g = JSON.parse(localStorage.getItem(REDE.guarda)); } catch (e) {}
+    if (!forcar && g && Date.now() - g.quando < 10 * 60000) return;
+    redeBuscar.em = true;
+    try {
+      const lista = await redeChamar("rede_avisos_publicos", { p_cidade: cidadeRede() });
+      const mudou = JSON.stringify((g && g.lista) || []) !== JSON.stringify(lista || []);
+      localStorage.setItem(REDE.guarda, JSON.stringify({ quando: Date.now(), lista: lista || [] }));
+      if (mudou && ($("#palco") || /^#avisos/.test(location.hash))) render();
+    } catch (e) { /* sem internet: fica com os avisos guardados */ }
+    redeBuscar.em = false;
+  }
+  function redeContar(id, clique) {
+    if (!clique) { const c = lerLista(REDE.contados); if (c.includes(id)) return; c.push(id); localStorage.setItem(REDE.contados, JSON.stringify(c.slice(-300))); }
+    redeChamar("rede_aviso_contar", { p_id: id, p_clique: !!clique }).catch(() => {});
+  }
+  function redeMarcarLidos() { localStorage.setItem(REDE.lidos, JSON.stringify(redeAvisos().map((a) => a.id).concat(lerLista(REDE.lidos)).slice(0, 300))); }
+  const ateTxt = (a) => a.valido_ate ? "até " + new Date(a.valido_ate + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "";
+  function htmlRecado(a, i, n) {
+    const [rot, ic] = TIPOS_AV[a.tipo] || TIPOS_AV.aviso;
+    return `<button type="button" class="recado t-${a.tipo}" data-acao="abrirAviso" data-id="${a.id}">
+      <span class="rec-topo"><span class="rec-tipo">${ic} ${rot}</span><span class="rec-emp">${esc(a.empresa)}</span></span>
+      <b class="rec-tit">${esc(a.titulo)}</b>
+      <span class="rec-pe"><span>${ateTxt(a) ? ateTxt(a) + " · " : ""}toque para ver</span>${n > 1 ? `<span class="rec-pontos">${Array.from({ length: Math.min(n, 6) }, (_, k) => `<i class="${k === i % Math.min(n, 6) ? "on" : ""}"></i>`).join("")}</span>` : ""}</span></button>`;
+  }
+  // a logo sobe um pouquinho, chega o aviso, depois a logo volta
+  const carr = { t: null, i: 0 };
+  function carrossel() {
+    clearTimeout(carr.t);
+    const av = redeAvisos(); if (!$("#palco") || !av.length) return;
+    const reduzido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const passo = (mostrar) => {
+      const p = $("#palco"); if (!p) return;
+      if (mostrar) {
+        const lista = redeAvisos(); if (!lista.length) return;
+        const k = carr.i % lista.length, a = lista[k]; carr.i++;
+        p.querySelector(".vit-recado").innerHTML = htmlRecado(a, k, lista.length);
+        p.classList.add("com-recado"); redeContar(a.id, false);
+        carr.t = setTimeout(() => passo(false), reduzido ? 9000 : 7000);
+      } else { p.classList.remove("com-recado"); carr.t = setTimeout(() => passo(true), 5000); }
+    };
+    carr.t = setTimeout(() => passo(true), 3000);
+  }
+  function abrirAviso(id) {
+    const a = redeAvisos().find((x) => String(x.id) === String(id)); if (!a) return;
+    redeContar(a.id, true);
+    const l = lerLista(REDE.lidos); if (!l.includes(a.id)) { l.unshift(a.id); localStorage.setItem(REDE.lidos, JSON.stringify(l.slice(0, 300))); }
+    const [rot, ic] = TIPOS_AV[a.tipo] || TIPOS_AV.aviso, tel = digitos(a.fone);
+    const f = document.createElement("div"); f.className = "folha-fundo";
+    f.innerHTML = `<div class="folha folha-aviso" role="dialog" aria-modal="true" aria-label="Aviso de ${esc(a.empresa)}">
+      <span class="rec-tipo av-${a.tipo}">${ic} ${rot}</span>
+      <div class="suave mini">${esc(a.empresa)}</div><h2 style="text-align:left">${esc(a.titulo)}</h2>
+      ${a.texto ? `<p style="margin:0;line-height:1.5">${esc(a.texto)}</p>` : ""}
+      ${a.valido_ate ? `<p class="suave mini" style="margin:0">Válido até ${new Date(a.valido_ate + "T12:00:00").toLocaleDateString("pt-BR")}</p>` : ""}
+      ${tel ? `<div class="linha-btns"><a class="btn verde" href="https://wa.me/${tel.length <= 11 ? "55" + tel : tel}?text=${encodeURIComponent("Olá! Vi no Orça-Vidros o aviso: " + a.titulo)}" target="_blank" rel="noopener">${I.zap}Falar com a fábrica</a><a class="btn" href="tel:${tel}">Ligar</a></div>` : `<p class="suave mini" style="margin:0">Esta fábrica ainda não informou o telefone.</p>`}
+      <a class="btn cheio" href="#avisos">Ver todos os avisos</a><button class="btn cheio" data-fechar="1">Fechar</button></div>`;
+    document.body.appendChild(f);
+    f.addEventListener("click", (ev) => { if (ev.target === f || ev.target.closest("[data-fechar]") || ev.target.closest("a")) f.remove(); });
+    const m = $(".menu .num-rede"); const n = redeNaoLidos(); if (m) { if (n) m.textContent = n; else m.remove(); }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) redeBuscar(false); });
+  setInterval(() => { if (!document.hidden) redeBuscar(false); }, 10 * 60000);
 
   // efeito de toque (onda de luz) em todos os botões
   document.addEventListener("pointerdown", (ev) => {
@@ -184,10 +268,27 @@
       <a href="#lista">${I.lista}<b>Orçamentos</b><span>${banco.orcamentos.length} no total</span></a>
       ${M.clientes ? `<a href="#clientes">${I.gente}<b>Clientes</b><span>Contatos e histórico</span></a>` : ""}
       ${M.precos ? `<a href="#precos">${I.preco}<b>Tabela de preços</b><span>Vidro, kits, puxadores e mão de obra</span></a>` : ""}
+      ${redeLigada() ? `<a href="#avisos" class="menu-rede"><span class="ico-rede">📣</span><b>Avisos das fábricas</b><span>Promoções, aumentos e eventos</span>${redeNaoLidos() ? `<em class="num-rede">${redeNaoLidos()}</em>` : ""}</a>` : ""}
       <a href="#ajustes">${I.ajuste}<b>Ajustes</b><span>Empresa, tema e regras técnicas</span></a>
     </nav>
     ${banco.orcamentos.length ? `<div class="titulo-sec"><h2>Últimos orçamentos</h2><a href="#lista">Ver todos</a></div>${banco.orcamentos.slice(-4).reverse().map(itemOrc).join("")}` : ""}
     ${rodapeRMD}`;
+  }
+
+  function telaAvisos(filtro) {
+    filtro = filtro || "todos";
+    const todos = redeAvisos(), lidos = lerLista(REDE.lidos);
+    const lista = todos.filter((a) => filtro === "todos" || a.tipo === filtro);
+    redeMarcarLidos();
+    return `${topo("Avisos das fábricas", "#inicio")}<h1>Avisos das fábricas</h1>
+    <p class="suave" style="margin-top:-4px">Promoções, aumentos de preço e eventos das têmperas e distribuidoras${cidadeRede() ? " que atendem " + esc(cidadeRede()) : ""}.</p>
+    <div class="pilulas bloco">${[["todos", "Todos"], ["promocao", "Promoções"], ["aumento", "Aumentos"], ["evento", "Eventos"], ["aviso", "Avisos"]].map(([k, n]) => `<a class="pilula" href="#avisos/${k}" aria-pressed="${k === filtro}">${n}</a>`).join("")}</div>
+    <div class="bloco">${lista.length ? lista.map((a) => { const [rot, ic] = TIPOS_AV[a.tipo] || TIPOS_AV.aviso; return `<button type="button" class="card cartao-aviso av-${a.tipo}" data-acao="abrirAviso" data-id="${a.id}">
+      <span class="cav-topo"><span class="rec-tipo av-${a.tipo}">${ic} ${rot}</span>${lidos.includes(a.id) ? "" : '<span class="novo-av">novo</span>'}</span>
+      <span class="suave mini">${esc(a.empresa)}</span><b>${esc(a.titulo)}</b>${a.texto ? `<span class="cav-txt">${esc(a.texto)}</span>` : ""}
+      ${a.valido_ate ? `<span class="suave mini">Válido ${ateTxt(a)}</span>` : ""}</button>`; }).join("")
+      : `<p class="suave">${todos.length ? "Nenhum aviso deste tipo agora." : "Nenhum aviso das fábricas agora. Quando uma têmpera ou distribuidora publicar uma promoção, ela aparece aqui e na tela inicial."}</p>`}</div>
+    <div class="bloco"><button class="btn cheio" data-acao="atualizarAvisos">Buscar avisos novos</button></div>${rodapeRMD}`;
   }
 
   function itemOrc(o) {
@@ -931,7 +1032,7 @@
     return `${topo("Desenvolvedor RMD", "#ajustes")}<h1>Área do Desenvolvedor RMD</h1>
     <section class="card bloco"><h2>Nome do app para este cliente</h2><label class="campo" style="margin-top:8px">Nome<input data-alvo="aj" data-campo="dev.nomeApp" value="${esc(dv.nomeApp)}"></label></section>
     <section class="card bloco"><h2>Grupos liberados</h2>${D.GRUPOS.map((g) => chk("grupos", g.id, g.nome)).join("")}</section>
-    <section class="card bloco"><h2>Funções liberadas</h2>${chk("modulos", "tempera", "Pedido para a têmpera")}${chk("modulos", "clientes", "Clientes")}${chk("modulos", "precos", "Tabela de preços")}${chk("modulos", "voz", "Orçamento por voz")}</section>
+    <section class="card bloco"><h2>Funções liberadas</h2>${chk("modulos", "tempera", "Pedido para a têmpera")}${chk("modulos", "clientes", "Clientes")}${chk("modulos", "precos", "Tabela de preços")}${chk("modulos", "voz", "Orçamento por voz")}${chk("modulos", "rede", "Avisos das fábricas (RMD Rede Vidro)")}</section>
     <form class="card bloco" data-form="devSenha"><h2>Trocar a senha</h2><label class="campo" style="margin-top:8px">Nova senha<input type="password" name="nova" autocomplete="new-password" minlength="4" required></label><button class="btn cheio" style="margin-top:10px" type="submit">Salvar nova senha</button></form>
     <section class="card bloco"><h2>Manutenção</h2><div class="linha-btns" style="margin-top:8px"><button class="btn perigo" data-acao="zerarOrc">Apagar todos os orçamentos</button><button class="btn perigo" data-acao="fabrica">Voltar ao padrão de fábrica</button></div></section>
     <div class="bloco"><button class="btn cheio" data-acao="devSair">Sair da área</button></div>${rodapeRMD}`;
@@ -1030,6 +1131,7 @@
       case "clientes": html = M.clientes ? telaClientes() : telaInicio(); break;
       case "precos": html = M.precos ? telaPrecos() : telaInicio(); break;
       case "ajustes": html = telaAjustes(); break;
+      case "avisos": html = redeLigada() ? telaAvisos(h[1]) : telaInicio(); break;
       case "dev": html = telaDev(); break;
       default: html = telaInicio();
     }
@@ -1039,6 +1141,7 @@
     window.scrollTo(0, y);
     caber();
     if ($("#tempo")) buscarTempo();
+    if ($("#palco")) { carrossel(); redeBuscar(false); } else clearTimeout(carr.t);
   }
   // diminui a letra do valor até caber no quadrinho (valores grandes não saem da caixa)
   function caber() {
@@ -1060,6 +1163,8 @@
   }
 
   const ACOES = {
+    abrirAviso(el) { abrirAviso(el.dataset.id); },
+    async atualizarAvisos(el) { el.disabled = true; el.textContent = "Buscando…"; await redeBuscar(true); render(); aviso(redeAvisos().length ? "Avisos atualizados." : "Nenhum aviso novo."); },
     novo() { const o = novoOrc(); o.pecas.push(pecaPadrao()); salvar(); location.hash = `#peca/${o.id}/0`; },
     novoVoz() { const o = novoOrc(); o.pecas.push(pecaPadrao()); salvar(); location.hash = `#peca/${o.id}/0`; setTimeout(() => ouvir(), 300); },
     addServ() { const o = orc(location.hash.split("/")[1]); o.servicos = o.servicos || []; o.servicos.push(novoServico()); salvar(); location.hash = `#serv/${o.id}/${o.servicos.length - 1}`; },

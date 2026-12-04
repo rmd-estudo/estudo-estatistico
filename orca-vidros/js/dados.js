@@ -228,7 +228,7 @@
     // modo "somar": o imposto é somado ao preço do cliente.
     impostos: { regime: "simples", material: 4, servico: 6, modo: "incluso", mostrar: false, v: 2 },
     condicoes: { validade: 7, pagamento: "Pix, dinheiro ou cartão", garantia: "1 ano na ferragem e instalação", prazo: "Até 10 dias úteis após a medição" },
-    dev: { senhaHash: "", nomeApp: "Orça-Vidros", grupos: { box: true, janela: true, porta: true, mesa: true, outros: true }, modulos: { tempera: true, clientes: true, precos: true, voz: true } }
+    dev: { senhaHash: "", nomeApp: "Orça-Vidros", grupos: { box: true, janela: true, porta: true, mesa: true, outros: true }, modulos: { tempera: true, clientes: true, precos: true, voz: true, rede: true } }
   };
 
   window.OV_DADOS = { MODELOS, GRUPOS, VIDROS, CORES, FERRAGEM, PUXADORES, FORMAS, BORDAS, ACESSORIOS, ONDE, SERVICOS, REGIMES, AJUSTES_INICIAIS };
