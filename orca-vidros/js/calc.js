@@ -179,7 +179,7 @@
       const ppCusto = P.puxador[p.puxador.tipo] || 0, pp = ppCusto * mk;
       const nPux = folhas.filter((f) => f.tipo === "M" || f.tipo === "P").length || 1;
       custo += ppCusto * nPux * qtd;
-      itens.push({ nome: "Puxador " + ((D().PUXADORES.find((x) => x.id === p.puxador.tipo) || {}).nome || "") + (p.puxador.cm ? " " + p.puxador.cm + " cm" : ""), det: `${nPux * qtd} × ${fmtR(pp)}`, valor: pp * nPux * qtd, tipo: "material", semPreco: !pp });
+      itens.push({ nome: ((n) => /^puxador/i.test(n) ? n : "Puxador " + n)((D().PUXADORES.find((x) => x.id === p.puxador.tipo) || {}).nome || "") + (p.puxador.cm ? " " + p.puxador.cm + " cm" : ""), det: `${nPux * qtd} × ${fmtR(pp)}`, valor: pp * nPux * qtd, tipo: "material", semPreco: !pp });
     }
     rold.forEach((r) => { const n = Math.max(0, r.qtd - 2) * qtd; if (r.roldana && r.roldana.preco && n) { custo += n * r.roldana.preco; itens.push({ nome: `Roldanas extra (folha ${r.folha})`, det: `${n} un`, valor: n * r.roldana.preco * mk, tipo: "material" }); } });
     const borda = p.borda || "lapidado";
@@ -235,7 +235,23 @@
     const desc = sub * ((+o.descontoPct || 0) / 100);
     const total = Math.max(0, sub - desc + (+o.frete || 0));
     const custo = pecas.reduce((s, x) => s + (x.c.precos.custo || 0), 0) + servicos.reduce((t, x) => t + x.c.custo, 0), mao = pecas.reduce((s, x) => s + (x.c.precos.mao || 0), 0) + servicos.reduce((t, x) => t + x.c.mao, 0);
-    return { pecas, servicos, extras, sub, desc, frete: +o.frete || 0, total, custo, mao, lucro: sub - desc - custo, m2: pecas.reduce((s, x) => s + (x.c.areaVidro || 0), 0) };
+    const imp = impostos(pecas, servicos, extras, sub, desc, aj);
+    const totalFinal = imp.modo === "somar" ? total + imp.total : total;
+    return { pecas, servicos, extras, sub, desc, frete: +o.frete || 0, total: totalFinal, semImposto: total, impostos: imp, custo, mao,
+      lucro: sub - desc - custo - (imp.modo === "somar" ? 0 : imp.total), m2: pecas.reduce((s, x) => s + (x.c.areaVidro || 0), 0) };
+  }
+  // impostos: separa o que é material (mercadoria: ICMS) do que é serviço (mão de obra: ISS) e aplica o percentual do regime
+  function impostos(pecas, servicos, extras, sub, desc, aj) {
+    const I = aj.impostos || {}, pm = +I.material || 0, ps = +I.servico || 0;
+    const ehMat = (i) => i.tipo === "material";
+    let mat = 0, serv = 0;
+    pecas.forEach((x) => x.c.precos.itens.forEach((i) => { if (ehMat(i)) mat += i.valor; else serv += i.valor; }));
+    servicos.forEach((x) => x.c.itens.forEach((i) => { if (ehMat(i)) mat += i.valor; else serv += i.valor; }));
+    extras.forEach((x) => { serv += +x.valor || 0; });
+    const f = sub > 0 ? (sub - desc) / sub : 1;    // o desconto entra proporcional
+    mat *= f; serv *= f;
+    const vm = mat * pm / 100, vs = serv * ps / 100;
+    return { regime: I.regime || "simples", modo: I.modo || "incluso", mostrar: I.mostrar !== false, pm, ps, baseMat: mat, baseServ: serv, material: vm, servico: vs, total: vm + vs };
   }
 
   function fmtR(v) { return (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }

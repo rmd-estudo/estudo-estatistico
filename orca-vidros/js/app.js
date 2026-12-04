@@ -69,7 +69,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "7";
+  const VERSAO = "8";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -392,6 +392,39 @@
     return `${n} serviço(s)${np ? " · " + np + " peça(s)" : ""}`;
   }
 
+  // -------- impostos no orçamento, ordem de serviço e recibo
+  // tributos da parte paga neste recibo (proporcional ao total do serviço)
+  function tribRecibo(t, valor) {
+    const imp = t.impostos; if (!imp || !t.total) return null;
+    if (imp.modo !== "somar" && !imp.mostrar) return null;
+    if (!imp.total) return imp.mostrar && imp.regime === "mei" ? { mei: true } : null;
+    return { valor: imp.total * Math.min(1, valor / t.total), txt: txtTributos(imp), somar: imp.modo === "somar" };
+  }
+  function nomeRegime(id) { return (D.REGIMES.find((r) => r.id === id) || {}).nome || ""; }
+  function txtTributos(imp) {
+    const p = [];
+    if (imp.material) p.push(`material ${num(imp.pm, imp.pm % 1 ? 2 : 0)}%`);
+    if (imp.servico) p.push(`serviço ${num(imp.ps, imp.ps % 1 ? 2 : 0)}%`);
+    return p.join(" · ");
+  }
+  // linha dos tributos: "somar" entra no total; "incluso" é a informação da Lei 12.741/2012
+  function linhaImpostoHtml(t, tipo) {
+    const imp = t.impostos; if (!imp || !imp.total || !imp.mostrar && imp.modo !== "somar") {
+      if (imp && imp.mostrar && (imp.regime === "mei")) return tipo === "tabela" ? `<tr><td colspan="2" class="mini suave">Empresa MEI: impostos pagos em valor fixo mensal (DAS).</td></tr>` : `<div class="trib-nota">Empresa MEI: impostos pagos em valor fixo mensal (DAS).</div>`;
+      return "";
+    }
+    if (imp.modo === "somar") return tipo === "tabela" ? `<tr><td>Impostos (${txtTributos(imp)})</td><td>${R$(imp.total)}</td></tr>` : `<div><span>Impostos (${txtTributos(imp)})</span><span>${R$(imp.total)}</span></div>`;
+    const tx = `Valor aproximado dos tributos incluídos: ${R$(imp.total)} (${txtTributos(imp)}) · Lei 12.741/2012`;
+    return tipo === "tabela" ? `<tr><td colspan="2" class="mini suave">${tx}</td></tr>` : `<div class="trib-nota">${tx}</div>`;
+  }
+  function linhaImpostoTxt(t) {
+    const imp = t.impostos; if (!imp) return "";
+    if (imp.modo === "somar" && imp.total) return `Impostos (${txtTributos(imp)}): ${R$(imp.total)}`;
+    if (!imp.mostrar) return "";
+    if (imp.total) return `Tributos aproximados incluídos: ${R$(imp.total)} (Lei 12.741/2012)`;
+    return imp.regime === "mei" ? "Empresa MEI: impostos pagos em valor fixo mensal (DAS)." : "";
+  }
+
   // -------- ordem de serviço e recibo
   function garantirOS(o) {
     if (!o.os) { banco.seqOS = (banco.seqOS || 0) + 1; o.os = { num: banco.seqOS, criada: hoje(), data: "", hora: "", responsavel: "", obs: "", concluida: "" }; salvar(); }
@@ -457,7 +490,7 @@
       h += `<div class="peca serv"><div class="serv-ico">${I.chave}<b>MANUTENÇÃO</b></div><div><h3>${esc(nomeOnde(s.onde))}${s.ambiente ? " · " + esc(s.ambiente) : ""}</h3><ul>${c.itens.map((x) => `<li>☐ ${esc(x.nome)}${x.det && x.tipo === "material" ? " (" + esc(x.det.split(" × ")[0]) + ")" : ""}</li>`).join("")}</ul>${s.obs ? `<p style="font-size:9pt;margin:6px 0 0">${esc(s.obs)}</p>` : ""}</div></div>`;
     });
     if (t.extras.length) h += `<div class="peca serv"><div class="serv-ico">${I.mais}<b>OUTROS</b></div><div><ul>${t.extras.map((x) => `<li>☐ ${esc(x.nome || "Item a mais")}</li>`).join("")}</ul></div></div>`;
-    h += `<div class="totais"><div class="grande"><span>Valor total</span><span>${R$(t.total)}</span></div>${recebido(o) ? `<div><span>Já recebido</span><span>${R$(recebido(o))}</span></div><div><span>A receber</span><span>${R$(Math.max(0, t.total - recebido(o)))}</span></div>` : ""}</div>`;
+    h += `<div class="totais">${t.impostos.modo === "somar" ? linhaImpostoHtml(t, "div") : ""}<div class="grande"><span>Valor total</span><span>${R$(t.total)}</span></div>${t.impostos.modo !== "somar" ? linhaImpostoHtml(t, "div") : ""}${recebido(o) ? `<div><span>Já recebido</span><span>${R$(recebido(o))}</span></div><div><span>A receber</span><span>${R$(Math.max(0, t.total - recebido(o)))}</span></div>` : ""}</div>`;
     h += `<div class="cond"><b>Pagamento:</b> ${esc(cd.pagamento)} · <b>Garantia:</b> ${esc(cd.garantia)}.${os.obs ? "<br><b>Instruções:</b> " + esc(os.obs) : ""}<br>Autorizo a execução dos serviços descritos nesta ordem, conforme o orçamento nº ${o.num}.</div>`;
     h += `<div class="assina"><div>Cliente: ${esc(o.cliente.nome || "")}</div><div>Responsável: ${esc(os.responsavel || aj().empresa.nome)}</div></div><div class="cond" style="text-align:center">Serviço concluído em ____/____/________</div><div class="rodape">Feito com RMD Orça-Vidros · sistema RMD</div></div>`;
     return h;
@@ -475,6 +508,7 @@
     return `<div class="pdf">${cabPdf("RECIBO", o, pg.num, pg.data + "T12:00")}
       <div class="recibo-valor">${R$(pg.valor)}</div>
       <p class="recibo-txt">Recebi(emos) de <b>${esc(o.cliente.nome || "____________________")}</b> a importância de <b>${R$(pg.valor)}</b> (${esc(extenso(pg.valor))}), referente a ${esc(pg.ref || "pagamento do orçamento nº " + o.num)}, paga em <b>${esc(pg.forma)}</b>.</p>
+      ${(() => { const tr = tribRecibo(t, pg.valor); if (!tr) return ""; return tr.mei ? '<p class="recibo-txt trib-nota">Empresa MEI: impostos pagos em valor fixo mensal (DAS).</p>' : `<p class="recibo-txt trib-nota">${tr.somar ? "Neste valor estão incluídos impostos de" : "Valor aproximado dos tributos incluídos neste valor:"} <b>${R$(tr.valor)}</b> (${tr.txt}) · Lei 12.741/2012.</p>`; })()}
       <p class="recibo-txt">Para clareza, firmo(amos) o presente recibo.</p>
       <div class="totais"><div><span>Valor do serviço</span><span>${R$(t.total)}</span></div><div><span>Total recebido até este recibo</span><span>${R$(rec)}</span></div><div class="grande"><span>Saldo</span><span>${R$(Math.max(0, t.total - rec))}</span></div></div>
       <p class="recibo-txt" style="text-align:right">${esc((e.cidade || "").split("·")[0].trim() || "")}, ${dataExtenso(pg.data)}</p>
@@ -484,7 +518,7 @@
   function dataExtenso(iso) { const d = new Date(iso + "T12:00"); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; }
   function textoRecibo(o, pg) {
     const e = aj().empresa, t = C.totalOrcamento(o, aj()), rec = (o.pagamentos || []).filter((x) => x.num <= pg.num).reduce((s, x) => s + (+x.valor || 0), 0);
-    return [`*Recibo nº ${pg.num}* · ${e.nome}${e.doc ? " (CNPJ/CPF " + e.doc + ")" : ""}`, "", `Recebemos de ${o.cliente.nome || "cliente"} o valor de *${R$(pg.valor)}* (${extenso(pg.valor)}), referente a ${pg.ref || "pagamento do orçamento nº " + o.num}, pago em ${pg.forma}, no dia ${dataBr(pg.data + "T12:00")}.`, "", `Saldo: ${R$(Math.max(0, t.total - rec))}`, "", "Obrigado pela preferência!"].join("\n");
+    return [`*Recibo nº ${pg.num}* · ${e.nome}${e.doc ? " (CNPJ/CPF " + e.doc + ")" : ""}`, "", `Recebemos de ${o.cliente.nome || "cliente"} o valor de *${R$(pg.valor)}* (${extenso(pg.valor)}), referente a ${pg.ref || "pagamento do orçamento nº " + o.num}, pago em ${pg.forma}, no dia ${dataBr(pg.data + "T12:00")}.`, (() => { const tr = tribRecibo(t, pg.valor); return !tr ? "" : tr.mei ? "Empresa MEI: impostos pagos em valor fixo mensal (DAS)." : `Tributos ${tr.somar ? "incluídos" : "aproximados"} neste valor: ${R$(tr.valor)} (Lei 12.741/2012).`; })(), "", `Saldo: ${R$(Math.max(0, t.total - rec))}`, "", "Obrigado pela preferência!"].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
   }
 
   // -------- orçamento pronto (o que o cliente vê) e pedido da têmpera
@@ -497,8 +531,8 @@
     ${t.pecas.map(({ p, c }, i) => `<div class="card bloco"><div class="desenho">${DES.desenhar(p, c, { w: 380, h: 300 })}</div>
       <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px"><div><b>${i + 1}. ${esc(c.m.nome)}</b><div class="mini suave">${esc(p.ambiente || "")} ${medidaTxt(p, c)} · ${p.qtd} un · ${descVidro(p)}</div></div><b>${R$(c.precos.total)}</b></div></div>`).join("")}
     ${t.servicos.map(({ s, c }) => `<div class="card bloco"><div style="display:flex;justify-content:space-between;gap:10px"><b>${I.chave} Manutenção · ${esc(nomeOnde(s.onde))}${s.ambiente ? " · " + esc(s.ambiente) : ""}</b><b>${R$(c.total)}</b></div><ul class="lista-serv">${c.itens.map((x) => `<li><span>${esc(x.nome)}${x.det ? ` <span class="mini suave">${esc(x.det)}</span>` : ""}</span><span>${R$(x.valor)}</span></li>`).join("")}</ul></div>`).join("")}
-    <div class="card bloco"><table class="tabela"><tr><td>Subtotal</td><td>${R$(t.sub)}</td></tr>${t.desc ? `<tr><td>Desconto (${o.descontoPct}%)</td><td>− ${R$(t.desc)}</td></tr>` : ""}${t.frete ? `<tr><td>Frete / deslocamento</td><td>${R$(t.frete)}</td></tr>` : ""}<tr class="total"><td>Total</td><td>${R$(t.total)}</td></tr></table></div>
-    ${t.custo ? `<details class="fold so-voce bloco"><summary>Só para você: custo e lucro</summary><div><table class="tabela"><tr><td>Custo do material</td><td>${R$(t.custo)}</td></tr><tr><td>Mão de obra cobrada</td><td>${R$(t.mao)}</td></tr><tr class="total"><td>Fica para a vidraçaria</td><td>${R$(t.lucro)}</td></tr></table><p class="mini suave">Margem + mão de obra, já tirado o desconto. Não aparece no PDF nem no WhatsApp.</p></div></details>` : ""}
+    <div class="card bloco"><table class="tabela"><tr><td>Subtotal</td><td>${R$(t.sub)}</td></tr>${t.desc ? `<tr><td>Desconto (${o.descontoPct}%)</td><td>− ${R$(t.desc)}</td></tr>` : ""}${t.frete ? `<tr><td>Frete / deslocamento</td><td>${R$(t.frete)}</td></tr>` : ""}${t.impostos.modo === "somar" ? linhaImpostoHtml(t, "tabela") : ""}<tr class="total"><td>Total</td><td>${R$(t.total)}</td></tr>${t.impostos.modo !== "somar" ? linhaImpostoHtml(t, "tabela") : ""}</table></div>
+    ${t.custo ? `<details class="fold so-voce bloco"><summary>Só para você: custo e lucro</summary><div><table class="tabela"><tr><td>Custo do material</td><td>${R$(t.custo)}</td></tr><tr><td>Mão de obra cobrada</td><td>${R$(t.mao)}</td></tr>${t.impostos.total ? `<tr><td>Impostos (${esc(nomeRegime(t.impostos.regime))}: ${txtTributos(t.impostos)})${t.impostos.modo === "somar" ? " · o cliente paga à parte" : ""}</td><td>− ${R$(t.impostos.total)}</td></tr>` : ""}<tr class="total"><td>Fica para a vidraçaria</td><td>${R$(t.lucro)}</td></tr></table><p class="mini suave">Margem + mão de obra, já tirados o desconto${t.impostos.total && t.impostos.modo !== "somar" ? " e os impostos" : ""}. Não aparece no PDF nem no WhatsApp.</p></div></details>` : ""}
     <div class="linha-btns bloco"><button class="btn forte" data-acao="pdf">${I.pdf}Gerar PDF</button><button class="btn verde" data-acao="zapCliente">${I.zap}Enviar no WhatsApp</button></div>
     <div class="linha-btns bloco"><a class="btn vidro-btn ${o.status === "aprovado" ? "destaque" : ""}" href="#os/${o.id}">${I.os}Ordem de serviço${o.os ? " nº " + o.os.num : ""}</a><a class="btn vidro-btn" href="#recibo/${o.id}">${I.recibo}Recibo${(o.pagamentos || []).length ? " (" + o.pagamentos.length + ")" : ""}</a></div>
     ${M.tempera && o.pecas.length ? `<div class="bloco"><a class="btn alerta cheio" href="#tempera/${o.id}">${I.fabrica}Pedido de corte para a têmpera</a></div>` : ""}
@@ -550,7 +584,7 @@
       .concat(t.pecas.map(({ p, c }, i) => `${i + 1}. ${c.m.nome}${p.ambiente ? " (" + p.ambiente + ")" : ""}: ${medidaTxt(p, c)}, ${descVidro(p)}${p.qtd > 1 ? ", " + p.qtd + " un" : ""} · ${R$(c.precos.total)}`))
       .concat(t.servicos.length ? [""].concat(t.servicos.map(({ s, c }, i) => `🔧 Manutenção ${nomeOnde(s.onde).toLowerCase()}${s.ambiente ? " (" + s.ambiente + ")" : ""}: ${c.itens.map((x) => x.nome.toLowerCase()).join(", ")} · ${R$(c.total)}`)) : [])
       .concat(t.extras.map((x) => `• ${x.nome || "Item a mais"}: ${R$(x.valor)}`))
-      .concat(["", t.desc ? `Desconto: − ${R$(t.desc)}` : "", t.frete ? `Frete: ${R$(t.frete)}` : "", `*Total: ${R$(t.total)}*`, "", `Pagamento: ${cd.pagamento}`, `Prazo: ${cd.prazo}`, `Garantia: ${cd.garantia}`, `Válido por ${cd.validade} dias.`].concat(comPdf ? ["", "O PDF com o desenho de cada peça vai em seguida."] : [])).filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
+      .concat(["", t.desc ? `Desconto: − ${R$(t.desc)}` : "", t.frete ? `Frete: ${R$(t.frete)}` : "", t.impostos.modo === "somar" ? linhaImpostoTxt(t) : "", `*Total: ${R$(t.total)}*`, t.impostos.modo !== "somar" ? linhaImpostoTxt(t) : "", "", `Pagamento: ${cd.pagamento}`, `Prazo: ${cd.prazo}`, `Garantia: ${cd.garantia}`, `Válido por ${cd.validade} dias.`].concat(comPdf ? ["", "O PDF com o desenho de cada peça vai em seguida."] : [])).filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
   }
 
   // -------- PDF (impressão)
@@ -574,7 +608,7 @@
       h += `<div class="peca serv"><div class="serv-ico">${I.chave}<b>MANUTENÇÃO</b></div><div><h3>${esc(nomeOnde(s.onde))}${s.ambiente ? " · " + esc(s.ambiente) : ""}</h3><table>${c.itens.map((x) => `<tr><td>${esc(x.nome)}</td><td>${R$(x.valor)}</td></tr>`).join("")}<tr><td><b>Total da manutenção</b></td><td><b>${R$(c.total)}</b></td></tr></table>${s.obs ? `<p style="font-size:9pt;margin:6px 0 0">${esc(s.obs)}</p>` : ""}</div></div>`;
     });
     if (t.extras.length) h += `<div class="peca serv"><div class="serv-ico">${I.mais}<b>OUTROS</b></div><div><table>${t.extras.map((x) => `<tr><td>${esc(x.nome || "Item a mais")}</td><td>${R$(x.valor)}</td></tr>`).join("")}</table></div></div>`;
-    h += `<div class="totais"><div><span>Subtotal</span><span>${R$(t.sub)}</span></div>${t.desc ? `<div><span>Desconto (${o.descontoPct}%)</span><span>− ${R$(t.desc)}</span></div>` : ""}${t.frete ? `<div><span>Frete</span><span>${R$(t.frete)}</span></div>` : ""}<div class="grande"><span>Total</span><span>${R$(t.total)}</span></div></div>`;
+    h += `<div class="totais"><div><span>Subtotal</span><span>${R$(t.sub)}</span></div>${t.desc ? `<div><span>Desconto (${o.descontoPct}%)</span><span>− ${R$(t.desc)}</span></div>` : ""}${t.frete ? `<div><span>Frete</span><span>${R$(t.frete)}</span></div>` : ""}${t.impostos.modo === "somar" ? linhaImpostoHtml(t, "div") : ""}<div class="grande"><span>Total</span><span>${R$(t.total)}</span></div>${t.impostos.modo !== "somar" ? linhaImpostoHtml(t, "div") : ""}</div>`;
     h += `<div class="cond"><b>Pagamento:</b> ${esc(cd.pagamento)} · <b>Prazo:</b> ${esc(cd.prazo)} · <b>Garantia:</b> ${esc(cd.garantia)} · <b>Validade:</b> ${cd.validade} dias.${o.obs ? "<br><b>Observações:</b> " + esc(o.obs) : ""}<br>Medidas finais conferidas na medição. Desenho ilustrativo, sem escala.</div>`;
     h += `<div class="assina"><div>${esc(aj().empresa.nome)}</div><div>Cliente: ${esc(o.cliente.nome || "")}</div></div><div class="rodape">Feito com RMD Orça-Vidros · sistema RMD</div></div>`;
     return h;
@@ -713,6 +747,21 @@
   }
 
   // -------- ajustes
+  function blocoImpostos(a) {
+    const I = a.impostos || {}, rg = D.REGIMES.find((r) => r.id === I.regime) || D.REGIMES[1];
+    const exMat = 1000 * (+I.material || 0) / 100, exServ = 500 * (+I.servico || 0) / 100;
+    return `<section class="card bloco" id="impostos"><h2>Impostos</h2><p class="mini suave">Calcula os impostos de cada orçamento: o material (vidro, kit, acessórios) paga ICMS e o serviço (mão de obra, manutenção) paga ISS. Aparece no orçamento, na ordem de serviço e no recibo.</p>
+      <div class="rot" style="margin-top:10px">Como a sua empresa paga imposto</div><div class="pilulas" style="margin-top:6px">${D.REGIMES.map((r) => `<button type="button" class="pilula" data-acao="regime" data-valor="${r.id}" aria-pressed="${I.regime === r.id}">${esc(r.nome)}</button>`).join("")}</div>
+      <p class="mini suave" style="margin-top:8px">${esc(rg.nota)}</p>
+      <div class="grade2" style="margin-top:10px"><label class="campo">Imposto sobre o material (%)<input data-alvo="aj" data-campo="impostos.material" data-num="1" inputmode="decimal" value="${I.material}"></label><label class="campo">Imposto sobre o serviço (%)<input data-alvo="aj" data-campo="impostos.servico" data-num="1" inputmode="decimal" value="${I.servico}"></label></div>
+      <div class="rot" style="margin-top:12px">No preço do cliente</div><div class="pilulas" style="margin-top:6px">
+        <button type="button" class="pilula" data-acao="impModo" data-valor="incluso" aria-pressed="${I.modo !== "somar"}">Já está no meu preço</button>
+        <button type="button" class="pilula" data-acao="impModo" data-valor="somar" aria-pressed="${I.modo === "somar"}">Somar ao preço</button></div>
+      <p class="mini suave" style="margin-top:6px">${I.modo === "somar" ? "O imposto entra como uma linha a mais e aumenta o total do cliente." : "O total do cliente não muda: o imposto sai do seu lucro, e o cliente vê o valor aproximado dos tributos (Lei 12.741/2012)."}</p>
+      <label class="linha-chk" style="margin-top:8px"><input type="checkbox" id="impMostrar" ${I.mostrar !== false ? "checked" : ""}> Mostrar os tributos para o cliente (orçamento, ordem de serviço e recibo)</label>
+      <p class="mini" style="margin-top:8px">Exemplo: R$ 1.000,00 de material e R$ 500,00 de serviço = ${R$(exMat + exServ)} de impostos.</p>
+      <p class="mini suave">Valores iniciais de Sergipe e Aracaju (dezembro de 2026). Confirme com o seu contador: o percentual muda com o faturamento e com o tipo de serviço.</p></section>`;
+  }
   function telaAjustes() {
     const a = aj(), e = a.empresa, R = a.regras, cd = a.condicoes;
     const reg = (campo, rot, ajuda) => `<label class="campo" style="margin-top:10px">${esc(rot)}<input data-alvo="aj" data-campo="regras.${campo}" data-num="1" inputmode="decimal" value="${campo.split(".").reduce((o, k) => o[k], R)}"><span class="mini">${esc(ajuda)}</span></label>`;
@@ -728,6 +777,7 @@
       <div class="campo" style="margin-top:10px">Logo da empresa<label class="btn" style="margin-top:2px">Escolher a logo<input type="file" accept="image/*" data-acao-arquivo="logo" class="sr"></label></div>
       ${e.logo ? `<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><img src="${esc(e.logo)}" alt="Logo atual" style="width:56px;height:56px;border-radius:12px;object-fit:contain;background:#fff"><button class="btn" data-acao="tirarLogo">Tirar logo</button></div>` : ""}
     </section>
+    ${blocoImpostos(a)}
     <section class="card bloco"><h2>Condições do orçamento</h2>
       <div class="grade2" style="margin-top:10px"><label class="campo">Validade (dias)<input data-alvo="aj" data-campo="condicoes.validade" data-num="1" inputmode="numeric" value="${cd.validade}"></label><label class="campo">Prazo<input data-alvo="aj" data-campo="condicoes.prazo" value="${esc(cd.prazo)}"></label></div>
       <label class="campo" style="margin-top:10px">Pagamento<input data-alvo="aj" data-campo="condicoes.pagamento" value="${esc(cd.pagamento)}"></label>
@@ -942,6 +992,8 @@
       if (o.status === "aprovado" && antes !== "aprovado") avisoAprovado(o);
     },
     licConferir() { const m = $("#licMsg"); if (m) m.textContent = "Conferindo…"; licConferir(true).then(() => { const n = $("#licMsg"); if (n && licEstado().s !== "ok") n.textContent = "Ainda não está liberado. Se já pagou, a RMD libera em instantes."; }); },
+    regime(el) { const r = D.REGIMES.find((x) => x.id === el.dataset.valor); const I = aj().impostos; I.regime = r.id; I.material = r.material; I.servico = r.servico; salvar(); render(); },
+    impModo(el) { aj().impostos.modo = el.dataset.valor; salvar(); render(); },
     pdfOS() { baixarPdf("os"); },
     zapOS() { enviar("os"); },
     osConcluir() { const o = orc(location.hash.split("/")[1]); garantirOS(o).concluida = hoje(); salvar(); render(); aviso("Serviço concluído."); },
@@ -997,6 +1049,7 @@
     else if (alvo === "rold") { aj().roldanas[+el.dataset.i][el.dataset.campo] = v; salvar(); }
   });
   document.addEventListener("change", (ev) => {
+    if (ev.target.id === "impMostrar") { aj().impostos.mostrar = ev.target.checked; salvar(); return; }
     const el = ev.target;
     if (el.tagName === "SELECT" && el.dataset.alvo === "peca") { render(); return; }
     if (el.dataset && el.dataset.acaoChk) { const [g, k] = el.dataset.acaoChk.split("."); aj().dev[g][k] = el.checked; salvar(); return; }

@@ -154,6 +154,14 @@
     { id: "instalarPrat", nome: "Reinstalar prateleira / tampo", para: ["mesa"] }
   ];
 
+  // regimes de impostos com os percentuais iniciais (a pessoa pode mudar; o contador confirma o certo)
+  const REGIMES = [
+    { id: "mei", nome: "MEI", material: 0, servico: 0, nota: "MEI paga um valor fixo por mês (DAS); não tem imposto por venda." },
+    { id: "simples", nome: "Simples Nacional", material: 4, servico: 6, nota: "1ª faixa (até R$ 180 mil por ano): comércio 4% (Anexo I) e serviço de instalação 6% (Anexo III). Sobe conforme o faturamento." },
+    { id: "presumido", nome: "Lucro Presumido", material: 24.93, servico: 16.33, nota: "Material: ICMS de Sergipe 19% + PIS, Cofins, IR e CSLL 5,93%. Serviço: ISS de Aracaju 5% + PIS, Cofins, IR e CSLL 11,33%." },
+    { id: "autonomo", nome: "Autônomo (sem CNPJ)", material: 0, servico: 0, nota: "Pessoa física: o ISS de autônomo é fixo por ano e o imposto de renda vai na declaração." }
+  ];
+
   const AJUSTES_INICIAIS = {
     versao: 1,
     tema: "escuro",
@@ -215,9 +223,13 @@
       },
       siliconeTubo: 0
     },
+    // impostos (Sergipe / Aracaju). Percentual sobre o MATERIAL (mercadoria) e sobre o SERVIÇO (mão de obra).
+    // modo "incluso": o imposto já está no preço; só é mostrado ao cliente (Lei 12.741/2012) e descontado do seu lucro.
+    // modo "somar": o imposto é somado ao preço do cliente.
+    impostos: { regime: "simples", material: 4, servico: 6, modo: "incluso", mostrar: true },
     condicoes: { validade: 7, pagamento: "Pix, dinheiro ou cartão", garantia: "1 ano na ferragem e instalação", prazo: "Até 10 dias úteis após a medição" },
     dev: { senhaHash: "", nomeApp: "Orça-Vidros", grupos: { box: true, janela: true, porta: true, mesa: true, outros: true }, modulos: { tempera: true, clientes: true, precos: true, voz: true } }
   };
 
-  window.OV_DADOS = { MODELOS, GRUPOS, VIDROS, CORES, FERRAGEM, PUXADORES, FORMAS, BORDAS, ACESSORIOS, ONDE, SERVICOS, AJUSTES_INICIAIS };
+  window.OV_DADOS = { MODELOS, GRUPOS, VIDROS, CORES, FERRAGEM, PUXADORES, FORMAS, BORDAS, ACESSORIOS, ONDE, SERVICOS, REGIMES, AJUSTES_INICIAIS };
 })();
