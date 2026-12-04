@@ -69,7 +69,8 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD</div>';
+  const VERSAO = "6";
+  const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
   function pecaPadrao(modeloId) {

@@ -10,18 +10,26 @@
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/icone-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=6">
 </head>
 <body>
 <div id="app" aria-live="polite"></div>
 <div id="impressao" aria-hidden="true"></div>
 <div id="aviso" role="status"></div>
-<script src="js/dados.js"></script>
-<script src="js/calc.js"></script>
-<script src="js/desenho.js"></script>
-<script src="js/app.js"></script>
+<script src="js/dados.js?v=6"></script>
+<script src="js/calc.js?v=6"></script>
+<script src="js/desenho.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 <script>
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+  // versão nova: o app se atualiza sozinho (recarrega uma vez quando a atualização chega)
+  if ("serviceWorker" in navigator) {
+    var tinha = !!navigator.serviceWorker.controller, recarregou = false;
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) {
+      r.update();
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) r.update(); });
+    }).catch(function () {});
+    navigator.serviceWorker.addEventListener("controllerchange", function () { if (tinha && !recarregou) { recarregou = true; location.reload(); } });
+  }
 </script>
 </body>
 </html>
