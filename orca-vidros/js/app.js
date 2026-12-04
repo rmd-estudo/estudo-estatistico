@@ -65,12 +65,12 @@
   };
 
   function topo(sub, voltar) {
-    const e = aj().empresa, logo = e.logo ? `<img src="${esc(e.logo)}" alt="">` : I.vidro;
+    const e = aj().empresa, logo = e.logo ? `<img src="${esc(e.logo)}" alt="" class="${logoLarga(e) ? "larga" : ""}" style="${e.logoFundo ? "background:" + e.logoFundo : ""}">` : I.vidro;
     return `<header class="topo">${voltar ? `<a class="btn-ico" href="${voltar}" aria-label="Voltar">${I.voltar}</a>` : ""}
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "9";
+  const VERSAO = "10";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -92,15 +92,16 @@
     const e = aj().empresa, d = new Date();
     const chip = (ic, txt) => txt ? `<span class="chip">${ic}${esc(txt)}</span>` : "";
     return `<section class="vitrine">
-      <div class="vit-fundo" aria-hidden="true">${e.logo ? `<img src="${esc(e.logo)}" alt="">` : I.vidro}</div>
+      ${e.logo && logoLarga(e) ? "" : `<div class="vit-fundo" aria-hidden="true">${e.logo ? `<img src="${esc(e.logo)}" alt="">` : I.vidro}</div>`}
       <div class="vit-grade" aria-hidden="true"></div>
       <div class="vit-linha1">
         <div class="relogio"><div class="hora" id="relHora">${dois(d.getHours())}<span class="pisca">:</span>${dois(d.getMinutes())}</div><div class="data" id="relData">${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}</div></div>
         <div class="tempo" id="tempo">${htmlTempo(tempoGuardado())}</div>
       </div>
       <div class="vit-risco" aria-hidden="true"></div>
+      ${e.logo && logoLarga(e) ? `<div class="vit-banner" style="${e.logoFundo ? "background:" + e.logoFundo : ""}"><img src="${esc(e.logo)}" alt="Logo ${esc(e.nome)}"></div>` : ""}
       <div class="vit-empresa">
-        ${e.logo ? `<img class="vit-logo" src="${esc(e.logo)}" alt="Logo ${esc(e.nome)}">` : ""}
+        ${e.logo && !logoLarga(e) ? `<img class="vit-logo" src="${esc(e.logo)}" alt="Logo ${esc(e.nome)}" style="${e.logoFundo ? "background:" + e.logoFundo : ""}">` : ""}
         <div class="vit-nomes"><span class="rot" id="saudacao">${saudacao(d.getHours())}!</span><h1 class="vit-nome">${esc(e.nome || "Minha Vidraçaria")}</h1>${e.slogan ? `<p class="vit-slogan">${esc(e.slogan)}</p>` : ""}</div>
       </div>
       <div class="chips">${chip("CNPJ ", e.doc)}${chip("📞 ", e.fone)}${chip("@ ", e.instagram ? e.instagram.replace(/^@/, "") : "")}${chip("📍 ", e.endereco || e.cidade)}</div>
@@ -314,6 +315,92 @@
     const el = $("#painel"); if (el) el.innerHTML = painelTecnico(ctxPeca.p);
     const t = $("#totPeca"); if (t) t.textContent = R$(C.calcular(ctxPeca.p, aj()).precos.total);
   }
+
+  // -------- logo: corta a sobra do fundo, guarda em boa resolução e lembra o formato e a cor do fundo
+  function prepararLogo(img) {
+    const max = 1400, s0 = Math.min(1, max / Math.max(img.width, img.height));
+    const W = Math.max(1, Math.round(img.width * s0)), H = Math.max(1, Math.round(img.height * s0));
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, W, H);
+    const d = cx.getImageData(0, 0, W, H).data, px = (x, y) => { const k = (y * W + x) * 4; return [d[k], d[k + 1], d[k + 2], d[k + 3]]; };
+    // cor do fundo: média dos 4 cantos
+    const cs = [[2, 2], [W - 3, 2], [2, H - 3], [W - 3, H - 3]].map(([x, y]) => px(Math.max(0, x), Math.max(0, y)));
+    const fundo = [0, 1, 2, 3].map((c) => Math.round(cs.reduce((a, p) => a + p[c], 0) / 4));
+    let transparente = false;
+    for (let k = 3; k < d.length; k += 16) if (d[k] < 250) { transparente = true; break; }
+    // o que é desenho: pixel bem diferente do fundo (ou visível, se o fundo for transparente)
+    const passo = Math.max(1, Math.round(Math.max(W, H) / 700));
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    const lum = (p) => p[0] * 0.299 + p[1] * 0.587 + p[2] * 0.114, lumF = lum(fundo), cont = new Uint16Array(W), contY = new Uint16Array(H);
+    for (let y = 0; y < H; y += passo) for (let x = 0; x < W; x += passo) {
+      const p = px(x, y);
+      const ehDesenho = transparente ? p[3] > 40 : (Math.abs(lum(p) - lumF) > 80 || (Math.abs(p[0] - fundo[0]) + Math.abs(p[1] - fundo[1]) + Math.abs(p[2] - fundo[2])) > 200);
+      if (ehDesenho) { cont[x]++; contY[y]++; }
+    }
+    // ignora brilhinhos soltos: a coluna/linha precisa ter alguns pontos de desenho
+    const minX = Math.max(3, (H / passo) * 0.01), minY = Math.max(3, (W / passo) * 0.01);
+    for (let x = 0; x < W; x++) if (cont[x] >= minX) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    for (let y = 0; y < H; y++) if (contY[y] >= minY) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < 0 || y1 < 0 || (x1 - x0) < W * 0.08) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+    const folga = Math.round(Math.max(x1 - x0, y1 - y0) * 0.05);
+    x0 = Math.max(0, x0 - folga); y0 = Math.max(0, y0 - folga); x1 = Math.min(W - 1, x1 + folga); y1 = Math.min(H - 1, y1 + folga);
+    return { cv, W, H, fundo, transparente, caixa: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
+  }
+  // monta a logo final com o ajuste da pessoa: zoom (1 = corte automático), mover e formato
+  function montarLogo(an, op) {
+    op = Object.assign({ zoom: 1, mx: 0, my: 0, formato: "auto", auto: true }, op || {});
+    const base = op.auto ? an.caixa : { x: 0, y: 0, w: an.W, h: an.H };
+    let w = base.w / op.zoom, h = base.h / op.zoom;
+    if (op.formato === "quadrada") { const m = Math.max(w, h); w = m; h = m; }
+    if (op.formato === "larga" && w / h < 2.2) h = w / 2.2;
+    const cx = base.x + base.w / 2 + op.mx * base.w / 2, cy = base.y + base.h / 2 + op.my * base.h / 2;
+    const x = cx - w / 2, y = cy - h / 2, s1 = Math.min(1, 900 / Math.max(w, h));
+    const out = document.createElement("canvas"); out.width = Math.max(1, Math.round(w * s1)); out.height = Math.max(1, Math.round(h * s1));
+    const ox = out.getContext("2d"), fundo = an.fundo;
+    if (!an.transparente) { ox.fillStyle = `rgb(${fundo[0]},${fundo[1]},${fundo[2]})`; ox.fillRect(0, 0, out.width, out.height); }
+    ox.imageSmoothingQuality = "high";
+    ox.drawImage(an.cv, x, y, w, h, 0, 0, out.width, out.height);
+    return { logo: an.transparente ? out.toDataURL("image/png") : out.toDataURL("image/jpeg", 0.9), logoProp: Math.round(out.width / out.height * 100) / 100,
+      logoFundo: an.transparente ? "" : `rgb(${fundo[0]},${fundo[1]},${fundo[2]})` };
+  }
+  // janela de ajuste: a pessoa vê como fica e mexe antes de salvar
+  function ajustarLogo(img) {
+    const an = prepararLogo(img), op = { zoom: 1, mx: 0, my: 0, formato: "auto", auto: true };
+    const f = document.createElement("div");
+    f.className = "folha-fundo";
+    f.innerHTML = `<div class="folha folha-logo" role="dialog" aria-modal="true" aria-label="Ajustar a logo">
+      <h2>Ajustar a logo</h2>
+      <div class="logo-palco"><div class="logo-ver" id="lgVer"></div></div>
+      <p class="mini suave" id="lgDica" style="margin:0;text-align:center"></p>
+      <label class="campo">Tamanho (zoom) <span class="mini" id="lgZv">100%</span><input type="range" id="lgZoom" min="50" max="300" value="100"></label>
+      <div class="grade2"><label class="campo">Mover para os lados<input type="range" id="lgMx" min="-100" max="100" value="0"></label><label class="campo">Mover para cima / baixo<input type="range" id="lgMy" min="-100" max="100" value="0"></label></div>
+      <div class="rot">Formato</div><div class="pilulas" id="lgForm">
+        <button type="button" class="pilula" data-f="auto" aria-pressed="true">Automático</button><button type="button" class="pilula" data-f="larga" aria-pressed="false">Faixa larga</button><button type="button" class="pilula" data-f="quadrada" aria-pressed="false">Quadrada</button></div>
+      <label class="linha-chk"><input type="checkbox" id="lgAuto" checked> Cortar a sobra do fundo automaticamente</label>
+      <div class="linha-btns"><button type="button" class="btn" id="lgVolta">↺ Voltar ao automático</button><button type="button" class="btn forte" id="lgSalva">Salvar a logo</button></div>
+      <button type="button" class="btn cheio" id="lgCancela">Cancelar</button></div>`;
+    document.body.appendChild(f);
+    let atual = null;
+    const desenhar = () => {
+      atual = montarLogo(an, op);
+      const larga = atual.logoProp >= 1.5;
+      $("#lgVer").innerHTML = `<img src="${atual.logo}" alt="Prévia da logo" class="${larga ? "larga" : "quadrada"}" style="${atual.logoFundo ? "background:" + atual.logoFundo : ""}">`;
+      $("#lgDica").textContent = larga ? "Vai aparecer como uma faixa larga no topo da entrada." : "Vai aparecer ao lado do nome da empresa.";
+      $("#lgZv").textContent = Math.round(op.zoom * 100) + "%";
+    };
+    const pegar = () => { op.zoom = +$("#lgZoom").value / 100; op.mx = +$("#lgMx").value / 100; op.my = +$("#lgMy").value / 100; op.auto = $("#lgAuto").checked; desenhar(); };
+    f.addEventListener("input", pegar);
+    f.addEventListener("change", pegar);
+    f.addEventListener("click", (ev) => {
+      const bf = ev.target.closest("[data-f]");
+      if (bf) { op.formato = bf.dataset.f; f.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(b === bf))); desenhar(); return; }
+      if (ev.target.closest("#lgVolta")) { $("#lgZoom").value = 100; $("#lgMx").value = 0; $("#lgMy").value = 0; $("#lgAuto").checked = true; op.formato = "auto"; f.querySelectorAll("[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === "auto"))); pegar(); return; }
+      if (ev.target.closest("#lgSalva")) { Object.assign(aj().empresa, atual, { logoOriginal: an.transparente ? an.cv.toDataURL("image/png") : an.cv.toDataURL("image/jpeg", 0.85) }); salvar(); f.remove(); render(); aviso("Logo salva."); return; }
+      if (ev.target.closest("#lgCancela") || ev.target === f) f.remove();
+    });
+    desenhar();
+  }
+  const logoLarga = (e) => (e.logoProp || 1) >= 1.5;
 
   // -------- valores editáveis: o vidraceiro pode mudar qualquer valor calculado e pôr itens a mais
   const numBr = (v) => (Math.round((+v || 0) * 100) / 100).toFixed(2).replace(".", ",");
@@ -607,7 +694,7 @@
   function imprimir(html) { $("#impressao").innerHTML = html; setTimeout(() => window.print(), 60); }
   function cabPdf(titulo, o, numero, dataIso) {
     const e = aj().empresa;
-    return `<div class="cab"><div class="emp">${e.logo ? `<img src="${esc(e.logo)}" alt="">` : ""}<div><h1>${esc(e.nome)}</h1><div style="font-size:10pt;color:#4A5878">${[e.endereco, e.cidade].filter(Boolean).map(esc).join(" · ")}</div><div style="font-size:9.5pt;color:#4A5878">${[e.doc ? "CNPJ/CPF " + e.doc : "", e.fone ? "WhatsApp " + e.fone : "", e.email, e.instagram ? "@" + e.instagram.replace(/^@/, "") : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div><div class="num">${esc(titulo)}<b>Nº ${numero || o.num}</b>${dataBr(dataIso || o.criado)}</div></div>`;
+    return `<div class="cab"><div class="emp">${e.logo ? `<img src="${esc(e.logo)}" alt="" class="${logoLarga(e) ? "larga" : ""}" style="${e.logoFundo ? "background:" + e.logoFundo + ";border-radius:6px" : ""}">` : ""}<div><h1>${esc(e.nome)}</h1><div style="font-size:10pt;color:#4A5878">${[e.endereco, e.cidade].filter(Boolean).map(esc).join(" · ")}</div><div style="font-size:9.5pt;color:#4A5878">${[e.doc ? "CNPJ/CPF " + e.doc : "", e.fone ? "WhatsApp " + e.fone : "", e.email, e.instagram ? "@" + e.instagram.replace(/^@/, "") : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div><div class="num">${esc(titulo)}<b>Nº ${numero || o.num}</b>${dataBr(dataIso || o.criado)}</div></div>`;
   }
   function pdfOrcamento(o) {
     const t = C.totalOrcamento(o, aj()), cd = aj().condicoes;
@@ -792,7 +879,7 @@
       <label class="campo" style="margin-top:10px">Endereço<input data-alvo="aj" data-campo="empresa.endereco" value="${esc(e.endereco || "")}" placeholder="Rua, número, bairro"></label>
       <label class="campo" style="margin-top:10px">Cidade<input data-alvo="aj" data-campo="empresa.cidade" value="${esc(e.cidade)}" placeholder="Aracaju · SE"></label>
       <div class="campo" style="margin-top:10px">Logo da empresa<label class="btn" style="margin-top:2px">Escolher a logo<input type="file" accept="image/*" data-acao-arquivo="logo" class="sr"></label></div>
-      ${e.logo ? `<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><img src="${esc(e.logo)}" alt="Logo atual" style="width:56px;height:56px;border-radius:12px;object-fit:contain;background:#fff"><button class="btn" data-acao="tirarLogo">Tirar logo</button></div>` : ""}
+      ${e.logo ? `<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><img src="${esc(e.logo)}" alt="Logo atual" class="logo-previa" style="${e.logoFundo ? "background:" + e.logoFundo : "background:#fff"}"><button class="btn" data-acao="ajustarLogoAtual">Ajustar</button><button class="btn" data-acao="tirarLogo">Tirar logo</button></div>` : ""}
     </section>
     ${blocoImpostos(a)}
     <section class="card bloco"><h2>Condições do orçamento</h2>
@@ -1037,7 +1124,8 @@
     dupOrc() { const o = orc(location.hash.split("/")[1]); const n = novoOrc(); Object.assign(n, clone(o), { id: n.id, num: n.num, criado: n.criado, status: "rascunho" }); banco.orcamentos[banco.orcamentos.length - 1] = n; salvar(); aviso("Orçamento duplicado."); location.hash = `#orc/${n.id}`; },
     delOrc() { const id = location.hash.split("/")[1]; if (!confirm("Excluir este orçamento? Não tem como desfazer.")) return; banco.orcamentos = banco.orcamentos.filter((o) => o.id !== id); salvar(); location.hash = "#lista"; },
     tema(el) { aj().tema = el.dataset.valor; salvar(); render(); },
-    tirarLogo() { aj().empresa.logo = ""; salvar(); render(); },
+    ajustarLogoAtual() { const e = aj().empresa; if (!e.logoOriginal && !e.logo) return; const img = new Image(); img.onload = () => ajustarLogo(img); img.src = e.logoOriginal || e.logo; },
+    tirarLogo() { const e = aj().empresa; e.logo = ""; e.logoProp = null; e.logoFundo = ""; e.logoOriginal = ""; salvar(); render(); },
     addRold() { aj().roldanas.push({ id: "r" + Date.now().toString(36), nome: "Nova roldana", parKg: null, preco: 0, fonte: "Preencha com a ficha do fornecedor" }); salvar(); render(); },
     delRold(el) { if (!confirm("Tirar esta roldana da lista?")) return; aj().roldanas.splice(+el.dataset.i, 1); salvar(); render(); },
     exportar() { const b = new Blob([JSON.stringify(banco, null, 1)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "orca-vidros-copia-" + new Date().toISOString().slice(0, 10) + ".json"; a.click(); },
@@ -1072,8 +1160,9 @@
     if (el.dataset && el.dataset.acaoChk) { const [g, k] = el.dataset.acaoChk.split("."); aj().dev[g][k] = el.checked; salvar(); return; }
     if (el.dataset && el.dataset.acaoArquivo === "logo" && el.files[0]) {
       const img = new Image(), rd = new FileReader();
-      rd.onload = () => { img.onload = () => { const cv = document.createElement("canvas"), s = Math.min(1, 256 / Math.max(img.width, img.height)); cv.width = img.width * s; cv.height = img.height * s; cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); aj().empresa.logo = cv.toDataURL("image/png"); salvar(); render(); aviso("Logo salva."); }; img.src = rd.result; };
+      rd.onload = () => { img.onload = () => ajustarLogo(img); img.src = rd.result; };
       rd.readAsDataURL(el.files[0]);
+      el.value = "";
     }
     if (el.dataset && el.dataset.acaoArquivo === "importar" && el.files[0]) {
       const rd = new FileReader();
@@ -1146,4 +1235,9 @@
 
   render();
   licConferir(false);
+  // logo salva antes deste ajuste (pequena e com sobra de fundo): corta a sobra uma vez, sozinho
+  (function logoAntiga() {
+    const e = aj().empresa; if (!e.logo || e.logoProp != null) return;
+    const img = new Image(); img.onload = () => { try { Object.assign(e, montarLogo(prepararLogo(img))); e.logoOriginal = ""; salvar(); render(); } catch (x) { /* fica como estava */ } }; img.src = e.logo;
+  })();
 })();

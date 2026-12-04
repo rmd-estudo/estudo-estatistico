@@ -365,3 +365,20 @@ h1 svg { width: 26px; height: 26px; vertical-align: -3px; margin-right: 6px; col
 @media (max-width: 400px) { .dono-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .dono-separar { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1px dashed var(--alerta); background: rgba(255, 184, 77, .08); display: grid; gap: 4px; font-size: 13.5px; }
 .dono-separar b { font-size: 15px; color: var(--alerta); }
+
+/* logo da empresa: formato largo vira faixa; quadrada fica maior e sem caixa branca */
+.topo .marca img.larga { width: auto; max-width: 128px; height: 38px; object-fit: contain; padding: 2px 4px; }
+.vit-logo { width: 84px; height: 84px; padding: 6px; }
+.vit-banner { margin: 2px 0 14px; border-radius: 18px; overflow: hidden; border: 1px solid var(--borda2); box-shadow: 0 10px 30px rgba(0, 0, 0, .35), 0 0 24px var(--brilho); }
+.vit-banner img { display: block; width: 100%; height: auto; max-height: 170px; object-fit: contain; }
+.logo-previa { height: 64px; width: auto; max-width: 200px; border-radius: 12px; object-fit: contain; padding: 4px; }
+.pdf .cab img.larga { width: auto; height: auto; max-width: 62mm; max-height: 24mm; }
+
+/* janela de ajuste da logo */
+.folha-logo { max-height: 92vh; overflow-y: auto; }
+.logo-palco { border-radius: 16px; padding: 14px; background: repeating-conic-gradient(rgba(255,255,255,.05) 0 25%, transparent 0 50%) 0 0 / 18px 18px, var(--fundo2, #07101f); border: 1px solid var(--borda2); display: flex; justify-content: center; align-items: center; min-height: 150px; }
+.logo-ver img { display: block; border-radius: 12px; box-shadow: 0 0 20px var(--brilho); }
+.logo-ver img.larga { width: 100%; max-width: 440px; height: auto; }
+.logo-ver img.quadrada { width: 140px; height: 140px; object-fit: contain; }
+.logo-ver { width: 100%; display: flex; justify-content: center; }
+.folha input[type="range"] { width: 100%; accent-color: var(--acento); margin-top: 6px; min-height: 28px; }
