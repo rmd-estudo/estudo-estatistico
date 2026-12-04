@@ -224,3 +224,44 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .so-cel { display: inline-flex; font-size: 22px; }
   .msg { max-width: 85%; }
 }
+
+/* atendimento (corpo do RMD Atendimento) */
+.at-grade { display: grid; grid-template-columns: 340px 1fr; gap: 18px; height: calc(100vh - 210px); min-height: 520px; }
+.at-grade.com-ficha { grid-template-columns: 340px 1fr 290px; }
+.at-lista { overflow-y: auto; padding: 16px; }
+.at-ficha { display: none; overflow-y: auto; }
+.at-grade.com-ficha .at-ficha { display: block; }
+.abas { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.abas .escolha { text-align: left; border-radius: 12px; }
+.mini-esc { min-height: 34px; padding: 0 11px; font-size: 12.5px; }
+.linha-conv .meio small + small { margin-top: 1px; }
+.linha-conv.atrasada { border-color: var(--amarelo); box-shadow: 0 0 16px rgba(255, 200, 87, .2); }
+.espera { color: var(--amarelo); font-size: 13px; }
+.etqs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.etqs em { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(182, 156, 255, .15); color: var(--roxo); }
+.conv-topo { flex-wrap: wrap; }
+.conv-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.msg .autor { font-size: 11px; font-weight: 700; opacity: .85; margin-bottom: 2px; }
+.msg.nota { align-self: center; max-width: 85%; background: rgba(255, 200, 87, .1); border: 1px dashed rgba(255, 200, 87, .7); color: var(--texto); border-radius: 12px; }
+.msg-sis { align-self: center; max-width: 85%; text-align: center; font-size: 12.5px; color: var(--suave); padding: 6px 12px; border-radius: 12px; background: rgba(94, 231, 255, .05); border: 1px solid var(--borda); }
+.msg-sis.robo em { font-style: normal; display: inline-block; margin: 4px 3px 0; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--borda-forte); color: var(--texto); }
+.compor { flex-direction: column; align-items: stretch; }
+.compor-linha { display: flex; gap: 8px; align-items: flex-end; }
+.compor.modo-nota textarea { border-color: var(--amarelo); background: rgba(255, 200, 87, .06); }
+.rapidas { display: flex; gap: 6px; flex-wrap: wrap; }
+.rapidas:empty { display: none; }
+.rapidas .pilula { cursor: pointer; background: none; font: inherit; font-size: 12px; font-weight: 700; }
+.h3f { font-size: 14px; margin: 14px 0 8px; color: var(--suave2); }
+.fl { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--borda); font-size: 13.5px; }
+.so-ficha { display: none; margin-bottom: 10px; }
+.janela { max-height: 90vh; overflow-y: auto; }
+@media (max-width: 1180px) { .at-grade.com-ficha { grid-template-columns: 300px 1fr; } .at-grade.com-ficha .at-ficha { position: fixed; right: 16px; top: 90px; bottom: 16px; width: 300px; z-index: 35; box-shadow: var(--sombra); } }
+@media (max-width: 860px) {
+  .at-grade, .at-grade.com-ficha { grid-template-columns: 1fr; height: calc(100dvh - 190px); }
+  .at-grade.aberta .at-lista { display: none; }
+  .at-grade:not(.aberta) .chat-conv { display: none; }
+  .at-grade.com-ficha .at-ficha { position: fixed; inset: 0; width: auto; top: 0; z-index: 45; border-radius: 0; }
+  .so-ficha { display: inline-flex; }
+  .abas { flex-direction: row; flex-wrap: wrap; }
+}
+.conv-btns { flex-basis: 100%; }

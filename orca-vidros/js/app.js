@@ -72,7 +72,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "13";
+  const VERSAO = "14";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -384,11 +384,21 @@
     const inf = CH.info[id] || {}, pend = CH.pendente;
     return `<div class="tela-conversa">${topo(inf.nome ? "" : "Chat RMD", "#chat").replace('<header class="topo">', '<header class="topo topo-conv">')}
     <div class="conv-cab"><span class="conv-ava ${inf.tipo === "vf" ? "fab" : ""}">${esc(iniciaisNome(inf.nome || "…"))}</span><div><b id="convNome">${esc(inf.nome || "Carregando…")}</b><div class="mini suave" id="convSub">${esc(inf.sub || "")}</div></div></div>
+    <div id="faixaAt">${htmlFaixaAt(id)}</div>
     <div class="msgs" id="msgs" aria-live="polite">${htmlMsgs(id)}</div>
     <form class="compor" data-form="chatEnviar" data-conv="${id}">
       ${pend && pend.pedido ? `<div class="anexo-ped">📋 Sobre o pedido nº ${pend.pedido}<button type="button" data-acao="tirarAnexo" aria-label="Tirar o pedido da mensagem">✕</button></div>` : ""}
       <div class="compor-linha"><label style="flex:1"><span class="sr">Mensagem</span><textarea id="txtMsg" rows="1" maxlength="1000" placeholder="Mensagem">${esc(pend && pend.texto ? pend.texto : "")}</textarea></label>
       <button class="btn forte btn-enviar" type="submit" aria-label="Enviar">${I.enviarIc}</button></div></form></div>`;
+  }
+  function htmlFaixaAt(id) {
+    const inf = CH.info[id] || {}, at = inf.atend; if (inf.tipo !== "vf" || !at) return inf.horario ? `<div class="faixa-at">🕒 ${esc(inf.horario)}</div>` : "";
+    const txt = at.estado === "finalizado" ? "Atendimento finalizado" : at.estado === "robo" ? "Escolha o assunto abaixo" : at.atendente ? `Atendido por <b>${esc(at.atendente)}</b>${at.fila ? " · " + esc(at.fila) : ""}` : `Na fila${at.fila ? " de " + esc(at.fila) : ""} · já já alguém responde`;
+    return `<div class="faixa-at">${txt} · protocolo ${esc(at.protocolo)}${inf.horario ? `<br><span class="mini suave">🕒 ${esc(inf.horario)}</span>` : ""}</div>`;
+  }
+  function htmlAvaliar(id) {
+    const at = (CH.info[id] || {}).atend; if (!at || !at.avaliar) return "";
+    return `<div class="avaliar"><b>Como foi o atendimento?</b><div class="estrelas" role="group" aria-label="Nota de 1 a 5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-acao="avaliar" data-n="${n}" aria-label="${n} estrela${n > 1 ? "s" : ""}">★</button>`).join("")}</div></div>`;
   }
   function htmlMsgs(id) {
     const l = CH.msgs[id]; if (!l) return `<p class="suave" style="text-align:center">Carregando…</p>`;
@@ -398,16 +408,20 @@
     return l.map((m) => {
       const d = new Date(m.criado_em).toLocaleDateString("pt-BR"), sep = d !== dia ? `<div class="msg-dia">${d === new Date().toLocaleDateString("pt-BR") ? "Hoje" : d}</div>` : ""; dia = d;
       const ped = m.pedido_id ? (() => { const r = banco.orcamentos.flatMap((o) => (o.rede || []).map((x) => Object.assign({ orc: o }, x))).find((x) => x.id === m.pedido_id); return `<div class="msg-ped">📋 <b>Pedido nº ${m.pedido_id}</b>${r ? ` · ${esc(ST_PED[r.status] || "")}<br><span class="mini">Orçamento nº ${r.orc.num}</span>` : ""}</div>`; })() : "";
-      return `${sep}<div class="msg ${m.eu ? "eu" : ""}">${ped}${m.texto ? `<div class="msg-txt">${esc(m.texto)}</div>` : ""}<div class="msg-hora">${new Date(m.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${m.eu ? ` <span class="${m.id <= lido ? "lida" : ""}">${m.id <= lido ? "✓✓" : "✓"}</span>` : ""}</div></div>`;
-    }).join("");
+      if (m.tipo === "sistema") return `${sep}<div class="msg-sis">${esc(m.texto)}</div>`;
+      if (m.tipo === "robo") { const vivo = (CH.info[id] || {}).atend && CH.info[id].atend.estado === "robo" && m.id === Math.max(...l.filter((x) => x.tipo === "robo").map((x) => x.id));
+        return `${sep}<div class="msg"><div class="msg-autor">🤖 Assistente</div><div class="msg-txt">${esc(m.texto)}</div>${(m.opcoes || []).length ? `<div class="opcoes-robo">${m.opcoes.map((o) => `<button type="button" class="op-robo" data-acao="escolherFila" data-f="${o.id}" ${vivo ? "" : "disabled"}>${esc((o.emoji || "") + " " + o.nome)}</button>`).join("")}</div>` : ""}</div>`; }
+      return `${sep}<div class="msg ${m.eu ? "eu" : ""}">${!m.eu && m.autor ? `<div class="msg-autor">${esc(m.autor)}</div>` : ""}${ped}${m.texto ? `<div class="msg-txt">${esc(m.texto)}</div>` : ""}<div class="msg-hora">${new Date(m.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${m.eu ? ` <span class="${m.id <= lido ? "lida" : ""}">${m.id <= lido ? "✓✓" : "✓"}</span>` : ""}</div></div>`;
+    }).join("") + htmlAvaliar(id);
   }
   async function puxarMsgs(id, primeira) {
     const l = CH.msgs[id] || [], ult = l.length ? l[l.length - 1].id : 0;
     let r; try { r = await chatRpc("rede_vid_mensagens", { p_conv: +id, p_depois: primeira ? 0 : ult }); } catch (e) { if (primeira) { const m = $("#msgs"); if (m) m.innerHTML = `<p class="suave" style="text-align:center">${esc(e.message)}</p>`; } return; }
     if (location.hash !== "#conversa/" + id) return;
     const novos = primeira ? r.msgs : r.msgs.filter((m) => m.id > ult);
-    const mudouLido = (CH.info[id] || {}).lido_outro !== r.lido_outro;
-    CH.info[id] = { nome: r.nome, sub: r.sub, tipo: r.tipo, lido_outro: r.lido_outro, cod: r.empresa_cod };
+    const mudouLido = (CH.info[id] || {}).lido_outro !== r.lido_outro || JSON.stringify((CH.info[id] || {}).atend) !== JSON.stringify(r.atend);
+    CH.info[id] = { nome: r.nome, sub: r.sub, tipo: r.tipo, lido_outro: r.lido_outro, cod: r.empresa_cod, atend: r.atend, horario: r.horario };
+    const fx = $("#faixaAt"); if (fx) fx.innerHTML = htmlFaixaAt(id);
     if (primeira) { $("#convNome").textContent = r.nome; $("#convSub").textContent = r.sub; const a = $(".conv-cab .conv-ava"); a.textContent = iniciaisNome(r.nome); a.classList.toggle("fab", r.tipo === "vf"); }
     if (primeira || novos.length || mudouLido) {
       CH.msgs[id] = primeira ? r.msgs : l.concat(novos);
@@ -1399,6 +1413,8 @@
     chatFabrica(el) { document.querySelectorAll(".folha-fundo").forEach((x) => x.remove()); abrirConversa({ p_empresa_cod: el.dataset.cod, p_vid: null }, { pedido: el.dataset.pedido || null, texto: el.dataset.texto || "" }); },
     chatVidraceiro(el) { abrirConversa({ p_empresa_cod: null, p_vid: el.dataset.id }, null); },
     abaChat(el) { CH.aba = el.dataset.aba; document.querySelectorAll("[data-acao=abaChat]").forEach((b) => b.setAttribute("aria-pressed", b === el)); const l = $("#listaContatos"); if (l) l.innerHTML = htmlContatos(); },
+    async escolherFila(el) { const id = location.hash.split("/")[1]; document.querySelectorAll(".op-robo").forEach((b) => (b.disabled = true)); try { await chatRpc("rede_vid_fila", { p_conv: +id, p_fila: +el.dataset.f }); await puxarMsgs(id, false); } catch (e) { aviso(e.message); document.querySelectorAll(".op-robo").forEach((b) => (b.disabled = false)); } },
+    async avaliar(el) { const id = location.hash.split("/")[1]; try { await chatRpc("rede_vid_avaliar", { p_conv: +id, p_nota: +el.dataset.n }); if (CH.info[id] && CH.info[id].atend) CH.info[id].atend.avaliar = false; const a = $(".avaliar"); if (a) a.outerHTML = `<div class="msg-sis">Obrigado pela nota! ${"★".repeat(+el.dataset.n)}</div>`; } catch (e) { aviso(e.message); } },
     tirarAnexo() { if (CH.pendente) CH.pendente.pedido = null; const a = $(".anexo-ped"); if (a) a.remove(); },
     escolherFab(el) { const o = orc(location.hash.split("/")[1]); if (!o) return; o.redeFab = el.dataset.cod; salvar(); render(); },
     enviarRede(el) { enviarRede(el); },
