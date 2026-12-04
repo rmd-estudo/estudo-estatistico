@@ -46,6 +46,8 @@
   // ------------------------------------------------------------------ ícones (traço)
   const I = {
     voltar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>',
+    enviarIc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>',
     mais: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
     gente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.5-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.5 1.9 5.2 4.9"/></svg>',
@@ -70,7 +72,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "12";
+  const VERSAO = "13";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -217,7 +219,7 @@
       <div class="suave mini">${esc(a.empresa)}</div><h2 style="text-align:left">${esc(a.titulo)}</h2>
       ${a.texto ? `<p style="margin:0;line-height:1.5">${esc(a.texto)}</p>` : ""}
       ${a.valido_ate ? `<p class="suave mini" style="margin:0">Válido até ${new Date(a.valido_ate + "T12:00:00").toLocaleDateString("pt-BR")}</p>` : ""}
-      ${tel ? `<div class="linha-btns"><a class="btn verde" href="https://wa.me/${tel.length <= 11 ? "55" + tel : tel}?text=${encodeURIComponent("Olá! Vi no Orça-Vidros o aviso: " + a.titulo)}" target="_blank" rel="noopener">${I.zap}Falar com a fábrica</a><a class="btn" href="tel:${tel}">Ligar</a></div>` : `<p class="suave mini" style="margin:0">Esta fábrica ainda não informou o telefone.</p>`}
+      <div class="linha-btns"><button class="btn forte" data-acao="chatFabrica" data-cod="${esc(a.empresa_cod)}" data-texto="${esc("Olá! Vi o aviso: " + a.titulo)}">${I.chat}Falar no chat</button>${tel ? `<a class="btn" href="tel:${tel}">Ligar</a>` : ""}</div>
       <a class="btn cheio" href="#avisos">Ver todos os avisos</a><button class="btn cheio" data-fechar="1">Fechar</button></div>`;
     document.body.appendChild(f);
     f.addEventListener("click", (ev) => { if (ev.target === f || ev.target.closest("[data-fechar]") || ev.target.closest("a")) f.remove(); });
@@ -249,7 +251,8 @@
       return `<div class="ped-rede ${r.status === "cancelado" ? "cancelado" : ""}"><div class="pr-topo"><b>${esc(r.empresa)}</b><span class="sit-rede s-${r.status || "novo"}">${esc(ST_PED[r.status || "novo"])}</span></div>
         <div class="mini suave">Pedido nº ${r.id} · enviado em ${dataBr(r.enviado)}${r.previsao ? " · previsão " + new Date(r.previsao + "T12:00:00").toLocaleDateString("pt-BR") : ""}</div>
         ${r.status !== "cancelado" ? `<div class="pr-passos">${ORDEM_PED.map((st, i) => `<div class="${i <= pos ? "ok" : ""} ${i === pos ? "agora" : ""}"><i></i><span>${ST_PED[st]}</span></div>`).join("")}</div>` : ""}
-        ${r.resposta ? `<div class="pr-recado">💬 ${esc(r.resposta)}</div>` : ""}</div>`;
+        ${r.resposta ? `<div class="pr-recado">💬 ${esc(r.resposta)}</div>` : ""}
+        <button class="btn peq-btn" data-acao="chatFabrica" data-cod="${esc(r.cod)}" data-pedido="${r.id}">${I.chat}Conversar sobre este pedido</button></div>`;
     }).join("") + `<button class="btn cheio" data-acao="atualizarPedidosRede">Atualizar situação</button>`;
     const fabs = redeEmpresas();
     const sel = o.redeFab && fabs.some((f) => f.codigo === o.redeFab) ? o.redeFab : (fabs[0] && fabs[0].codigo);
@@ -303,6 +306,148 @@
       o.redeFab = cod; salvar(); render(); aviso(`Pedido nº ${j.id} enviado para ${j.empresa}!`);
     } catch (e) { el.disabled = false; el.innerHTML = `${I.fabrica}Enviar pedido para a fábrica`; aviso(e.message === "Failed to fetch" ? "Sem internet. Tente de novo." : e.message); }
   }
+  // ---------------- Chat RMD (dentro do app, sem WhatsApp)
+  const CH = { nao: 0, convs: null, msgs: {}, info: {}, contatos: null, pendente: null, t: null, conv: null };
+  try { CH.nao = +localStorage.getItem("ov_chat_nao") || 0; } catch (e) {}
+  function chatSessao() { try { return JSON.parse(localStorage.getItem("ov_chat")) || null; } catch (e) { return null; } }
+  async function chatToken() {
+    const g = chatSessao(); if (g && g.token) return g.token;
+    const lic = licLer() || {}, e = aj().empresa;
+    const r = await redeChamarErro("rede_vid_entrar", { p_cod: lic.codigo || "", p_nome: e.nome || "Vidraçaria", p_fone: e.fone || null, p_cidade: cidadeRede() });
+    localStorage.setItem("ov_chat", JSON.stringify({ token: r.token, id: r.id, visivel: r.visivel }));
+    return r.token;
+  }
+  async function redeChamarErro(nome, corpo) {
+    let r; try { r = await fetch(`${LIC.url}/rest/v1/rpc/${nome}`, { method: "POST", cache: "no-store", headers: { apikey: LIC.chave, Authorization: "Bearer " + LIC.chave, "Content-Type": "application/json" }, body: JSON.stringify(corpo) }); }
+    catch (e) { throw new Error("Sem internet. Confira a conexão."); }
+    const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+    if (!r.ok) { const er = new Error((j && j.hint) || "Não deu certo agora. Tente de novo."); er.cod = j && j.message; throw er; }
+    return j;
+  }
+  async function chatRpc(nome, corpo) {
+    try { return await redeChamarErro(nome, Object.assign({ p_vtoken: await chatToken() }, corpo || {})); }
+    catch (e) { if (e.cod === "CHAT_SESSAO") { localStorage.removeItem("ov_chat"); return redeChamarErro(nome, Object.assign({ p_vtoken: await chatToken() }, corpo || {})); } throw e; }
+  }
+  const horaCurta = (iso) => { const d = new Date(iso), h = new Date(); return d.toDateString() === h.toDateString() ? d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+  const iniciaisNome = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+  function marcarNao(n) {
+    if (n === CH.nao) return; const subiu = n > CH.nao; CH.nao = n; try { localStorage.setItem("ov_chat_nao", n); } catch (e) {}
+    const b = $(".num-chat"); if (b) { if (n) b.textContent = n; else b.remove(); } else if (n && $(".menu-chat")) $(".menu-chat").insertAdjacentHTML("beforeend", `<em class="num-rede num-chat">${n}</em>`);
+    if (subiu && !/^#(conversa|chat)/.test(location.hash)) aviso("💬 Nova mensagem no Chat RMD");
+  }
+  setInterval(async () => { if (document.hidden || !redeLigada() || !chatSessao() || /^#conversa/.test(location.hash)) return; try { marcarNao(await chatRpc("rede_vid_nao_lidas", {})); if (location.hash === "#chat") carregarConversas(); } catch (e) {} }, 45000);
+
+  function telaChat(sub) {
+    if (sub === "novo") return telaChatNovo();
+    setTimeout(carregarConversas, 0);
+    const vis = (chatSessao() || {}).visivel !== false;
+    return `${topo("Chat RMD", "#inicio")}<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h1>Chat RMD</h1><a class="btn forte" href="#chat/novo">${I.mais}Nova conversa</a></div>
+    <p class="suave" style="margin-top:-4px">Converse com as fábricas e com outros vidraceiros da rede, sem precisar do WhatsApp.</p>
+    <div class="bloco" id="listaConv">${htmlConversas()}</div>
+    <label class="card bloco" style="display:flex;align-items:center;gap:12px;min-height:56px"><input type="checkbox" id="chatVisivel" ${vis ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--acento)"><span><b>Aparecer para outros vidraceiros</b><br><span class="mini suave">Mostra só o nome e a cidade da sua vidraçaria.</span></span></label>${rodapeRMD}`;
+  }
+  function htmlConversas() {
+    if (!CH.convs) return `<p class="suave">Carregando conversas…</p>`;
+    if (!CH.convs.length) return `<div class="card" style="text-align:center"><p class="suave" style="margin:0 0 12px">Nenhuma conversa ainda.</p><a class="btn forte" href="#chat/novo">${I.chat}Começar uma conversa</a></div>`;
+    return CH.convs.map((c) => `<a class="item conv ${c.nao_lidas ? "nao-lida" : ""}" href="#conversa/${c.id}"><span class="conv-ava ${c.tipo === "vf" ? "fab" : ""}">${esc(iniciaisNome(c.nome))}</span>
+      <span class="meio"><b>${esc(c.nome)}</b><span>${esc(c.ultima_txt || "")}</span></span><span class="conv-dir"><span class="mini suave">${horaCurta(c.ultima_em)}</span>${c.nao_lidas ? `<em class="conv-n">${c.nao_lidas}</em>` : `<span class="mini suave">${c.tipo === "vf" ? "Fábrica" : "Vidraceiro"}</span>`}</span></a>`).join("");
+  }
+  async function carregarConversas() {
+    try { CH.convs = await chatRpc("rede_vid_conversas", {}); marcarNao(CH.convs.reduce((s, c) => s + c.nao_lidas, 0)); }
+    catch (e) { const l = $("#listaConv"); if (l) l.innerHTML = `<p class="suave">${esc(e.message)}</p>`; return; }
+    const l = $("#listaConv"); if (l) l.innerHTML = htmlConversas();
+  }
+  function telaChatNovo() {
+    setTimeout(() => carregarContatos(""), 0);
+    CH.aba = CH.aba || "fabricas";
+    return `${topo("Nova conversa", "#chat")}<h1>Nova conversa</h1>
+    <div class="pilulas bloco"><button class="pilula" data-acao="abaChat" data-aba="fabricas" aria-pressed="${CH.aba === "fabricas"}">Fábricas e distribuidoras</button><button class="pilula" data-acao="abaChat" data-aba="vidraceiros" aria-pressed="${CH.aba === "vidraceiros"}">Vidraceiros</button></div>
+    <label class="campo bloco"><span class="sr">Buscar</span><input id="buscaChat" type="search" placeholder="Buscar pelo nome ou cidade" autocomplete="off"></label>
+    <div class="bloco" id="listaContatos">${htmlContatos()}</div>${rodapeRMD}`;
+  }
+  function htmlContatos() {
+    if (!CH.contatos) return `<p class="suave">Carregando…</p>`;
+    const l = CH.contatos[CH.aba] || [];
+    if (!l.length) return `<p class="suave">${CH.aba === "fabricas" ? "Nenhuma fábrica encontrada." : "Nenhum vidraceiro encontrado. Os vidraceiros aparecem aqui quando abrem o Chat RMD no Orça-Vidros deles."}</p>`;
+    return l.map((c) => `<button type="button" class="item conv" data-acao="${CH.aba === "fabricas" ? "chatFabrica" : "chatVidraceiro"}" ${CH.aba === "fabricas" ? `data-cod="${esc(c.codigo)}"` : `data-id="${esc(c.id)}"`}><span class="conv-ava ${CH.aba === "fabricas" ? "fab" : ""}">${esc(iniciaisNome(c.nome))}</span>
+      <span class="meio"><b>${esc(c.nome)}</b><span>${CH.aba === "fabricas" ? esc(TIPO_FAB[c.tipo] || "Fábrica") + " · " : ""}${esc(c.cidade || "")}</span></span><span class="conv-dir">${I.chat}</span></button>`).join("");
+  }
+  async function carregarContatos(busca) {
+    try { CH.contatos = await chatRpc("rede_vid_contatos", { p_busca: busca || null }); } catch (e) { const l = $("#listaContatos"); if (l) l.innerHTML = `<p class="suave">${esc(e.message)}</p>`; return; }
+    const l = $("#listaContatos"); if (l) l.innerHTML = htmlContatos();
+  }
+  async function abrirConversa(corpo, pendente) {
+    try { const r = await chatRpc("rede_vid_conversa_abrir", corpo); CH.pendente = pendente || null; location.hash = "#conversa/" + r.id; }
+    catch (e) { aviso(e.message); }
+  }
+  function telaConversa(id) {
+    const inf = CH.info[id] || {}, pend = CH.pendente;
+    return `<div class="tela-conversa">${topo(inf.nome ? "" : "Chat RMD", "#chat").replace('<header class="topo">', '<header class="topo topo-conv">')}
+    <div class="conv-cab"><span class="conv-ava ${inf.tipo === "vf" ? "fab" : ""}">${esc(iniciaisNome(inf.nome || "…"))}</span><div><b id="convNome">${esc(inf.nome || "Carregando…")}</b><div class="mini suave" id="convSub">${esc(inf.sub || "")}</div></div></div>
+    <div class="msgs" id="msgs" aria-live="polite">${htmlMsgs(id)}</div>
+    <form class="compor" data-form="chatEnviar" data-conv="${id}">
+      ${pend && pend.pedido ? `<div class="anexo-ped">📋 Sobre o pedido nº ${pend.pedido}<button type="button" data-acao="tirarAnexo" aria-label="Tirar o pedido da mensagem">✕</button></div>` : ""}
+      <div class="compor-linha"><label style="flex:1"><span class="sr">Mensagem</span><textarea id="txtMsg" rows="1" maxlength="1000" placeholder="Mensagem">${esc(pend && pend.texto ? pend.texto : "")}</textarea></label>
+      <button class="btn forte btn-enviar" type="submit" aria-label="Enviar">${I.enviarIc}</button></div></form></div>`;
+  }
+  function htmlMsgs(id) {
+    const l = CH.msgs[id]; if (!l) return `<p class="suave" style="text-align:center">Carregando…</p>`;
+    if (!l.length) return `<p class="suave" style="text-align:center;margin-top:30px">Nenhuma mensagem ainda. Diga olá! 👋</p>`;
+    const lido = (CH.info[id] || {}).lido_outro || 0;
+    let dia = "";
+    return l.map((m) => {
+      const d = new Date(m.criado_em).toLocaleDateString("pt-BR"), sep = d !== dia ? `<div class="msg-dia">${d === new Date().toLocaleDateString("pt-BR") ? "Hoje" : d}</div>` : ""; dia = d;
+      const ped = m.pedido_id ? (() => { const r = banco.orcamentos.flatMap((o) => (o.rede || []).map((x) => Object.assign({ orc: o }, x))).find((x) => x.id === m.pedido_id); return `<div class="msg-ped">📋 <b>Pedido nº ${m.pedido_id}</b>${r ? ` · ${esc(ST_PED[r.status] || "")}<br><span class="mini">Orçamento nº ${r.orc.num}</span>` : ""}</div>`; })() : "";
+      return `${sep}<div class="msg ${m.eu ? "eu" : ""}">${ped}${m.texto ? `<div class="msg-txt">${esc(m.texto)}</div>` : ""}<div class="msg-hora">${new Date(m.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${m.eu ? ` <span class="${m.id <= lido ? "lida" : ""}">${m.id <= lido ? "✓✓" : "✓"}</span>` : ""}</div></div>`;
+    }).join("");
+  }
+  async function puxarMsgs(id, primeira) {
+    const l = CH.msgs[id] || [], ult = l.length ? l[l.length - 1].id : 0;
+    let r; try { r = await chatRpc("rede_vid_mensagens", { p_conv: +id, p_depois: primeira ? 0 : ult }); } catch (e) { if (primeira) { const m = $("#msgs"); if (m) m.innerHTML = `<p class="suave" style="text-align:center">${esc(e.message)}</p>`; } return; }
+    if (location.hash !== "#conversa/" + id) return;
+    const novos = primeira ? r.msgs : r.msgs.filter((m) => m.id > ult);
+    const mudouLido = (CH.info[id] || {}).lido_outro !== r.lido_outro;
+    CH.info[id] = { nome: r.nome, sub: r.sub, tipo: r.tipo, lido_outro: r.lido_outro, cod: r.empresa_cod };
+    if (primeira) { $("#convNome").textContent = r.nome; $("#convSub").textContent = r.sub; const a = $(".conv-cab .conv-ava"); a.textContent = iniciaisNome(r.nome); a.classList.toggle("fab", r.tipo === "vf"); }
+    if (primeira || novos.length || mudouLido) {
+      CH.msgs[id] = primeira ? r.msgs : l.concat(novos);
+      const box = $("#msgs"); const noFim = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      box.innerHTML = htmlMsgs(id); if (primeira || noFim || novos.some((m) => m.eu)) box.scrollTop = box.scrollHeight;
+      if (primeira && CH.convs) { const c = CH.convs.find((x) => String(x.id) === String(id)); if (c && c.nao_lidas) { marcarNao(Math.max(0, CH.nao - c.nao_lidas)); c.nao_lidas = 0; } }
+      else if (novos.some((m) => !m.eu)) chatRpc("rede_vid_nao_lidas", {}).then(marcarNao).catch(() => {});
+    }
+  }
+  function chatPoll(id) {
+    if (CH.conv === id && CH.t) return;
+    chatParar(); CH.conv = id;
+    puxarMsgs(id, true).then(() => { if (!CH.msgs[id]) return; chatRpc("rede_vid_nao_lidas", {}).then(marcarNao).catch(() => {}); });
+    CH.t = setInterval(() => { if (!document.hidden) puxarMsgs(id, false); }, 4000);
+    const t = $("#txtMsg"); if (t) { const aj2 = () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; }; t.addEventListener("input", aj2); aj2();
+      t.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey && window.matchMedia("(pointer:fine)").matches) { ev.preventDefault(); t.form.requestSubmit(); } }); }
+  }
+  function chatParar() { clearInterval(CH.t); CH.t = null; CH.conv = null; }
+  async function chatEnviar(f) {
+    const id = f.dataset.conv, t = $("#txtMsg"), txt = t.value.trim(), pend = CH.pendente;
+    if (!txt && !(pend && pend.pedido)) return;
+    const b = f.querySelector(".btn-enviar"); b.disabled = true;
+    try {
+      await chatRpc("rede_vid_enviar", { p_conv: +id, p_texto: txt, p_pedido: pend && pend.pedido ? +pend.pedido : null });
+      t.value = ""; t.style.height = "auto"; CH.pendente = null; const an = $(".anexo-ped"); if (an) an.remove();
+      await puxarMsgs(id, false);
+    } catch (e) { aviso(e.message); }
+    b.disabled = false; t.focus();
+  }
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id !== "chatVisivel") return;
+    const v = ev.target.checked;
+    chatRpc("rede_vid_dados", { p_nome: aj().empresa.nome || null, p_cidade: cidadeRede(), p_visivel: v }).then((r) => { const g = chatSessao() || {}; g.visivel = r.visivel; localStorage.setItem("ov_chat", JSON.stringify(g)); aviso(v ? "Sua vidraçaria aparece para os outros vidraceiros." : "Sua vidraçaria não aparece mais na busca."); }).catch((e) => { ev.target.checked = !v; aviso(e.message); });
+  });
+  document.addEventListener("input", (ev) => {
+    if (ev.target.id !== "buscaChat") return;
+    clearTimeout(CH.tb); const v = ev.target.value; CH.tb = setTimeout(() => carregarContatos(v), 350);
+  });
+  document.addEventListener("submit", (ev) => { if (ev.target.dataset.form === "chatEnviar") { ev.preventDefault(); ev.stopImmediatePropagation(); chatEnviar(ev.target); } }, true);
+
   document.addEventListener("visibilitychange", () => { if (!document.hidden) redeBuscar(false); });
   setInterval(() => { if (!document.hidden) redeBuscar(false); }, 10 * 60000);
 
@@ -348,6 +493,7 @@
       <a href="#lista">${I.lista}<b>Orçamentos</b><span>${banco.orcamentos.length} no total</span></a>
       ${M.clientes ? `<a href="#clientes">${I.gente}<b>Clientes</b><span>Contatos e histórico</span></a>` : ""}
       ${M.precos ? `<a href="#precos">${I.preco}<b>Tabela de preços</b><span>Vidro, kits, puxadores e mão de obra</span></a>` : ""}
+      ${redeLigada() ? `<a href="#chat" class="menu-rede menu-chat">${I.chat}<b>Chat RMD</b><span>Fábricas e vidraceiros, sem WhatsApp</span>${CH.nao ? `<em class="num-rede num-chat">${CH.nao}</em>` : ""}</a>` : ""}
       ${redeLigada() ? `<a href="#avisos" class="menu-rede"><span class="ico-rede">📣</span><b>Avisos das fábricas</b><span>Promoções, aumentos e eventos</span>${redeNaoLidos() ? `<em class="num-rede">${redeNaoLidos()}</em>` : ""}</a>` : ""}
       <a href="#ajustes">${I.ajuste}<b>Ajustes</b><span>Empresa, tema e regras técnicas</span></a>
     </nav>
@@ -1214,6 +1360,8 @@
       case "precos": html = M.precos ? telaPrecos() : telaInicio(); break;
       case "ajustes": html = telaAjustes(); break;
       case "avisos": html = redeLigada() ? telaAvisos(h[1]) : telaInicio(); break;
+      case "chat": html = redeLigada() ? telaChat(h[1]) : telaInicio(); break;
+      case "conversa": html = redeLigada() ? telaConversa(h[1]) : telaInicio(); break;
       case "dev": html = telaDev(); break;
       default: html = telaInicio();
     }
@@ -1224,6 +1372,8 @@
     caber();
     if ($("#tempo")) buscarTempo();
     if ($("#palco")) { carrossel(); redeBuscar(false); } else clearTimeout(carr.t);
+    if (h[0] === "avisos" && redeLigada()) redeBuscar(false);
+    if (h[0] === "conversa" && redeLigada()) { document.body.classList.add("em-conversa"); chatPoll(h[1]); } else { document.body.classList.remove("em-conversa"); chatParar(); }
   }
   // diminui a letra do valor até caber no quadrinho (valores grandes não saem da caixa)
   function caber() {
@@ -1246,6 +1396,10 @@
 
   const ACOES = {
     abrirAviso(el) { abrirAviso(el.dataset.id); },
+    chatFabrica(el) { document.querySelectorAll(".folha-fundo").forEach((x) => x.remove()); abrirConversa({ p_empresa_cod: el.dataset.cod, p_vid: null }, { pedido: el.dataset.pedido || null, texto: el.dataset.texto || "" }); },
+    chatVidraceiro(el) { abrirConversa({ p_empresa_cod: null, p_vid: el.dataset.id }, null); },
+    abaChat(el) { CH.aba = el.dataset.aba; document.querySelectorAll("[data-acao=abaChat]").forEach((b) => b.setAttribute("aria-pressed", b === el)); const l = $("#listaContatos"); if (l) l.innerHTML = htmlContatos(); },
+    tirarAnexo() { if (CH.pendente) CH.pendente.pedido = null; const a = $(".anexo-ped"); if (a) a.remove(); },
     escolherFab(el) { const o = orc(location.hash.split("/")[1]); if (!o) return; o.redeFab = el.dataset.cod; salvar(); render(); },
     enviarRede(el) { enviarRede(el); },
     async buscarFabricas(el) { el.disabled = true; el.textContent = "Buscando…"; await redeBuscarEmpresas(true); render(); if (!redeEmpresas().length) aviso("Nenhuma fábrica encontrada agora."); },

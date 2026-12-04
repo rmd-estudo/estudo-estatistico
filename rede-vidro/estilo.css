@@ -188,3 +188,39 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .nped { font: 700 16px "Space Grotesk", Inter, sans-serif; white-space: nowrap; }
+
+/* chat com os vidraceiros */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.chat-grade { display: grid; grid-template-columns: 340px 1fr; gap: 20px; height: calc(100vh - 230px); min-height: 480px; }
+.chat-lista { overflow-y: auto; }
+.chat-conv { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+.linha-conv { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px; border-radius: 15px; border: 1px solid var(--borda); background: var(--cartao2); color: var(--texto); cursor: pointer; font: inherit; transition: border-color .2s, box-shadow .2s; }
+.linha-conv:hover, .linha-conv.sel { border-color: var(--ciano); box-shadow: 0 0 16px rgba(94, 231, 255, .2); }
+.linha-conv.nao-lida small { color: var(--texto); font-weight: 600; }
+.linha-conv .meio { flex: 1; min-width: 0; }
+.linha-conv .meio b { display: block; }
+.linha-conv .meio small, .linha-conv .dir small { color: var(--suave); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.linha-conv .dir { display: grid; justify-items: end; gap: 4px; }
+.linha-conv .num, .linha-conv .dir .num { background: var(--vermelho); color: #fff; font-size: 12px; min-width: 22px; height: 22px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; font-weight: 700; }
+.ava { width: 44px; height: 44px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #04122b; background: linear-gradient(135deg, var(--ciano), #8b9dff); }
+.conv-topo { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--borda); }
+.conv-topo b { font-size: 16px; }
+.msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.msg { max-width: 75%; align-self: flex-start; padding: 9px 13px 6px; border-radius: 17px 17px 17px 5px; background: var(--cartao2); border: 1px solid var(--borda); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.4; }
+.msg.eu { align-self: flex-end; border-radius: 17px 17px 5px 17px; border: 0; color: #fff; background: linear-gradient(135deg, #1d6fd8, #1aa7c9); }
+.msg-hora { font-size: 10.5px; opacity: .7; text-align: right; margin-top: 3px; white-space: normal; }
+.msg-hora .lida { color: #7ff6ff; opacity: 1; font-weight: 800; }
+.msg-ped { display: block; padding: 7px 10px; margin-bottom: 6px; border-radius: 11px; background: rgba(94, 231, 255, .1); border: 1px solid var(--borda-forte); color: inherit; text-decoration: none; font-size: 13.5px; font-weight: 600; }
+.compor { display: flex; gap: 10px; align-items: flex-end; padding: 12px 14px; border-top: 1px solid var(--borda); }
+.compor textarea { width: 100%; min-height: 46px; max-height: 150px; resize: none; border-radius: 14px; border: 1px solid var(--borda-forte); background: var(--fundo2); color: var(--texto); padding: 12px 14px; font-size: 15px; line-height: 1.35; }
+[data-tema="medio"] .compor textarea { background: #1d2f4d; }
+.compor textarea:focus { outline: none; border-color: var(--ciano); box-shadow: 0 0 0 3px rgba(94, 231, 255, .15); }
+.compor .btn { min-width: 50px; height: 46px; padding: 0; }
+.so-cel { display: none; }
+@media (max-width: 860px) {
+  .chat-grade { grid-template-columns: 1fr; height: calc(100dvh - 210px); }
+  .chat-grade.aberta .chat-lista { display: none; }
+  .chat-grade:not(.aberta) .chat-conv { display: none; }
+  .so-cel { display: inline-flex; font-size: 22px; }
+  .msg { max-width: 85%; }
+}

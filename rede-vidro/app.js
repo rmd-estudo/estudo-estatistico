@@ -1,7 +1,7 @@
 /* RMD Rede Vidro · Portal da fábrica / distribuidora */
 (function () {
   "use strict";
-  const VERSAO = 1;
+  const VERSAO = 2;
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
   const ZAP_RMD = "5579988653766";
   const GUARDA = "rede_sessao";
@@ -13,7 +13,7 @@
   const ORDEM = ["novo", "aceito", "cortando", "tempera", "pronto", "entregue"];
   const TIPO_EMP = { tempera: "Têmpera", distribuidora: "Distribuidora de vidros", aluminio: "Fornecedor de alumínio", outro: "Fornecedor" };
 
-  const S = { token: null, emp: null, tela: "painel", painel: null, avisos: null, pedidos: null, form: null, filtro: "abertos", menu: false, novosAntes: null };
+  const S = { token: null, emp: null, tela: "painel", painel: null, avisos: null, pedidos: null, form: null, filtro: "abertos", menu: false, novosAntes: null, msgsAntes: null, convs: null, conv: null, msgs: {}, info: {}, tChat: null };
 
   /* ---------- utilidades ---------- */
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -30,6 +30,8 @@
     painel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>',
     avisos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>',
     pedidos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>',
+    enviar: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>',
     empresa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     menu: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
     sair: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
@@ -89,17 +91,17 @@
 
   /* ---------- casca ---------- */
   function casca(miolo) {
-    const novos = (S.painel && S.painel.pedidos_novos) || 0;
-    const item = (id, nome) => `<a class="item-menu ${S.tela === id ? "ativo" : ""}" href="#${id}" ${S.tela === id ? 'aria-current="page"' : ""}>${IC[id]}<span>${nome}</span>${id === "pedidos" && novos ? `<span class="num">${novos}</span>` : ""}</a>`;
+    const novos = (S.painel && S.painel.pedidos_novos) || 0, msgsN = (S.painel && S.painel.msgs_nao_lidas) || 0;
+    const item = (id, nome) => `<a class="item-menu ${S.tela === id ? "ativo" : ""}" href="#${id}" ${S.tela === id ? 'aria-current="page"' : ""}>${IC[id]}<span>${nome}</span>${id === "pedidos" && novos ? `<span class="num">${novos}</span>` : ""}${id === "chat" && msgsN ? `<span class="num">${msgsN}</span>` : ""}</a>`;
     app.innerHTML = `
-    <div class="topo-movel"><button class="btn peq" data-acao="menu" aria-label="Abrir menu">${IC.menu}</button><b>RMD <span>Rede Vidro</span></b>${novos ? `<a class="pilula s-novo" href="#pedidos">${novos} novo${novos > 1 ? "s" : ""}</a>` : ""}</div>
+    <div class="topo-movel"><button class="btn peq" data-acao="menu" aria-label="Abrir menu">${IC.menu}</button><b>RMD <span>Rede Vidro</span></b>${novos ? `<a class="pilula s-novo" href="#pedidos">${novos} novo${novos > 1 ? "s" : ""}</a>` : ""}${msgsN ? `<a class="pilula t-promocao" href="#chat">💬 ${msgsN}</a>` : ""}</div>
     <div class="casca">
       ${S.menu ? '<div class="veu" data-acao="menu"></div>' : ""}
       <nav class="menu ${S.menu ? "aberto" : ""}" aria-label="Menu">
         <div class="marca"><img src="icones/icone-192.png" alt=""><div><b>RMD <span>Rede Vidro</span></b><small>Portal da fábrica</small></div></div>
-        ${item("painel", "Painel")}${item("avisos", "Avisos e promoções")}${item("pedidos", "Pedidos de produção")}${item("empresa", "Minha empresa")}
+        ${item("painel", "Painel")}${item("avisos", "Avisos e promoções")}${item("pedidos", "Pedidos de produção")}${item("chat", "Chat com vidraceiros")}${item("empresa", "Minha empresa")}
         <button class="item-menu" data-acao="sair">${IC.sair}<span>Sair</span></button>
-        <div class="rodape">Chat e rede de vidraceiros chegam nas próximas etapas.<br><span class="versao">Versão ${VERSAO}</span></div>
+        <div class="rodape"><span class="versao">Versão ${VERSAO}</span></div>
       </nav>
       <main class="conteudo">${cabecalho()}${faixas()}${miolo}</main>
     </div>`;
@@ -108,7 +110,7 @@
     const e = S.emp || {};
     return `<header class="cab"><div class="logo-emp" aria-hidden="true">${esc(iniciais(e.nome))}</div>
       <div class="tit"><h1>${esc(e.nome)}</h1><div class="sub">${esc(TIPO_EMP[e.tipo] || "")}${e.cidade ? " · " + esc(e.cidade) + (e.uf ? " – " + esc(e.uf) : "") : ""} · código ${esc(e.codigo)}</div></div>
-      ${S.tela !== "avisos" || !S.form ? `<button class="btn forte" data-acao="novoAviso">+ Novo aviso</button>` : ""}</header>`;
+      ${S.tela === "chat" ? "" : S.tela !== "avisos" || !S.form ? `<button class="btn forte" data-acao="novoAviso">+ Novo aviso</button>` : ""}</header>`;
   }
   function faixas() {
     const e = S.emp || {}; let h = "";
@@ -141,6 +143,7 @@
       ${k("Em produção", num(p.pedidos_producao), num(p.pedidos_prontos) + " pronto(s) p/ retirar", "var(--verde)")}
       ${k("Avisos no ar", num(p.avisos_ativos), num(p.vistos) + " vezes vistos", "var(--ciano)")}
       ${k("Vidraceiros atendidos", num(p.vidraceiros), num(p.cliques) + " cliques nos avisos", "var(--roxo)")}
+      ${k("Mensagens no chat", num(p.msgs_nao_lidas), p.msgs_nao_lidas ? '<a href="#chat" style="color:inherit">responder agora</a>' : "nenhuma esperando", "var(--azul)")}
     </section>
     <section class="duas">
       <div class="cartao"><h2>Pedidos em aberto</h2>
@@ -260,7 +263,7 @@
         <label class="campo">Previsão<input type="date" name="previsao" value="${esc(p.previsao || "")}"></label>
         <label class="campo" style="flex:2;min-width:200px">Recado para o vidraceiro<input name="resposta" maxlength="300" value="${esc(p.resposta || "")}" placeholder="Ex.: Fica pronto quarta à tarde"></label>
         <button class="btn forte" data-acao="salvarPedido" data-id="${p.id}">Salvar</button>
-        ${fone ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${fone.length <= 11 ? "55" + fone : fone}">Chamar</a>` : ""}
+        <button class="btn" data-acao="chatPedido" data-id="${p.id}">${IC.chat.replace("<svg", '<svg width="18" height="18"')}Conversar</button>
       </div></article>`;
   }
   async function salvarPedido(id, bt) {
@@ -272,6 +275,73 @@
       const p = (S.pedidos || []).find((x) => String(x.id) === String(id)); if (p) Object.assign(p, { status: st, previsao: pr || null, resposta: re || null });
       S.painel = null; toast(`Pedido nº ${id}: ${STATUS[st]}. O vidraceiro já vê a mudança.`); casca(corpoPedidos());
     } catch (e) { bt.disabled = false; if (e.message !== "__sessao") toast(e.message); }
+  }
+
+  /* ---------- chat com os vidraceiros ---------- */
+  function telaChat() {
+    casca(corpoChat());
+    carregarConvs();
+    if (S.conv) abrirConvPortal(S.conv, true);
+  }
+  function corpoChat() {
+    return `<div class="chat-grade ${S.conv ? "aberta" : ""}">
+      <div class="cartao chat-lista"><h2>Conversas</h2><div id="listaConvs">${htmlConvs()}</div></div>
+      <div class="cartao chat-conv">${S.conv ? htmlConvAberta() : `<div class="vazio" style="margin:auto">Escolha uma conversa.<br>Os vidraceiros falam com você pelo Chat RMD do Orça-Vidros.</div>`}</div></div>`;
+  }
+  function htmlConvs() {
+    if (!S.convs) return `<div class="vazio">Carregando…</div>`;
+    if (!S.convs.length) return `<div class="vazio">Nenhuma conversa ainda.<br>Quando um vidraceiro mandar mensagem pelo Orça-Vidros, ela aparece aqui. Você também pode puxar conversa pelo botão "Conversar" de um pedido.</div>`;
+    return `<div class="lista">${S.convs.map((c) => `<button class="linha-conv ${String(S.conv) === String(c.id) ? "sel" : ""} ${c.nao_lidas ? "nao-lida" : ""}" data-acao="abrirConv" data-id="${c.id}">
+      <span class="ava">${esc(iniciais(c.nome))}</span><span class="meio"><b>${esc(c.nome)}</b><small>${esc(c.ultima_txt || "")}</small></span>
+      <span class="dir"><small>${horaBR(c.ultima_em).split(" ")[1]}</small>${c.nao_lidas ? `<span class="num">${c.nao_lidas}</span>` : ""}</span></button>`).join("")}</div>`;
+  }
+  async function carregarConvs() {
+    try { S.convs = await comToken("rede_emp_conversas"); const l = $("#listaConvs"); if (l) l.innerHTML = htmlConvs(); } catch (e) { if (e.message !== "__sessao") toast(e.message); }
+  }
+  function htmlConvAberta() {
+    const inf = S.info[S.conv] || {};
+    return `<div class="conv-topo"><button class="btn peq so-cel" data-acao="fecharConv" aria-label="Voltar para as conversas">‹</button><span class="ava">${esc(iniciais(inf.nome || "…"))}</span><div style="flex:1;min-width:0"><b>${esc(inf.nome || "Carregando…")}</b><div class="dica">${esc(inf.sub || "")}${inf.fone ? " · " + esc(inf.fone) : ""}</div></div></div>
+      <div class="msgs" id="msgs">${htmlMsgs()}</div>
+      <form class="compor" id="fMsg"><label style="flex:1"><span class="sr">Mensagem</span><textarea id="txtMsg" rows="1" maxlength="1000" placeholder="Escreva para o vidraceiro"></textarea></label><button class="btn forte" aria-label="Enviar">${IC.enviar}</button></form>`;
+  }
+  function htmlMsgs() {
+    const l = S.msgs[S.conv]; if (!l) return `<div class="vazio">Carregando…</div>`;
+    if (!l.length) return `<div class="vazio">Nenhuma mensagem ainda.</div>`;
+    const lido = (S.info[S.conv] || {}).lido_outro || 0;
+    return l.map((m) => `<div class="msg ${m.eu ? "eu" : ""}">${m.pedido_id ? `<a class="msg-ped" href="#pedidos">📋 Pedido nº ${m.pedido_id}</a>` : ""}${m.texto ? `<div>${esc(m.texto)}</div>` : ""}<div class="msg-hora">${horaBR(m.criado_em)}${m.eu ? ` <span class="${m.id <= lido ? "lida" : ""}">${m.id <= lido ? "✓✓" : "✓"}</span>` : ""}</div></div>`).join("");
+  }
+  async function abrirConvPortal(id, primeira) {
+    clearInterval(S.tChat); S.conv = id;
+    if (!primeira) casca(corpoChat());
+    ligarCompor();
+    await puxar(true);
+    S.tChat = setInterval(() => { if (!document.hidden && S.tela === "chat") puxar(false); }, 4000);
+  }
+  async function puxar(primeira) {
+    const id = S.conv; if (!id) return;
+    const l = S.msgs[id] || [], ult = !primeira && l.length ? l[l.length - 1].id : 0;
+    let r; try { r = await comToken("rede_emp_mensagens", { p_conv: Number(id), p_depois: ult }); } catch (e) { if (e.message !== "__sessao") toast(e.message); return; }
+    if (S.conv !== id) return;
+    const novos = r.msgs.filter((m) => m.id > ult), mudouLido = (S.info[id] || {}).lido_outro !== r.lido_outro, sem = !S.info[id];
+    S.info[id] = { nome: r.nome, sub: r.sub, fone: r.fone, lido_outro: r.lido_outro };
+    if (primeira || novos.length || mudouLido) {
+      S.msgs[id] = primeira ? r.msgs : l.concat(novos);
+      if (sem) { const t = $(".conv-topo"); if (t) { t.querySelector("b").textContent = r.nome; t.querySelector(".dica").textContent = r.sub + (r.fone ? " · " + r.fone : ""); t.querySelector(".ava").textContent = iniciais(r.nome); } }
+      const box = $("#msgs"); if (!box) return; const fim = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      box.innerHTML = htmlMsgs(); if (primeira || fim || novos.some((m) => m.eu)) box.scrollTop = box.scrollHeight;
+      if (primeira || novos.some((m) => !m.eu)) { carregarConvs(); comToken("rede_painel").then((p) => { S.painel = p; const n = document.querySelector('.item-menu[href="#chat"] .num'); if (n && !p.msgs_nao_lidas) n.remove(); }).catch(() => {}); }
+    }
+  }
+  function ligarCompor() {
+    const f = $("#fMsg"); if (!f) return;
+    const t = $("#txtMsg"); const aj = () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 150) + "px"; }; t.addEventListener("input", aj);
+    t.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); f.requestSubmit(); } });
+    f.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); const txt = t.value.trim(); if (!txt) return;
+      const b = f.querySelector("button"); b.disabled = true;
+      try { await comToken("rede_emp_enviar", { p_conv: Number(S.conv), p_texto: txt }); t.value = ""; aj(); await puxar(false); } catch (e) { if (e.message !== "__sessao") toast(e.message); }
+      b.disabled = false; t.focus();
+    });
   }
 
   /* ---------- minha empresa ---------- */
@@ -335,6 +405,9 @@
     else if (ac === "excluirAviso") { if (await confirmar("Excluir este aviso?", "Ele some da tela dos vidraceiros e os números de vistos e cliques são apagados.", "Excluir")) { try { await comToken("rede_aviso_excluir", { p_id: Number(a.dataset.id) }); S.form = null; S.avisos = null; toast("Aviso excluído."); render(); } catch (e) { if (e.message !== "__sessao") toast(e.message); } } }
     else if (ac === "filtro") { S.filtro = a.dataset.f; casca(corpoPedidos()); }
     else if (ac === "salvarPedido") { salvarPedido(a.dataset.id, a); }
+    else if (ac === "abrirConv") { abrirConvPortal(a.dataset.id, false); }
+    else if (ac === "fecharConv") { clearInterval(S.tChat); S.conv = null; casca(corpoChat()); }
+    else if (ac === "chatPedido") { try { const r = await comToken("rede_emp_conversa_pedido", { p_pedido: Number(a.dataset.id) }); S.conv = r.id; if (location.hash !== "#chat") location.hash = "#chat"; else telaChat(); } catch (e) { if (e.message !== "__sessao") toast(e.message); } }
     else if (ac === "tema") { document.documentElement.dataset.tema = a.dataset.t; try { localStorage.setItem("rede_tema", a.dataset.t); } catch (e) {} telaEmpresa(); }
   });
 
@@ -342,9 +415,10 @@
   function render() {
     if (!S.token) return telaEntrada();
     const h = (location.hash || "#painel").slice(1);
-    S.tela = ["painel", "avisos", "pedidos", "empresa"].includes(h) ? h : "painel";
+    S.tela = ["painel", "avisos", "pedidos", "chat", "empresa"].includes(h) ? h : "painel";
     if (S.tela !== "avisos") S.form = null;
-    ({ painel: telaPainel, avisos: telaAvisos, pedidos: telaPedidos, empresa: telaEmpresa })[S.tela]();
+    if (S.tela !== "chat") clearInterval(S.tChat);
+    ({ painel: telaPainel, avisos: telaAvisos, pedidos: telaPedidos, chat: telaChat, empresa: telaEmpresa })[S.tela]();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", () => { S.menu = false; render(); });
@@ -355,6 +429,9 @@
     try {
       const p = await comToken("rede_painel"); const antes = S.novosAntes;
       S.painel = p; S.emp = p.empresa; avisarNovos(p.pedidos_novos);
+      if (S.msgsAntes != null && p.msgs_nao_lidas > S.msgsAntes && S.tela !== "chat") { bip(); toast("💬 Nova mensagem de vidraceiro no chat"); }
+      if (S.msgsAntes !== p.msgs_nao_lidas) { const b = document.querySelector('.item-menu[href="#chat"]'); if (b) { let n = b.querySelector(".num"); if (p.msgs_nao_lidas) { if (!n) { n = document.createElement("span"); n.className = "num"; b.appendChild(n); } n.textContent = p.msgs_nao_lidas; } else if (n) n.remove(); } if (S.tela === "chat") carregarConvs(); }
+      S.msgsAntes = p.msgs_nao_lidas;
       if (antes != null && p.pedidos_novos !== antes) {
         S.pedidos = await comToken("rede_pedidos_meus");
         const ocupado = document.activeElement && document.activeElement.closest("form, .pedido");
