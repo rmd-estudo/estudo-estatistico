@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RMD Rede Vidro · Portal da fábrica</title>
+<meta name="description" content="Portal das fábricas, têmperas e distribuidoras da RMD Rede Vidro: avisos para os vidraceiros e pedidos de produção.">
+<meta name="theme-color" content="#050D1C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css?v=1">
+<script>try{var t=localStorage.getItem("rede_tema");if(t)document.documentElement.dataset.tema=t;}catch(e){}</script>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<div id="toast" role="status"></div>
+<script src="app.js?v=1"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    var tinha = !!navigator.serviceWorker.controller, recarregou = false;
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) {
+      r.update();
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) r.update(); });
+    }).catch(function () {});
+    navigator.serviceWorker.addEventListener("controllerchange", function () { if (tinha && !recarregou) { recarregou = true; location.reload(); } });
+  }
+</script>
+</body>
+</html>

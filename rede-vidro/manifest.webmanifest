@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "RMD Rede Vidro · Portal da fábrica",
+  "short_name": "Rede Vidro",
+  "description": "Avisos para os vidraceiros e pedidos de produção da RMD Rede Vidro.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050D1C",
+  "theme_color": "#050D1C",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-mascaravel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
