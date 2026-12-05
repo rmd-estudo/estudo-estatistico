@@ -32,6 +32,13 @@
     return { ajustes: clone(D.AJUSTES_INICIAIS), orcamentos: [], seq: 0 };
   }
   let banco = carregar();
+  (function limparNaoSalvos() {   // o que não foi salvo (app fechado no meio) não fica guardado
+    let mudou = false;
+    banco.orcamentos.forEach((o) => { const n = o.pecas.length; o.pecas = o.pecas.filter((p) => !p.naoSalvo); if (o.pecas.length !== n) mudou = true; });
+    const n = banco.orcamentos.length; banco.orcamentos = banco.orcamentos.filter((o) => !o.naoSalvo);
+    if (banco.orcamentos.length !== n) { mudou = true; banco.seq = banco.orcamentos.reduce((m, o) => Math.max(m, o.num || 0), 0); }
+    if (mudou) try { localStorage.setItem(CHAVE, JSON.stringify(banco)); } catch (e) {}
+  })();
   const aj = () => banco.ajustes;
   function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(banco)); } catch (e) { aviso("Não deu para salvar: memória do aparelho cheia."); } }
   window.OV_APP = { ajustes: aj };
@@ -72,7 +79,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "16";
+  const VERSAO = "17";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -632,7 +639,7 @@
     <section class="card bloco"><label class="campo">Observação para a têmpera (furos, recortes)<input data-alvo="peca" data-campo="obs" value="${esc(p.obs)}" placeholder="Ex.: recorte para tomada a 1,10 m do piso"></label></section>
     <div id="painel" class="bloco">${painelTecnico(p)}</div>
     <div class="linha-btns bloco"><button class="btn" data-acao="dupPeca">${I.copiar}Duplicar peça</button><button class="btn perigo" data-acao="delPeca">${I.lixo}Excluir peça</button></div>
-    <div class="rodape-fixo"><div><div class="tot"><b id="totPeca">${R$(C.calcular(p, aj()).precos.total)}</b><span>esta peça</span></div><a class="btn forte" href="#orc/${o.id}">Salvar peça</a></div></div>`;
+    <div class="rodape-fixo"><div><div class="tot"><b id="totPeca">${R$(C.calcular(p, aj()).precos.total)}</b><span>esta peça</span></div><button type="button" class="btn forte" data-acao="salvarPeca">Salvar peça</button></div></div>`;
   }
 
   function painelTecnico(p) {
@@ -1383,6 +1390,8 @@
     app.innerHTML = html;
     render.mesma = location.hash;
     window.scrollTo(0, y);
+    // alguns celulares deixam "restos" da tela anterior (faixas riscadas): força redesenhar a tela inteira
+    app.classList.add("repintar"); requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove("repintar")));
     caber();
     if ($("#tempo")) buscarTempo();
     if ($("#palco")) { carrossel(); redeBuscar(false); } else clearTimeout(carr.t);
@@ -1398,7 +1407,38 @@
     });
   }
   window.addEventListener("resize", () => { clearTimeout(caber.t); caber.t = setTimeout(caber, 120); });
-  window.addEventListener("hashchange", () => { render.mesma = null; render(); });
+  // guarda: saiu de uma peça nova sem apertar "Salvar peça" → pergunta antes
+  const guarda = { ultimo: location.hash, pular: false };
+  function descartarOrc(o) { banco.orcamentos = banco.orcamentos.filter((x) => x !== o); if (o.num === banco.seq) banco.seq--; salvar(); }
+  function perguntarSalvar(o, idx, de) {
+    const p = o.pecas[idx], novoOrcamento = !!o.naoSalvo;
+    const f = document.createElement("div"); f.className = "folha-fundo";
+    f.innerHTML = `<div class="folha" role="dialog" aria-modal="true" aria-label="Salvar?">
+      <h2>${novoOrcamento ? "Salvar este orçamento?" : "Salvar esta peça?"}</h2>
+      <p class="suave" style="margin:0">Você saiu sem apertar <b>Salvar peça</b>. O que quer fazer?</p>
+      <button class="btn forte cheio" data-r="salvar">Salvar</button>
+      <button class="btn perigo cheio" data-r="descartar">Não salvar</button>
+      <button class="btn cheio" data-r="voltar">Continuar editando</button></div>`;
+    document.body.appendChild(f);
+    f.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-r]"); if (!b && ev.target !== f) return;
+      const r = b ? b.dataset.r : "voltar"; f.remove();
+      if (r === "voltar") { history.replaceState(null, "", de); guarda.ultimo = de; return; }
+      if (r === "salvar") { delete p.naoSalvo; delete o.naoSalvo; salvar(); aviso(novoOrcamento ? "Orçamento salvo." : "Peça salva."); }
+      else { o.pecas.splice(idx, 1); if (o.naoSalvo && !o.pecas.length) descartarOrc(o); else salvar(); aviso("Não foi salvo."); }
+      if (!orc(location.hash.split("/")[1]) && /^#(orc|peca|ver|serv|os|tempera)\//.test(location.hash)) { guarda.pular = true; location.hash = "#inicio"; return; }
+      render.mesma = null; render();
+    });
+  }
+  window.addEventListener("hashchange", () => {
+    const de = guarda.ultimo; guarda.ultimo = location.hash;
+    if (guarda.pular) { guarda.pular = false; }
+    else {
+      const m = /^#peca\/([^/]+)\/(\d+)/.exec(de);
+      if (m && location.hash !== de) { const o = orc(m[1]), p = o && o.pecas[+m[2]]; if (p && p.naoSalvo) { perguntarSalvar(o, +m[2], de); return; } }
+    }
+    render.mesma = null; render();
+  });
 
   // ------------------------------------------------------------------ ações
   function setCaminho(obj, caminho, valor) { const ks = caminho.split("."); let o = obj; ks.slice(0, -1).forEach((k) => { o = o[k] = o[k] || {}; }); o[ks[ks.length - 1]] = valor; }
@@ -1421,8 +1461,8 @@
     async buscarFabricas(el) { el.disabled = true; el.textContent = "Buscando…"; await redeBuscarEmpresas(true); render(); if (!redeEmpresas().length) aviso("Nenhuma fábrica encontrada agora."); },
     async atualizarPedidosRede(el) { const o = orc(location.hash.split("/")[1]); if (!o) return; el.disabled = true; el.textContent = "Conferindo…"; const m = await redeAtualizarPedidos(o, true); if (!m) { render(); aviso("Sem novidade no pedido."); } },
     async atualizarAvisos(el) { el.disabled = true; el.textContent = "Buscando…"; await redeBuscar(true); render(); aviso(redeAvisos().length ? "Avisos atualizados." : "Nenhum aviso novo."); },
-    novo() { const o = novoOrc(); o.pecas.push(pecaPadrao()); salvar(); location.hash = `#peca/${o.id}/0`; },
-    novoVoz() { const o = novoOrc(); o.pecas.push(pecaPadrao()); salvar(); location.hash = `#peca/${o.id}/0`; setTimeout(() => ouvir(), 300); },
+    novo() { const o = novoOrc(); o.naoSalvo = true; o.pecas.push(Object.assign(pecaPadrao(), { naoSalvo: true })); salvar(); location.hash = `#peca/${o.id}/0`; },
+    novoVoz() { const o = novoOrc(); o.naoSalvo = true; o.pecas.push(Object.assign(pecaPadrao(), { naoSalvo: true })); salvar(); location.hash = `#peca/${o.id}/0`; setTimeout(() => ouvir(), 300); },
     addServ() { const o = orc(location.hash.split("/")[1]); o.servicos = o.servicos || []; o.servicos.push(novoServico()); salvar(); location.hash = `#serv/${o.id}/${o.servicos.length - 1}`; },
     svOnde(el) { if (!ctxServ) return; ctxServ.s.onde = el.dataset.valor; salvar(); render(); },
     svQtd(el) { if (!ctxServ) return; const s = ctxServ.s, t = el.dataset.tipo; s[t] = s[t] || {}; const a = t === "pecas" ? D.ACESSORIOS.find((x) => x.id === el.dataset.id) : null; const passo = a && a.un === "m" ? 0.5 : 1; s[t][el.dataset.id] = Math.max(0, (+s[t][el.dataset.id] || 0) + passo * +el.dataset.d); if (!s[t][el.dataset.id]) delete s[t][el.dataset.id]; salvar(); render(); },
@@ -1431,7 +1471,7 @@
     resetValor(el) { const ob = donoObj(el.dataset.dono); if (ob && ob.valores) { delete ob.valores[el.dataset.chave]; salvar(); render(); } },
     addExtra(el) { const ob = donoObj(el.dataset.dono); if (!ob) return; ob.extras = ob.extras || []; ob.extras.push({ nome: "", valor: 0 }); salvar(); render(); setTimeout(() => { const ins = document.querySelectorAll(`input[data-alvo="extra"][data-dono="${el.dataset.dono}"][data-campo="nome"]`); if (ins.length) ins[ins.length - 1].focus(); }, 30); },
     delExtra(el) { const ob = donoObj(el.dataset.dono); if (!ob || !ob.extras) return; ob.extras.splice(+el.dataset.i, 1); salvar(); render(); },
-    addPeca() { const o = orc(location.hash.split("/")[1]); const ult = o.pecas[o.pecas.length - 1]; const p = pecaPadrao(ult ? ult.modeloId : "box-fm"); if (ult) { p.vidro = clone(ult.vidro); p.ferragem = ult.ferragem; } o.pecas.push(p); salvar(); location.hash = `#peca/${o.id}/${o.pecas.length - 1}`; },
+    addPeca() { const o = orc(location.hash.split("/")[1]); const ult = o.pecas[o.pecas.length - 1]; const p = pecaPadrao(ult ? ult.modeloId : "box-fm"); if (ult) { p.vidro = clone(ult.vidro); p.ferragem = ult.ferragem; } p.naoSalvo = true; o.pecas.push(p); salvar(); location.hash = `#peca/${o.id}/${o.pecas.length - 1}`; },
     grupo(el) { const g = el.dataset.valor; const m = D.MODELOS.find((x) => x.grupo === g); ACOES.modelo({ dataset: { valor: m.id } }); },
     modelo(el) {
       const { o, idx, p } = ctxPeca; const novo = pecaPadrao(el.dataset.valor);
@@ -1440,6 +1480,7 @@
       const ma = C.modelo(p.modeloId), mb = C.modelo(novo.modeloId);
       if (ma.tipo === mb.tipo && ma.grupo === mb.grupo) { novo.L = p.L; novo.A = p.A; }
       if (ma.grupo === mb.grupo && mb.tipo !== "espelho" && ma.tipo !== "espelho" && mb.tipo !== "guarda") novo.vidro = clone(p.vidro);
+      if (p.naoSalvo) novo.naoSalvo = true;
       o.pecas[idx] = novo; salvar(); render();
     },
     set(el) {
@@ -1450,8 +1491,9 @@
       if (c === "puxador.tipo") { const px = D.PUXADORES.find((x) => x.id === v); p.puxador.cm = px.tamanhos ? (px.tamanhos.find((t) => t.cm === 40) || px.tamanhos[0]).cm : 0; }
       salvar(); render();
     },
-    dupPeca() { const { o, p } = ctxPeca; o.pecas.push(clone(p)); salvar(); aviso("Peça duplicada."); location.hash = `#peca/${o.id}/${o.pecas.length - 1}`; },
-    delPeca() { const { o, idx } = ctxPeca; if (!confirm("Excluir esta peça do orçamento?")) return; o.pecas.splice(idx, 1); salvar(); location.hash = `#orc/${o.id}`; },
+    dupPeca() { const { o, p } = ctxPeca; delete p.naoSalvo; delete o.naoSalvo; o.pecas.push(Object.assign(clone(p), { naoSalvo: true })); salvar(); aviso("Peça duplicada."); location.hash = `#peca/${o.id}/${o.pecas.length - 1}`; },
+    salvarPeca() { const { o, p } = ctxPeca; delete p.naoSalvo; delete o.naoSalvo; salvar(); guarda.pular = true; location.hash = `#orc/${o.id}`; aviso("Peça salva."); },
+    delPeca() { const { o, idx } = ctxPeca; if (!confirm("Excluir esta peça do orçamento?")) return; o.pecas.splice(idx, 1); if (o.naoSalvo && !o.pecas.length) { descartarOrc(o); guarda.pular = true; location.hash = "#inicio"; return; } salvar(); guarda.pular = true; location.hash = `#orc/${o.id}`; },
     status(el) {
       const o = orc(location.hash.split("/")[1]), antes = o.status; o.status = el.dataset.valor; salvar(); render();
       if (o.status === "aprovado" && antes !== "aprovado") avisoAprovado(o);
@@ -1587,7 +1629,7 @@
     const r = new SR(); r.lang = "pt-BR"; r.interimResults = false; r.maxAlternatives = 1;
     const bt = $("#btVoz"); if (bt) bt.classList.add("voz-on");
     aviso("Pode falar: ex. \"box de correr 1,20 por 1,90, 8 milímetros incolor, ferragem preta\"");
-    r.onresult = (e) => { const txt = e.results[0][0].transcript; const { o, idx, p } = ctxPeca; o.pecas[idx] = interpretar(txt, p); salvar(); render(); aviso("Entendi: " + txt); };
+    r.onresult = (e) => { const txt = e.results[0][0].transcript; const { o, idx, p } = ctxPeca; o.pecas[idx] = interpretar(txt, p); if (p.naoSalvo) o.pecas[idx].naoSalvo = true; salvar(); render(); aviso("Entendi: " + txt); };
     r.onerror = () => aviso("Não ouvi. Toque no microfone e fale de novo.");
     r.onend = () => { const b = $("#btVoz"); if (b) b.classList.remove("voz-on"); };
     r.start();

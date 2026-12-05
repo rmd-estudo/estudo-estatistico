@@ -502,3 +502,6 @@ body.em-conversa #app { padding-bottom: 0; }
 /* v16: a "onda de luz" do toque fica sempre dentro do botão (antes escapava das pílulas e borrava a tela em alguns celulares) */
 .pilula, .btn-ico, .item, .menu a { position: relative; overflow: hidden; isolation: isolate; }
 .onda { z-index: 0; }
+
+/* v17: força o celular a redesenhar a tela inteira depois de trocar o conteúdo */
+#app.repintar { opacity: .999; }
