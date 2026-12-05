@@ -498,3 +498,7 @@ body.em-conversa #app { padding-bottom: 0; }
 .estrelas { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
 .estrelas button { width: 48px; height: 48px; border: 0; background: none; font-size: 32px; color: #ffc857; cursor: pointer; transition: transform .15s; }
 .estrelas button:hover, .estrelas button:focus-visible { transform: scale(1.2); }
+
+/* v16: a "onda de luz" do toque fica sempre dentro do botão (antes escapava das pílulas e borrava a tela em alguns celulares) */
+.pilula, .btn-ico, .item, .menu a { position: relative; overflow: hidden; isolation: isolate; }
+.onda { z-index: 0; }

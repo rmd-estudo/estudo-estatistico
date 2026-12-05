@@ -72,7 +72,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "14";
+  const VERSAO = "16";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -467,7 +467,7 @@
 
   // efeito de toque (onda de luz) em todos os botões
   document.addEventListener("pointerdown", (ev) => {
-    const b = ev.target.closest(".btn, .menu a, .pilula, .btn-ico, .item"); if (!b) return;
+    const b = ev.target.closest(".btn, .menu a, .pilula, .btn-ico, .item"); if (!b || b.dataset.acao === "grupo" || b.dataset.acao === "modelo") return;   // botões que redesenham a tela na hora: sem onda
     const r = b.getBoundingClientRect(), o = document.createElement("span"), t = Math.max(r.width, r.height) * 2;
     o.className = "onda"; o.style.cssText = `width:${t}px;height:${t}px;left:${ev.clientX - r.left - t / 2}px;top:${ev.clientY - r.top - t / 2}px`;
     b.appendChild(o); setTimeout(() => o.remove(), 650);
