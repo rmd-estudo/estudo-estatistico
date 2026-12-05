@@ -503,8 +503,8 @@ body.em-conversa #app { padding-bottom: 0; }
 .pilula, .btn-ico, .item, .menu a { position: relative; overflow: hidden; isolation: isolate; }
 .onda { z-index: 0; }
 
-/* v17: força o celular a redesenhar a tela inteira depois de trocar o conteúdo */
-#app.repintar { opacity: .999; }
+/* v19: a tela inteira numa camada própria — corrige o borrão/tremida ao trocar de grupo em alguns celulares (testado num realme com Chrome) */
+#app { will-change: transform; }
 
 /* v18: desenhos pequenos como imagem fixa */
 .mini-img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }

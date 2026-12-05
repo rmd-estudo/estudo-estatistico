@@ -79,7 +79,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "18";
+  const VERSAO = "19";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -1394,8 +1394,9 @@
     app.innerHTML = html;
     render.mesma = location.hash;
     window.scrollTo(0, y);
-    // alguns celulares deixam "restos" da tela anterior (faixas riscadas): força redesenhar a tela inteira
-    app.classList.add("repintar"); requestAnimationFrame(() => requestAnimationFrame(() => app.classList.remove("repintar")));
+    // a tela fica numa camada própria (ver #app no estilo) — o rodapé fixo sai dela para continuar preso embaixo
+    document.querySelectorAll("body > .rodape-fixo").forEach((x) => x.remove());
+    const rod = app.querySelector(".rodape-fixo"); if (rod) document.body.appendChild(rod);
     caber();
     if ($("#tempo")) buscarTempo();
     if ($("#palco")) { carrossel(); redeBuscar(false); } else clearTimeout(carr.t);
