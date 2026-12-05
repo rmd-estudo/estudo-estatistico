@@ -79,7 +79,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "17";
+  const VERSAO = "18";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -89,7 +89,11 @@
     const pux = m.tipo === "correr" || m.tipo === "canto" ? (m.grupo === "janela" || m.id === "sacada" ? { tipo: "concha", cm: 0 } : m.grupo === "box" ? { tipo: "box1", cm: 0 } : { tipo: "tubH", cm: 40 }) : m.tipo === "pivotante" ? (m.grupo === "box" ? { tipo: "box1", cm: 0 } : { tipo: "tubH", cm: m.grupo === "porta" ? 60 : 40 }) : m.tipo === "maxim" || m.tipo === "basculante" ? { tipo: "janela", cm: 0 } : m.tipo === "camarao" ? { tipo: m.grupo === "box" ? "box1" : "botao", cm: 0 } : { tipo: "nenhum", cm: 0 };
     return { modeloId: m.id, ambiente: "", L: m.L, A: m.A, L2: m.L2 || 900, nFolhas: m.mm ? 4 : (m.folhas || m.divisoes || (m.padrao ? m.padrao.length : 1)), lado: "dir", qtd: 1, vidro, puxador: m.grupo === "mesa" || m.tipo === "espelho" ? { tipo: "nenhum", cm: 0 } : pux, ferragem: "preto", roldanaId: "auto", obs: "", forma: "retangular", borda: "lapidado", acessorios: (m.acess || []).map(([id, qtd]) => ({ id, qtd })) };
   }
-  function mini(p, w, h) { const c = C.calcular(p, aj()); return DES.desenhar(p, c, { w: w || 84, h: h || 66, mini: true, cotas: false }); }
+  function mini(p, w, h) {   // desenho pequeno vira imagem pronta (alguns celulares tremiam e borravam a tela com o desenho vivo)
+    const c = C.calcular(p, aj()); w = w || 84; h = h || 66;
+    const svg = DES.desenhar(p, c, { w, h, mini: true, cotas: false }).replace('width="100%"', `width="${w}" height="${h}"`);
+    return `<img class="mini-img" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" width="${w}" height="${h}" alt="" decoding="sync" draggable="false">`;
+  }
 
 
   // ------------------------------------------------------------------ vitrine da empresa (topo da entrada)

@@ -505,3 +505,6 @@ body.em-conversa #app { padding-bottom: 0; }
 
 /* v17: força o celular a redesenhar a tela inteira depois de trocar o conteúdo */
 #app.repintar { opacity: .999; }
+
+/* v18: desenhos pequenos como imagem fixa */
+.mini-img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
