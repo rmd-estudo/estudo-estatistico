@@ -1438,7 +1438,7 @@
       // mantém o que já foi escolhido quando faz sentido
       novo.ambiente = p.ambiente; novo.qtd = p.qtd; novo.ferragem = p.ferragem; novo.obs = p.obs;
       const ma = C.modelo(p.modeloId), mb = C.modelo(novo.modeloId);
-      if (ma.tipo === mb.tipo) { novo.L = p.L; novo.A = p.A; }
+      if (ma.tipo === mb.tipo && ma.grupo === mb.grupo) { novo.L = p.L; novo.A = p.A; }
       if (ma.grupo === mb.grupo && mb.tipo !== "espelho" && ma.tipo !== "espelho" && mb.tipo !== "guarda") novo.vidro = clone(p.vidro);
       o.pecas[idx] = novo; salvar(); render();
     },

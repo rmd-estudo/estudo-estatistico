@@ -29,7 +29,8 @@
     const pad = op.mini ? 6 : 34, padTop = op.mini ? 6 : 38, padBase = op.mini ? 6 : (op.cotas ? 58 : 22);
     const gapV = op.mini ? 8 : 40;
     const totalL = vistas.reduce((s, v) => s + v.L, 0);
-    const s = Math.min((op.w - 2 * pad - gapV * (vistas.length - 1)) / totalL, (op.h - padTop - padBase) / A);
+    const extraR = op.mini || !op.cotas ? 0 : 26;   // espaço da cota da altura à direita
+    const s = Math.min((op.w - 2 * pad - extraR - gapV * (vistas.length - 1)) / totalL, (op.h - padTop - padBase) / A);
     const fs = op.mini ? 0 : Math.max(9, Math.min(13, op.w / 34));
 
     let svg = `<svg viewBox="0 0 ${op.w} ${op.h}" width="100%" role="img" aria-label="${esc(m.nome)} ${p.L} por ${p.A} milímetros" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif">`;
@@ -38,7 +39,7 @@
     svg += `<pattern id="${id}h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${K.parede}" stroke-width="2"/></pattern></defs>`;
 
     const larguraDesenho = totalL * s + gapV * (vistas.length - 1);
-    let ox = (op.w - larguraDesenho) / 2;
+    let ox = (op.w - larguraDesenho - extraR) / 2;
     const oy = padTop + ((op.h - padTop - padBase) - A * s) / 2;
 
     vistas.forEach((v, vi) => {
