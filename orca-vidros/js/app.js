@@ -79,7 +79,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "19";
+  const VERSAO = "20";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -346,7 +346,7 @@
     const b = $(".num-chat"); if (b) { if (n) b.textContent = n; else b.remove(); } else if (n && $(".menu-chat")) $(".menu-chat").insertAdjacentHTML("beforeend", `<em class="num-rede num-chat">${n}</em>`);
     if (subiu && !/^#(conversa|chat)/.test(location.hash)) aviso("💬 Nova mensagem no Chat RMD");
   }
-  setInterval(async () => { if (document.hidden || !redeLigada() || !chatSessao() || /^#conversa/.test(location.hash)) return; try { marcarNao(await chatRpc("rede_vid_nao_lidas", {})); if (location.hash === "#chat") carregarConversas(); } catch (e) {} }, 45000);
+  setInterval(async () => { if (document.hidden || !redeLigada() || !chatSessao() || /^#conversa/.test(location.hash)) return; try { marcarNao(await chatRpc("rede_vid_nao_lidas", {})); if (location.hash === "#chat") carregarConversas(); } catch (e) {} }, 90000 /* 06/12/2026: era 45 s; metade das consultas */);
 
   function telaChat(sub) {
     if (sub === "novo") return telaChatNovo();
@@ -430,6 +430,7 @@
     let r; try { r = await chatRpc("rede_vid_mensagens", { p_conv: +id, p_depois: primeira ? 0 : ult }); } catch (e) { if (primeira) { const m = $("#msgs"); if (m) m.innerHTML = `<p class="suave" style="text-align:center">${esc(e.message)}</p>`; } return; }
     if (location.hash !== "#conversa/" + id) return;
     const novos = primeira ? r.msgs : r.msgs.filter((m) => m.id > ult);
+    if (novos.length) CH.ativo = Date.now();
     const mudouLido = (CH.info[id] || {}).lido_outro !== r.lido_outro || JSON.stringify((CH.info[id] || {}).atend) !== JSON.stringify(r.atend);
     CH.info[id] = { nome: r.nome, sub: r.sub, tipo: r.tipo, lido_outro: r.lido_outro, cod: r.empresa_cod, atend: r.atend, horario: r.horario };
     const fx = $("#faixaAt"); if (fx) fx.innerHTML = htmlFaixaAt(id);
@@ -446,11 +447,16 @@
     if (CH.conv === id && CH.t) return;
     chatParar(); CH.conv = id;
     puxarMsgs(id, true).then(() => { if (!CH.msgs[id]) return; chatRpc("rede_vid_nao_lidas", {}).then(marcarNao).catch(() => {}); });
-    CH.t = setInterval(() => { if (!document.hidden) puxarMsgs(id, false); }, 4000);
-    const t = $("#txtMsg"); if (t) { const aj2 = () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; }; t.addEventListener("input", aj2); aj2();
+    /* 06/12/2026 (ritmo inteligente): 4 s com a conversa ativa, 8 s depois de 1 min parada, 15 s depois de 5 min.
+       Mensagem nova (dos dois lados) ou digitar volta para 4 s. */
+    CH.ativo = Date.now();
+    const ritmo = () => { const p = Date.now() - (CH.ativo || 0); return p < 60000 ? 4000 : p < 300000 ? 8000 : 15000; };
+    const passo = () => { CH.t = setTimeout(async () => { if (CH.conv !== id || !CH.t) return; if (!document.hidden) await puxarMsgs(id, false); if (CH.conv === id && CH.t) passo(); }, ritmo()); };
+    passo();
+    const t = $("#txtMsg"); if (t) { const aj2 = () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; }; t.addEventListener("input", aj2); t.addEventListener("input", () => { CH.ativo = Date.now(); }); aj2();
       t.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey && window.matchMedia("(pointer:fine)").matches) { ev.preventDefault(); t.form.requestSubmit(); } }); }
   }
-  function chatParar() { clearInterval(CH.t); CH.t = null; CH.conv = null; }
+  function chatParar() { clearTimeout(CH.t); clearInterval(CH.t); CH.t = null; CH.conv = null; }
   async function chatEnviar(f) {
     const id = f.dataset.conv, t = $("#txtMsg"), txt = t.value.trim(), pend = CH.pendente;
     if (!txt && !(pend && pend.pedido)) return;

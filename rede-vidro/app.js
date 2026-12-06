@@ -1,7 +1,7 @@
 /* RMD Rede Vidro · Portal da fábrica / distribuidora */
 (function () {
   "use strict";
-  const VERSAO = 4;
+  const VERSAO = 5;
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
   const ZAP_RMD = "5579988653766";
   const GUARDA = "rede_sessao";
@@ -294,7 +294,7 @@
     casca(corpoAtend());
     if (!S.cfg) carregarCfg().then(() => { const l = $("#filtroFila"); if (l) l.innerHTML = htmlFiltroFilas(); });
     carregarCaixa();
-    clearInterval(S.tLista); S.tLista = setInterval(() => { if (!document.hidden && S.tela === "chat") carregarCaixa(); }, 8000);
+    clearInterval(S.tLista); S.tLista = setInterval(() => { if (!document.hidden && S.tela === "chat") carregarCaixa(); }, 15000); /* 06/12/2026: era 8 s */
     if (S.conv) abrirConvPortal(S.conv, true);
   }
   function corpoAtend() {
@@ -377,14 +377,22 @@
     if (!primeira) { const g = $(".at-grade"); if (g) { g.classList.add("aberta"); $("#painelConv").innerHTML = htmlConvAberta(); $("#fichaAt").innerHTML = htmlFicha(); document.querySelectorAll(".linha-conv").forEach((b) => b.classList.toggle("sel", b.dataset.id === String(id))); } else casca(corpoAtend()); }
     ligarCompor();
     await puxarAt(true);
-    S.tChat = setInterval(() => { if (!document.hidden && S.tela === "chat") puxarAt(false); }, 4000);
+    /* 06/12/2026 (ritmo inteligente): 4 s com a conversa ativa, 8 s depois de 1 min parada, 15 s depois de 5 min.
+       Mensagem nova (dos dois lados) ou digitar volta para 4 s. */
+    const gen = (S.chatGen = (S.chatGen || 0) + 1); S.ativoAt = Date.now();
+    if (!S.ouvindoDig) { S.ouvindoDig = true; document.addEventListener("input", (ev) => { if (ev.target && ev.target.id === "txtMsg") S.ativoAt = Date.now(); }); }
+    const ritmo = () => { const p = Date.now() - (S.ativoAt || 0); return p < 60000 ? 4000 : p < 300000 ? 8000 : 15000; };
+    const vale = () => gen === S.chatGen && String(S.conv) === String(id) && S.tela === "chat";
+    const passo = () => { S.tChat = setTimeout(async () => { if (!vale()) return; if (!document.hidden) await puxarAt(false); if (vale()) passo(); }, ritmo()); };
+    passo();
   }
   async function puxarAt(primeira) {
     const id = S.conv; if (!id) return;
     const l = S.msgs[id] || [], ult = !primeira && l.length ? l[l.length - 1].id : 0;
     let r; try { r = await comToken("rede_at_abrir", { p_conv: Number(id), p_depois: ult }); } catch (e) { if (e.message !== "__sessao") { toast(e.message); if (primeira) { S.conv = null; casca(corpoAtend()); } } return; }
     if (String(S.conv) !== String(id)) return;
-    const novos = r.msgs.filter((m) => m.id > ult), mudouAt = JSON.stringify((S.at || {}).atend) !== JSON.stringify(r.atend), mudouLido = (S.at || {}).lido_outro !== r.lido_outro;
+    const novos = r.msgs.filter((m) => m.id > ult); if (novos.length) S.ativoAt = Date.now();
+    const mudouAt = JSON.stringify((S.at || {}).atend) !== JSON.stringify(r.atend), mudouLido = (S.at || {}).lido_outro !== r.lido_outro;
     S.at = { atend: r.atend, ficha: r.ficha, lido_outro: r.lido_outro };
     if (primeira || mudouAt) { const t = $("#txtMsg"), v = t ? t.value : ""; $("#painelConv").innerHTML = htmlConvAberta(); $("#fichaAt").innerHTML = htmlFicha(); ligarCompor(); const t2 = $("#txtMsg"); if (t2 && v) t2.value = v; }
     if (primeira || novos.length || mudouLido || mudouAt) {
