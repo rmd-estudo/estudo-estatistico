@@ -1,7 +1,7 @@
 /* RMD Rede Vidro · Portal da fábrica / distribuidora */
 (function () {
   "use strict";
-  const VERSAO = 3;
+  const VERSAO = 4;
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
   const ZAP_RMD = "5579988653766";
   const GUARDA = "rede_sessao";
@@ -73,8 +73,8 @@
     <main class="entrada">
       <form class="caixa" id="fEntrar" autocomplete="on">
         <div class="marca"><img src="icones/icone-192.png" alt=""><div><b>RMD <span>Rede Vidro</span></b><small>Portal da fábrica e distribuidora</small></div></div>
-        <label class="campo">Código da empresa<input name="codigo" autocapitalize="characters" required placeholder="Ex.: RV12345"></label>
-        <label class="campo">Usuário do atendente<input name="usuario" autocomplete="username" autocapitalize="none" placeholder="Deixe em branco se for o responsável"></label>
+        <label class="campo">Código da empresa<input name="codigo" autocomplete="username" autocapitalize="characters" spellcheck="false" required placeholder="Ex.: RV12345"></label>
+        <details class="sou-atendente" style="margin:-4px 0 12px"><summary style="cursor:pointer;color:var(--tx2, #9fb0c8);font-size:14px;padding:6px 0">Sou atendente (tenho usuário próprio)</summary><label class="campo">Usuário do atendente<input name="usuario" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: carla"></label></details>
         <label class="campo">Senha<input name="senha" type="password" autocomplete="current-password" required></label>
         <div class="erro" id="eErro">${esc(msg || "")}</div>
         <button class="btn forte" style="width:100%" id="bEntrar">Entrar</button>
@@ -87,7 +87,9 @@
       const f = ev.target, b = $("#bEntrar"), e = $("#eErro");
       b.disabled = true; b.textContent = "Entrando…"; e.textContent = "";
       try {
-        const u = f.usuario.value.trim();
+        /* 06/12/2026: o navegador preenchia o e-mail guardado neste campo e o portal tentava entrar como atendente.
+           Agora o campo fica escondido em "Sou atendente" e só vale com ele aberto (e-mail nunca é usuário de atendente). */
+        const ab = f.usuario.closest("details"), u0 = f.usuario.value.trim(), u = ab && ab.open && u0.indexOf("@") < 0 ? u0 : "";
         const r = u ? await rpc("rede_login_atendente", { p_codigo: f.codigo.value, p_usuario: u, p_senha: f.senha.value }) : await rpc("rede_login", { p_codigo: f.codigo.value, p_senha: f.senha.value });
         if (r.erro) throw new Error(r.erro);
         S.token = r.token; S.emp = r.empresa; S.ator = r.ator || { nome: "Responsável", papel: "dono", senha_inicial: r.empresa.senha_inicial }; S.cfg = null; S.cx = null; S.conv = null; guardar();
