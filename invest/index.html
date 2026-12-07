@@ -133,6 +133,13 @@ html[data-tema="claro"] .menu{background:rgba(255,255,255,.95)}
 .risco.r1{color:var(--alta);border-color:var(--alta)}.risco.r2{color:var(--azul);border-color:var(--azul)}.risco.r3{color:var(--ouro);border-color:var(--ouro)}.risco.r4{color:var(--baixa);border-color:var(--baixa)}
 .ordem.op{border-color:var(--borda2)}.ordem.op.aprov{border-color:color-mix(in srgb,var(--alta) 60%,transparent);box-shadow:0 0 22px color-mix(in srgb,var(--alta) 18%,transparent)}
 .ordem .rende{font-size:22px;font-weight:800;margin:6px 0 0}.ref{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}
+.topo-plano{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.barra-aloc{display:flex;height:14px;border-radius:8px;overflow:hidden;margin-top:6px}.barra-aloc span{display:block;height:100%}
+.leg-aloc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-top:8px;font-size:13px}.leg-aloc i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}.leg-aloc small{display:block;color:var(--txt3);font-size:11px;margin-left:16px}
+.lista-ap{border:1px solid var(--borda);border-radius:14px;overflow:hidden;margin-top:6px}.lista-ap>div{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--borda)}.lista-ap>div:last-child{border:0}.lista-ap small{display:block;color:var(--txt3);font-size:12px}
+.ordem-acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.ordem-acoes .btn{width:100%}
+.riscos{list-style:none;padding:0;margin:6px 0}.riscos li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14px}
+.ic{font-style:normal;font-weight:800;width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;border:1px solid currentColor}.aviso-c{color:var(--ouro)}
 @media (max-width:420px){.inv .num{grid-template-columns:repeat(2,minmax(0,1fr))}}.lado-c{color:var(--alta)}.lado-v{color:var(--baixa)}
 .pill-av{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid var(--borda2);background:var(--vidro)}
 .pos-ed input{width:100%;font:inherit;font-size:15px;color:var(--txt);background:var(--vidro);border:1px solid var(--borda2);border-radius:10px;padding:6px 8px}
@@ -235,7 +242,7 @@ html[data-tema="claro"] .menu{background:rgba(255,255,255,.95)}
   <div class="card w8"><h2>Ordens prontas <span class="tag" id="orCorrTag">Corretora: não escolhida</span></h2>
     <p class="nota">Quando as IAs dão sinal de compra, ou uma ação que você tem passa para EVITAR ou bate na saída (stop), a ordem aparece aqui pronta. Você confere, envia no app da corretora e toca em "Já enviei".</p>
     <div id="orLista"></div>
-    <p class="nota" style="margin-top:12px">Os sinais são uma ferramenta de estudo, não são recomendação profissional. Confira sempre antes de enviar. Nada é comprado nem vendido sem você.</p></div>
+    <p class="nota" style="margin-top:12px">Confira os dados antes de enviar. Cada ordem só é executada quando você confirma no app do banco.</p></div>
   <div class="card w4"><h2>Avisos no celular</h2><p class="nota" id="avEstado">Receba o aviso mesmo com o app fechado.</p>
     <div class="linha"><button class="btn" id="avLigar">Ligar avisos neste celular</button><button class="btn sec" id="avDesligar" hidden>Desligar</button></div>
     <h2 style="margin-top:16px">Minha conta de verdade</h2>
@@ -249,12 +256,16 @@ html[data-tema="claro"] .menu{background:rgba(255,255,255,.95)}
     <div class="linha"><div class="campo"><label for="orNovoT">Ação que já tenho</label><input id="orNovoT" placeholder="PETR4" autocapitalize="characters"></div><div class="campo"><label for="orNovoQ">Quantidade</label><input id="orNovoQ" type="number" inputmode="numeric"></div><button class="btn sec" id="orNovoAdd">Adicionar</button></div></div>
   <div class="card w4"><h2>O que eu fiz</h2><ul class="passos" id="orHist"></ul></div>
 </section>
+<section class="p" id="p-plano">
+  <div class="card"><h2>Meu plano</h2><div id="plConteudo"></div>
+    <p class="nota" style="margin-top:14px">Investimentos têm risco e rentabilidade passada não garante rentabilidade futura. O plano segue o seu perfil e métodos testados com dados reais; cada ordem só é enviada quando você confirma no app do banco.</p></div>
+</section>
 <section class="p" id="p-oportunidades">
   <div class="card"><h2>Oportunidades <span class="tag">as mais rentáveis de cada tipo</span></h2>
     <p class="nota">O sistema junta aqui as opções de investimento que estão rendendo mais agora: renda fixa (CDI, Tesouro, CDB, LCI/LCA), Ibovespa e outros índices, fundos imobiliários e ações com sinal de compra. Você decide: toque em <b>Aprovar</b> para preparar o investimento ou em <b>Não quero</b> para tirar da lista por 30 dias.</p>
     <div class="ref" id="opRef"></div>
     <div id="opLista"></div>
-    <p class="nota" style="margin-top:14px">Rentabilidade passada não garante rentabilidade futura. Os sinais são uma ferramenta de estudo, não são recomendação profissional. Nada é aplicado, comprado nem vendido sem você.</p></div>
+    <p class="nota" style="margin-top:14px">Rentabilidade passada não garante rentabilidade futura. Cada aplicação só é feita quando você confirma no app do banco.</p></div>
 </section>
 <section class="p" id="p-desempenho">
   <div class="card"><h2>Meu desempenho <span class="tag" id="deDias"></span></h2>
@@ -303,7 +314,7 @@ html[data-tema="claro"] .menu{background:rgba(255,255,255,.95)}
       <p class="nota">Fontes de dados: <span id="devFontes"></span></p></div></div>
 </section>
 </main>
-<p class="aviso">Ferramenta de estudo para uso pessoal. Os sinais vêm de métodos estatísticos e de IA e podem errar; resultados passados não garantem o futuro. A decisão de investir é sua.</p>
+<p class="aviso">Investimentos têm risco. As análises combinam métodos consagrados, estatística e IA, testados com dados reais, e podem errar; rentabilidade passada não garante rentabilidade futura. A confirmação de cada ordem é sua.</p>
 <nav class="menu" id="menu"></nav>
 
 <script src="dados_invest.js"></script>
@@ -393,7 +404,7 @@ const salvarCfg = () => gravar("rmdinv_cfg", CFG);
 document.documentElement.dataset.tema = CFG.tema;
 $("empresa").textContent = CFG.empresa;
 
-const ABAS = [["painel", "Painel"], ["nivel", "Meu nível"], ["ativos", "Ações e FIIs"], ["noticias", "Notícias"], ["mundo", "Mundo"],
+const ABAS = [["painel", "Painel"], ["plano", "Meu plano"], ["nivel", "Meu nível"], ["ativos", "Ações e FIIs"], ["noticias", "Notícias"], ["mundo", "Mundo"],
   ["lab", "Lab IAs"], ["oportunidades", "Oportunidades"], ["ordens", "Ordens prontas"], ["desempenho", "Meu desempenho"], ["carteira", "Carteira"], ["aprender", "Aprender"], ["ajustes", "Ajustes"]];
 let abaAtual = ler("rmdinv_aba", "painel");
 function montarAbas() {
@@ -678,7 +689,11 @@ function iniciar() {
   const codigo = (t, q) => q > 0 && q < 100 ? t + "F" : t;   // abaixo de 100 ações: mercado fracionário
   function ordensCompra() {
     const verba = Math.max(0, Math.min(+CR.limite || 0, +CR.dinheiro || 0));
-    return A.filter(a => a.sinal === "COMPRA" && a.preco && !CR.pos[a.t] && CR.ignorar[a.t] !== hojeISO())
+    let filtroPlano = () => true;
+    if (CR.plano && CR.plano.respostas) { const perf = PERFIS[CR.plano.perfil] || PERFIS.moderado, A0 = atualPorClasse();
+      if (perf === PERFIS.conservador || A0.reserva < (+CR.plano.gastos || 0) * 6) return [];
+      const lim = perf.limEmp * Math.max(A0.total, +CR.plano.aporte || 0) ; filtroPlano = a => (A0.emp[empresa(a.t)] || 0) < lim; }
+    return A.filter(a => a.sinal === "COMPRA" && a.preco && !CR.pos[a.t] && CR.ignorar[a.t] !== hojeISO() && filtroPlano(a))
       .sort((x, y) => (y.nota || 0) - (x.nota || 0)).slice(0, 6).map(a => {
         const preco = cent(a.preco * 1.01), qtd = Math.floor(verba / preco);
         return { lado: "compra", t: a.t, nome: a.nome || "", qtd, preco, total: cent(qtd * preco), stop: cent(a.preco * (1 - (+CR.stop || 10) / 100)),
@@ -687,10 +702,10 @@ function iniciar() {
   }
   function ordensAprovadas() {
     const verba = Math.max(0, Math.min(+CR.limite || 0, +CR.dinheiro || 0));
-    return Object.entries(CR.aprov).filter(([t]) => !CR.pos[t] && precoDe(t)).map(([t, ap]) => {
-      const preco = cent(precoDe(t) * 1.01), qtd = Math.floor(verba / preco);
+    return Object.entries(CR.aprov).filter(([t]) => !/^RF:/.test(t) && !CR.pos[t] && precoDe(t)).map(([t, ap]) => {
+      const preco = cent(precoDe(t) * 1.01), qtd = ap.qtd || Math.floor(verba / preco);
       return { lado: "compra", t, nome: (ap.nome || "").replace(t + " · ", ""), qtd, preco, total: cent(qtd * preco), stop: cent(precoDe(t) * (1 - (+CR.stop || 10) / 100)),
-        motivo: "Você aprovou em Oportunidades: " + (ap.motivo || ""), nota: ap.nota, conc: null, classe: ap.classe, aprovada: true };
+        motivo: (ap.plano ? "Aporte do seu plano: " : "Você aprovou em Oportunidades: ") + (ap.motivo || ""), nota: ap.nota, conc: null, classe: ap.classe, aprovada: true };
     });
   }
   function ordensVenda() {
@@ -708,11 +723,14 @@ function iniciar() {
     return `${o.lado === "compra" ? "COMPRAR" : "VENDER"} ${codigo(o.t, o.qtd)} · ${o.qtd} ações · ordem limitada ${o.lado === "compra" ? "até" : "a partir de"} ${reais(o.preco)}` + (o.stop ? ` · saída (stop) ${reais(o.stop)}` : "");
   }
   function ordens() {
-    const apr = ordensAprovadas(); ORD = [...ordensVenda(), ...apr, ...ordensCompra().filter(o => !apr.some(a => a.t === o.t))];
+    const apr = ordensAprovadas(), rfs = Object.entries(CR.aprov).filter(([k, a]) => /^RF:/.test(k) && a.valor > 0).map(([k, a]) => ({ lado: "aplicar", t: k, nome: a.nome, total: a.valor, taxa: a.taxa, motivo: a.motivo }));
+    ORD = [...ordensVenda(), ...rfs, ...apr, ...ordensCompra().filter(o => !apr.some(a => a.t === o.t))];
     const c = CORRETORAS.find(x => x[0] === CR.corretora);
     $("orCorrTag").textContent = "Corretora: " + (c && c[0] ? (c[0] === "outra" ? "outra" : c[1]) : "não escolhida");
     if (!ORD.length) { $("orLista").innerHTML = `<p class="vazio">Nenhuma ordem pronta agora. Quando aparecer, ${CR.avisos ? "você recebe o aviso no celular" : "ela aparece aqui"}.</p>`; return; }
-    $("orLista").innerHTML = ORD.map((o, i) => `<div class="ordem ${o.lado}">
+    $("orLista").innerHTML = ORD.map((o, i) => o.lado === "aplicar" ? `<div class="ordem compra"><div class="topo"><b><span class="lado-c">Aplicar</span> ${esc(o.nome)}</b><small>renda fixa · ${br(o.taxa, 2)}% a.a.</small></div>
+      <table><tr><td>Valor</td><td class="n"><b>${reais(o.total)}</b></td></tr></table><p class="nota" style="margin:6px 0 0">Por quê: ${esc(o.motivo || "—")}. Aplique no app do banco ou da corretora.</p>
+      <div class="acoes"><button class="btn sec" data-or="abrir" data-i="${i}">Abrir banco</button><button class="btn" data-or="aplicado" data-i="${i}">Já apliquei</button><button class="btn sec" data-or="ignorar" data-i="${i}" style="grid-column:1/-1">Não vou fazer</button></div></div>` : `<div class="ordem ${o.lado}">
       <div class="topo"><b><span class="${o.lado === "compra" ? "lado-c" : "lado-v"}">${o.lado === "compra" ? "Comprar" : "Vender"}</span> ${esc(o.t)}${o.nome ? " · " + esc(o.nome) : ""}</b>
         <small>${o.aprovada ? "aprovada por você" : o.lado === "compra" ? "nota " + br((o.nota || 0) * 10, 1) + " · " + br((o.conc || 0) * 100, 0) + "% concordam" : "você tem " + o.qtd}</small></div>
       ${o.qtd < 1 ? `<p class="nota">Com o limite por ordem e o dinheiro informados, não dá para 1 ação (custa ${reais(o.preco)}). Ajuste em "Minha conta de verdade".</p>` : `<table>
@@ -729,6 +747,7 @@ function iniciar() {
     if (!o) return;
     if (qual === "copiar") { try { await navigator.clipboard.writeText(textoOrdem(o)); b.textContent = "Copiado"; } catch (e) { b.textContent = "Não copiou"; } setTimeout(() => b.textContent = "Copiar ordem", 1800); return; }
     if (qual === "abrir") { const u = linkCorr(); if (u) window.open(u, "_blank", "noopener"); else { b.textContent = "Escolha a corretora"; setTimeout(() => b.textContent = "Abrir corretora", 2000); } return; }
+    if (qual === "aplicado") { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocar de novo para confirmar"; return; } aplicarRF(o.t); salvarCR(); tudoReal(); return; }
     if (qual === "ignorar") { CR.ignorar[o.t] = hojeISO(); delete CR.aprov[o.t]; CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} não fez: ${o.lado} ${o.t}`); salvarCR(); tudoReal(); return; }
     if (qual === "feito") {
       if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocar de novo para confirmar"; return; }
@@ -754,7 +773,7 @@ function iniciar() {
     $("orPos").querySelectorAll("[data-px]").forEach(b => b.onclick = () => { delete CR.pos[b.dataset.px]; salvarCR(); tudoReal(); });
     $("orHist").innerHTML = CR.hist.slice(-10).reverse().map(h => `<li>${esc(h)}</li>`).join("") || "<li>Nada ainda.</li>";
   }
-  function tudoReal() { ordens(); posicoes(); oportunidades(); desempenho(); }
+  function tudoReal() { ordens(); posicoes(); oportunidades(); desempenho(); plano(); }
   $("orCorr").innerHTML = CORRETORAS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
   $("orCorr").value = CR.corretora; $("orLinkCampo").hidden = CR.corretora !== "outra"; $("orLink").value = CR.link || "";
   $("orDin").value = CR.dinheiro || ""; $("orLim").value = CR.limite || ""; $("orStop").value = CR.stop || 10;
@@ -863,14 +882,19 @@ function iniciar() {
       const ap = CR.aprov[o.k], v = cent(+(ap && ap.valor) || 0);
       if (v <= 0) { b.textContent = "Informe o valor"; setTimeout(() => b.textContent = "Já apliquei", 1800); return; }
       if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocar de novo para confirmar"; return; }
-      CR.rf.push({ id: Date.now().toString(36), nome: o.nome, taxa: o.taxa, valor: v, d: hojeISO() });
-      CR.ops.push({ d: hojeISO(), t: "RF:" + o.nome, lado: "compra", qtd: 1, preco: v, classe: "rf" });
-      CR.dinheiro = cent(Math.max(0, (+CR.dinheiro || 0) - v)); delete CR.aprov[o.k];
-      CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} aplicou ${reais(v)} em ${o.nome}`);
+      aplicarRF(o.k);
     }
     salvarCR(); tudoReal();
   }
 
+  function aplicarRF(k) {
+    const ap = CR.aprov[k]; if (!ap) return; const v = cent(+ap.valor || 0); if (v <= 0) return; const nome = k.replace(/^RF:/, "");
+    const taxa = ap.taxa || ((RF.opcoes || []).find(o => o.nome === nome) || {}).taxa || cdiAtual;
+    CR.rf.push({ id: Date.now().toString(36), nome, taxa, valor: v, d: hojeISO() });
+    CR.ops.push({ d: hojeISO(), t: k, lado: "compra", qtd: 1, preco: v, classe: "rf" });
+    CR.dinheiro = cent(Math.max(0, (+CR.dinheiro || 0) - v)); delete CR.aprov[k];
+    CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} aplicou ${reais(v)} em ${nome}`);
+  }
   /* ----- meu desempenho */
   function itensAtuais(dia) {
     const it = Object.entries(CR.pos).map(([t, p]) => { const pr = precoDe(t) || p.pm || 0; return { k: t, nome: t, classe: classeDe(t), qtd: p.qtd, pago: cent(p.qtd * (p.pm || pr)), vale: cent(p.qtd * pr), desde: p.desde || dia }; });
@@ -952,8 +976,142 @@ function iniciar() {
       + `<text x="4" y="${H - 6}" font-size="11" fill="var(--txt3)">${dd(S.datas[0])}</text><text x="${W - 4}" y="${H - 6}" font-size="11" fill="var(--txt3)" text-anchor="end">hoje</text>`;
   };
   new ResizeObserver(() => { if (abaAtual === "desempenho") desenharDesempenho(); }).observe($("deGraf"));
+  /* ---------- meu plano profissional (07/12/2026) */
+  const PERFIS = {
+    conservador: { nome: "Conservador", alvo: { rf: .75, fii: .10, acao: .10, ext: .05 }, limEmp: .05, queda: .05 },
+    moderado: { nome: "Moderado", alvo: { rf: .45, fii: .20, acao: .25, ext: .10 }, limEmp: .08, queda: .15 },
+    arrojado: { nome: "Arrojado", alvo: { rf: .20, fii: .20, acao: .45, ext: .15 }, limEmp: .12, queda: .30 } };
+  const CLASSES = [["rf", "Renda fixa", "#1D9E75"], ["fii", "Fundos imobiliários", "#7F77DD"], ["acao", "Ações", "#378ADD"], ["ext", "Exterior", "#BA7517"]];
+  const PERG = [
+    ["objetivo", "Para que é esse dinheiro?", [["reserva", "Guardar para imprevistos", 0], ["renda", "Ter uma renda extra todo mês", 1], ["crescer", "Fazer o patrimônio crescer", 2], ["aposentar", "Aposentadoria", 2]]],
+    ["prazo", "Quando vai precisar dele?", [["1", "Em menos de 1 ano", 0], ["3", "Entre 1 e 3 anos", 1], ["5", "Entre 3 e 5 anos", 2], ["10", "Daqui a mais de 5 anos", 3]]],
+    ["queda", "Quanto aguenta ver a carteira cair sem vender?", [["5", "Até 5%", 0], ["15", "Até 15%", 1], ["30", "Até 30%", 2], ["50", "Mais que isso, se o longo prazo for bom", 3]]],
+    ["reacao", "Se a bolsa cair 20% num mês, você:", [["vende", "Vende tudo para não perder mais", 0], ["espera", "Espera passar", 1], ["compra", "Aproveita para comprar mais", 2]]],
+    ["exp", "Já investiu em ações ou fundos imobiliários?", [["nao", "Nunca", 0], ["pouco", "Um pouco", 1], ["sim", "Sim, com frequência", 2]]]];
+  CR.plano = Object.assign({ respostas: null, perfil: "", gastos: 0, aporte: 0, mesAprovado: "" }, CR.plano || {});
+  const BTP = D.backtest || {};
+  const anual = (tot, meses) => tot == null || !meses ? null : Math.pow(1 + tot, 12 / meses) - 1;
+  const btEstr = anual(BTP.estrategia, +BTP.meses), btIbov = anual(BTP.ibovespa, +BTP.meses), btCdi = anual(BTP.cdi, +BTP.meses);
+  const estrategiaOk = btEstr != null && btCdi != null && btEstr > btCdi;
+  const classeAloc = t => { const c = classeDe(t); if (c === "etf") return ["IVVB11", "HASH11"].includes(t) ? "ext" : "acao"; return c; };
+  const empresa = t => t.replace(/\d+F?$/, "").slice(0, 4);
+  function calcPerfil(r) {
+    let p = 0; PERG.forEach(([k, , ops]) => { const o = ops.find(x => x[0] === r[k]); p += o ? o[2] : 0; });
+    if (r.prazo === "1" || r.objetivo === "reserva" || r.reacao === "vende") return "conservador";
+    return p >= 9 ? "arrojado" : p >= 5 ? "moderado" : "conservador";
+  }
+  const melhorRF = () => { const op = (RF.opcoes || []).filter(o => !/poupan/i.test(o.nome) && !(CR.plano.respostas && CR.plano.respostas.prazo === "1" && /LCI|LCA/.test(o.nome)));
+    return op.sort((a, b) => (b.liquida_2a || 0) - (a.liquida_2a || 0))[0]; };
+  const selic = () => (RF.opcoes || []).find(o => /selic/i.test(o.nome)) || melhorRF();
+  function retornoClasse() {
+    const rf = (melhorRF() || {}).liquida_2a / 100 || cdiAtual / 100 * .85;
+    const top = FII.filter(f => (f.nota || 0) > 0).sort((a, b) => (b.nota || 0) - (a.nota || 0)).slice(0, 5);
+    const fii = top.length ? top.reduce((s, f) => s + (f.dy || 0), 0) / top.length / 100 : rf;
+    const iv = ETF.find(e => e.t === "IVVB11");
+    return { rf, fii, acao: (estrategiaOk ? btEstr : btIbov) ?? rf, ext: iv && iv.r12 != null ? iv.r12 : rf };
+  }
+  function atualPorClasse() {
+    const hoje = hojeISO(), v = { rf: 0, fii: 0, acao: 0, ext: 0 }, emp = {}; let reserva = 0;
+    Object.entries(CR.pos).forEach(([t, p]) => { const val = p.qtd * (precoDe(t) || p.pm || 0); v[classeAloc(t)] += val; if (classeDe(t) === "acao") emp[empresa(t)] = (emp[empresa(t)] || 0) + val; });
+    CR.rf.forEach(r => { const val = rfValor(r, hoje); v.rf += val; if (/selic|CDB/i.test(r.nome)) reserva += val; });
+    return { v, emp, reserva, total: v.rf + v.fii + v.acao + v.ext };
+  }
+  function simularAno(alvo) {
+    const base = G.BOVA11; if (!base || base.length < 60) return null;
+    const datas = base.map(x => x[0]), norm = t => { const g = G[t]; if (!g) return null; const m = new Map(g.map(x => [x[0], x[4]])); let ult = g[0][4]; return datas.map(d => (ult = m.get(d) || ult) / g[0][4]); };
+    const fiis = FII.filter(f => (f.nota || 0) > 0 && G[f.t]).sort((a, b) => (b.nota || 0) - (a.nota || 0)).slice(0, 5).map(f => norm(f.t)).filter(Boolean);
+    const ac = norm("BOVA11"), ex = norm("IVVB11") || ac, fi = fiis.length ? datas.map((_, i) => fiis.reduce((s, x) => s + x[i], 0) / fiis.length) : ac;
+    let pico = 0, pior = 0; const serie = datas.map((d, i) => { const rf = fatorCDI(datas[0], d); const v = alvo.rf * rf + alvo.fii * fi[i] + alvo.acao * ac[i] + alvo.ext * ex[i]; pico = Math.max(pico, v); pior = Math.min(pior, v / pico - 1); return v; });
+    return { ret: serie[serie.length - 1] - 1, pior, dias: diasEntre(datas[0], datas[datas.length - 1]) };
+  }
+  function montarAporte(perf, aporte) {
+    const A0 = atualPorClasse(), itens = [], alvo = perf.alvo; let resto = cent(aporte);
+    const metaReserva = (+CR.plano.gastos || 0) * 6, faltaRes = Math.max(0, metaReserva - A0.reserva);
+    const addRF = (op, val, motivo) => { if (val < 1 || !op) return; const j = itens.find(x => x.k === "RF:" + op.nome); if (j) j.valor = cent(j.valor + val); else itens.push({ classe: "rf", k: "RF:" + op.nome, nome: op.nome, valor: cent(val), taxa: op.taxa, motivo }); };
+    if (faltaRes > 0) { const v = Math.min(resto, faltaRes); addRF(selic(), v, "completar a reserva de emergência"); resto = cent(resto - v); }
+    const totDepois = A0.total + resto, def = {}; let somaDef = 0;
+    CLASSES.forEach(([c]) => { def[c] = Math.max(0, alvo[c] * totDepois - A0.v[c]); somaDef += def[c]; });
+    const parte = {}; CLASSES.forEach(([c]) => parte[c] = somaDef > 0 ? resto * def[c] / somaDef : resto * alvo[c]);
+    let sobra = 0;
+    const compra = (t, val, motivo, frac) => { const pr = precoDe(t); if (!pr) { sobra += val; return; } const q = Math.floor(val / pr); if (q < 1 || (!frac && q < 1)) { sobra += val; return; } itens.push({ classe: classeAloc(t), k: t, nome: t, qtd: q, valor: cent(q * pr), motivo }); sobra += val - q * pr; };
+    if (parte.fii > 0) { const fs = FII.filter(f => (f.nota || 0) > 0 && f.preco && !recusado(f.t)).sort((a, b) => (b.nota || 0) - (a.nota || 0) || (b.dy || 0) - (a.dy || 0));
+      const n = parte.fii >= 2 * ((fs[0] || {}).preco || 1e9) + 300 ? 2 : 1; fs.slice(0, n).forEach(f => compra(f.t, parte.fii / n, `aluguel de ${br(f.dy, 1)}% ao ano, isento de IR`)); if (!fs.length) sobra += parte.fii; }
+    if (parte.acao > 0) {
+      const limite = perf.limEmp * (A0.total + aporte);
+      const boa = estrategiaOk && parte.acao >= 300 ? A.filter(a => a.sinal === "COMPRA" && a.preco && !recusado(a.t) && (A0.emp[empresa(a.t)] || 0) < limite).sort((x, y) => (y.nota || 0) - (x.nota || 0))[0] : null;
+      if (boa) { const v = Math.min(parte.acao / 2, Math.max(0, limite - (A0.emp[empresa(boa.t)] || 0))); compra(boa.t, v, `sinal de compra, nota ${br((boa.nota || 0) * 10, 1)}`, true); compra("BOVA11", parte.acao - v, "Ibovespa inteiro numa cota"); }
+      else compra("BOVA11", parte.acao, estrategiaOk ? "Ibovespa inteiro numa cota" : "a escolha de ações não bateu o CDI no teste, então vai no índice"); }
+    if (parte.ext > 0) compra("IVVB11", parte.ext, "as 500 maiores empresas dos EUA");
+    addRF(melhorRF(), parte.rf + sobra, sobra > 1 ? "renda fixa + o que sobrou das cotas" : "melhor renda fixa líquida");
+    return { itens, A0, metaReserva, faltaRes };
+  }
+  function ultimoUtilMesSeguinte() { const d = new Date(); d.setMonth(d.getMonth() + 2, 0); while (!d.getDay() || d.getDay() === 6) d.setDate(d.getDate() - 1); return d.toLocaleDateString("pt-BR"); }
+  function impostoMes() {
+    const mes = hojeISO().slice(0, 7), vs = CR.ops.filter(o => o.lado === "venda" && o.d.slice(0, 7) === mes && o.classe !== "rf");
+    let vendAcoes = 0, lucAcoes = 0, lucEtf = 0, lucFii = 0;
+    vs.forEach(o => { const l = o.qtd * (o.preco - (o.pm || o.preco)), c = classeDe(o.t); if (c === "acao") { vendAcoes += o.qtd * o.preco; lucAcoes += l; } else if (c === "fii") lucFii += l; else lucEtf += l; });
+    const ir = (vendAcoes > 20000 ? Math.max(0, lucAcoes) * .15 : 0) + Math.max(0, lucEtf) * .15 + Math.max(0, lucFii) * .20;
+    return { vendAcoes, ir: cent(ir), isentoAcoes: vendAcoes <= 20000 && lucAcoes > 0 };
+  }
+  function quedaAtual() { const S = SERIE_DES; if (!S || S.vV.length < 2) return 0; let pico = 0, q = 0; S.vV.forEach((v, i) => { const r = v / (S.vP[i] || v); pico = Math.max(pico, r); q = r / pico - 1; }); return q; }
+  const fv = (P, A, r, anos) => { const i = Math.pow(1 + r, 1 / 12) - 1, n = anos * 12; return P * Math.pow(1 + i, n) + (i ? A * (Math.pow(1 + i, n) - 1) / i : A * n); };
+
+  function plano() {
+    const box = $("plConteudo"), r = CR.plano.respostas, editando = !r || CR.plano.editando;
+    if (editando) {
+      box.innerHTML = `<p class="nota">Responda uma vez. O plano inteiro (divisão do dinheiro, aporte de cada mês e limites de risco) segue essas respostas.</p>` +
+        PERG.map(([k, q, ops]) => `<div class="campo"><label>${q}</label><select data-pq="${k}"><option value="">Escolha…</option>${ops.map(o => `<option value="${o[0]}" ${r && r[k] === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select></div>`).join("") +
+        `<div class="linha"><div class="campo"><label for="plGastos">Gastos por mês (R$)</label><input id="plGastos" type="number" inputmode="decimal" value="${CR.plano.gastos || ""}"></div>
+         <div class="campo"><label for="plAporte">Quanto vai investir por mês (R$)</label><input id="plAporte" type="number" inputmode="decimal" value="${CR.plano.aporte || ""}"></div></div>
+         <p class="nota" id="plErro" style="color:var(--baixa)"></p><button class="btn" id="plSalvar" style="width:100%">Montar meu plano</button>`;
+      $("plSalvar").onclick = () => { const resp = {}; let ok = true; box.querySelectorAll("[data-pq]").forEach(s => { resp[s.dataset.pq] = s.value; if (!s.value) ok = false; });
+        const g = +$("plGastos").value || 0, a = +$("plAporte").value || 0;
+        if (!ok || g <= 0 || a <= 0) { $("plErro").textContent = "Responda todas as perguntas e informe os gastos e o valor por mês."; return; }
+        CR.plano = Object.assign(CR.plano, { respostas: resp, perfil: calcPerfil(resp), gastos: cent(g), aporte: cent(a), editando: false });
+        CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} perfil definido: ${PERFIS[CR.plano.perfil].nome}`); salvarCR(); tudoReal(); };
+      return;
+    }
+    const perf = PERFIS[CR.plano.perfil] || PERFIS.moderado, alvo = perf.alvo, rc = retornoClasse();
+    const esperado = CLASSES.reduce((s, [c]) => s + alvo[c] * rc[c], 0), sim = simularAno(alvo);
+    const ap = montarAporte(perf, +CR.plano.aporte || 0), A0 = ap.A0, mes = hojeISO().slice(0, 7), aprovado = CR.plano.mesAprovado === mes;
+    const imp = impostoMes(), q = quedaAtual();
+    const maiorEmp = Object.entries(A0.emp).sort((a, b) => b[1] - a[1])[0];
+    const riscos = [];
+    riscos.push(ap.faltaRes > 0 ? ["alerta", `Reserva de emergência: faltam ${reais(ap.faltaRes)} de ${reais(ap.metaReserva)} (6 meses de gastos). O aporte vai primeiro para ela.`] : ["ok", `Reserva de emergência completa (${reais(A0.reserva)}).`]);
+    if (maiorEmp && A0.total) { const p = maiorEmp[1] / A0.total; riscos.push(p > perf.limEmp ? ["alerta", `${maiorEmp[0]} está com ${pct(p, 0, false)} da carteira; o limite do seu perfil é ${pct(perf.limEmp, 0, false)}. Não compre mais dela por enquanto.`] : ["ok", `Nenhuma empresa passa de ${pct(perf.limEmp, 0, false)} da carteira.`]); }
+    riscos.push(-q > perf.queda ? ["perigo", `A carteira caiu ${pct(-q, 1, false)} desde o ponto mais alto, acima do seu limite de ${pct(perf.queda, 0, false)}. Revise as posições em Ordens prontas.`] : ["ok", `Queda desde o ponto mais alto: ${pct(-q, 1, false)} (seu limite: ${pct(perf.queda, 0, false)}).`]);
+    if (A0.total > 0) { const fora = CLASSES.filter(([c]) => Math.abs(A0.v[c] / A0.total - alvo[c]) > .10).map(x => x[1]); if (fora.length) riscos.push(["alerta", `Fora do alvo: ${fora.join(", ")}. Os próximos aportes vão corrigir isso aos poucos.`]); }
+    riscos.push(imp.ir > 0 ? ["alerta", `Imposto de renda do mês: ${reais(imp.ir)}. Pague o DARF (código 6015) até ${ultimoUtilMesSeguinte()}.`] : ["ok", imp.isentoAcoes ? `Imposto do mês: isento (vendas de ações em ${reais(imp.vendAcoes)}, abaixo de R$ 20 mil).` : "Imposto do mês: nada a pagar."]);
+    const ic = { ok: ["ti-check", "up"], alerta: ["ti-alert-triangle", "aviso-c"], perigo: ["ti-alert-octagon", "dn"] };
+    const P = A0.total, Ap = +CR.plano.aporte || 0, infl = ipca ? ipca[1] / 100 : .045, real = (1 + esperado) / (1 + infl) - 1;
+    box.innerHTML = `<div class="topo-plano"><span class="risco r${perf === PERFIS.conservador ? 1 : perf === PERFIS.moderado ? 2 : 3}" style="font-size:13px">Perfil ${perf.nome.toLowerCase()}</span>
+        <button class="tag" id="plRefazer" style="cursor:pointer">refazer perfil</button></div>
+      <p class="nota">${esc(PERG[0][2].find(o => o[0] === r.objetivo)?.[1] || "")} · prazo ${esc(PERG[1][2].find(o => o[0] === r.prazo)?.[1].toLowerCase() || "")} · aceita cair ${pct(perf.queda, 0, false)}</p>
+      <div class="kpis"><div class="kpi forte"><small>Retorno esperado ao ano</small><b class="${cls(esperado - cdiAtual / 100 * .85)}">${pct(esperado, 1)}</b><em>CDI líquido ≈ ${pct(cdiAtual / 100 * .85, 1, false)}</em></div>
+        <div class="kpi"><small>Último ano com esta carteira</small><b class="${cls(sim && sim.ret)}">${sim ? pct(sim.ret, 1) : "—"}</b><em>pior queda ${sim ? pct(sim.pior, 1) : "—"}</em></div></div>
+      <h3>Carteira ideal</h3><div class="barra-aloc">${CLASSES.map(([c, , cor]) => `<span style="width:${alvo[c] * 100}%;background:${cor}"></span>`).join("")}</div>
+      <div class="leg-aloc">${CLASSES.map(([c, n, cor]) => `<div><i style="background:${cor}"></i>${n} <b>${pct(alvo[c], 0, false)}</b><small>${A0.total ? "hoje " + pct(A0.v[c] / A0.total, 0, false) : ""}</small></div>`).join("")}</div>
+      <h3 style="margin-top:16px">Aporte deste mês: ${reais(Ap)}</h3>
+      <div class="lista-ap">${ap.itens.map(i => `<div><span><b>${esc(i.nome)}</b>${i.qtd ? ` · ${i.qtd} ${i.classe === "fii" || /11$/.test(i.k) ? "cota" + (i.qtd > 1 ? "s" : "") : "ação" + (i.qtd > 1 ? "ões" : "")}` : ""}<small>${esc(i.motivo)}</small></span><b>${reais(i.valor)}</b></div>`).join("") || `<p class="vazio">Informe quanto vai investir por mês.</p>`}</div>
+      ${aprovado ? `<p class="veredito"><span class="up">Aporte de ${new Date().toLocaleDateString("pt-BR", { month: "long" })} aprovado.</span> As ordens estão em Ordens prontas.</p><button class="btn sec" id="plVer" style="width:100%">Ver as ordens</button>` :
+        `<div class="ordem-acoes"><button class="btn" id="plAprovar">Aprovar tudo</button><button class="btn sec" id="plAjustar">Ajustar valor</button></div>`}
+      <h3 style="margin-top:16px">Risco</h3><ul class="riscos">${riscos.map(([t, x]) => `<li><i class="ic ${ic[t][1]}">${t === "ok" ? "✓" : "!"}</i>${esc(x)}</li>`).join("")}</ul>
+      <h3 style="margin-top:16px">Prova dos métodos</h3>
+      <p class="nota">Teste com ${BTP.meses || "—"} meses de dados reais: a escolha de ações das IAs rendeu ${pct(btEstr, 1)} ao ano, o Ibovespa ${pct(btIbov, 1)} e o CDI ${pct(btCdi, 1)}. ${estrategiaOk ? "Como bateu o CDI, as ações escolhidas entram no plano, até metade da parte de ações; o resto vai no índice." : "Como não bateu o CDI, o plano usa só o índice (BOVA11) na parte de ações."}</p>
+      <h3 style="margin-top:16px">Para onde vai</h3>
+      <div class="tabela-scroll"><table><tr><th>Em</th><th class="n">Valor</th><th class="n">Em dinheiro de hoje</th></tr>
+        ${[5, 10, 20].map(n => `<tr><td>${n} anos</td><td class="n">${reais(fv(P, Ap, esperado, n))}</td><td class="n">${reais(fv(P, Ap, real, n))}</td></tr>`).join("")}</table></div>
+      <p class="nota">Começando com ${reais(P)} e colocando ${reais(Ap)} por mês, rendendo o esperado. "Em dinheiro de hoje" já desconta a inflação de ${br(infl * 100, 1)}% ao ano.</p>`;
+    $("plRefazer").onclick = () => { CR.plano.editando = true; plano(); };
+    if ($("plVer")) $("plVer").onclick = () => troca("ordens");
+    if ($("plAjustar")) $("plAjustar").onclick = () => { CR.plano.editando = true; plano(); setTimeout(() => $("plAporte") && $("plAporte").focus(), 50); };
+    if ($("plAprovar")) $("plAprovar").onclick = e => { const b = e.target; if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocar de novo para confirmar"; return; }
+      ap.itens.forEach(i => { if (i.classe === "rf") { const k = i.k, ant = CR.aprov[k]; CR.aprov[k] = { d: hojeISO(), nome: i.nome, classe: "rf", motivo: i.motivo, taxa: i.taxa, valor: cent((ant && ant.valor || 0) + i.valor), plano: true }; }
+        else CR.aprov[i.k] = { d: hojeISO(), nome: i.nome, classe: i.classe, motivo: i.motivo, qtd: (CR.aprov[i.k] && CR.aprov[i.k].qtd || 0) + i.qtd, plano: true }; });
+      CR.plano.mesAprovado = mes; CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} aprovou o aporte do mês (${reais(Ap)})`); salvarCR(); tudoReal(); };
+  }
   tudoReal();
-  window.addEventListener("hashchange", () => { if (["#ordens", "#desempenho", "#oportunidades"].includes(location.hash)) troca(location.hash.slice(1)); });
+  window.addEventListener("hashchange", () => { if (["#ordens", "#desempenho", "#oportunidades", "#plano"].includes(location.hash)) troca(location.hash.slice(1)); });
 
   /* ---------- ajustes e desenvolvedor */
   $("temas2").innerHTML = [["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([t, n]) => `<button class="${CFG.tema === t ? "on" : ""}" data-t="${t}">${n}</button>`).join("");
@@ -970,7 +1128,7 @@ function iniciar() {
 
   /* ---------- laboratório ao vivo (Web Worker) */
   iniciarLab(A, G, ult(macro.cdi) || 10);
-  montarAbas(); troca(["#ordens", "#desempenho", "#oportunidades"].includes(location.hash) ? location.hash.slice(1) : abaAtual);
+  montarAbas(); troca(["#ordens", "#desempenho", "#oportunidades", "#plano"].includes(location.hash) ? location.hash.slice(1) : abaAtual);
   setTimeout(() => { if (abaAtual === "ativos") desenharDetalhe(); }, 60);
 }
 
