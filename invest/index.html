@@ -111,6 +111,14 @@ html[data-tema="claro"] .menu{background:rgba(255,255,255,.95)}
 .btn{font:inherit;font-size:13px;font-weight:700;color:#04121c;background:var(--grad);border:0;border-radius:99px;padding:9px 16px;cursor:pointer;min-height:40px;box-shadow:0 6px 18px rgba(56,189,248,.3)}
 .btn.sec{background:var(--vidro);color:var(--txt);border:1px solid var(--borda2);box-shadow:none}
 .linha{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+/* 07/12/2026: ordens prontas */
+.ordem{border:1px solid var(--borda2);border-radius:18px;padding:14px;margin:10px 0;background:var(--vidro)}
+.ordem.compra{border-color:color-mix(in srgb,var(--alta) 55%,transparent)}.ordem.venda{border-color:color-mix(in srgb,var(--baixa) 55%,transparent)}
+.ordem .topo{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.ordem .topo b{font-size:16px}
+.ordem table td{padding:5px 2px;border:0}.ordem .acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.ordem .acoes .btn{width:100%}.lado-c{color:var(--alta)}.lado-v{color:var(--baixa)}
+.pill-av{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid var(--borda2);background:var(--vidro)}
+.pos-ed input{width:100%;font:inherit;font-size:15px;color:var(--txt);background:var(--vidro);border:1px solid var(--borda2);border-radius:10px;padding:6px 8px}
 .linha .campo{flex:1;min-width:120px;margin:4px 0}
 .campo select{font:inherit;font-size:16px;color:var(--txt);background:var(--bg2);border:1px solid var(--borda2);border-radius:12px;padding:10px}
 .radar{position:relative;width:64px;height:64px;flex:none}
@@ -205,6 +213,24 @@ html[data-tema="claro"] .menu{background:rgba(255,255,255,.95)}
     <div class="campo"><label for="alTipo">Quando</label><select id="alTipo"><option value="acima">Preço acima de</option><option value="abaixo">Preço abaixo de</option><option value="sinal">Sinal de compra das IAs</option></select></div>
     <div class="campo" id="alValorCampo"><label for="alValor">Valor (R$)</label><input id="alValor" type="number" inputmode="decimal"></div>
     <button class="btn" id="alCriar">Criar alerta</button><ul class="passos" id="alLista"></ul></div>
+</section>
+<section class="p" id="p-ordens">
+  <div class="card w8"><h2>Ordens prontas <span class="tag" id="orCorrTag">Corretora: não escolhida</span></h2>
+    <p class="nota">Quando as IAs dão sinal de compra, ou uma ação que você tem passa para EVITAR ou bate na saída (stop), a ordem aparece aqui pronta. Você confere, envia no app da corretora e toca em "Já enviei".</p>
+    <div id="orLista"></div>
+    <p class="nota" style="margin-top:12px">Os sinais são uma ferramenta de estudo, não são recomendação profissional. Confira sempre antes de enviar. Nada é comprado nem vendido sem você.</p></div>
+  <div class="card w4"><h2>Avisos no celular</h2><p class="nota" id="avEstado">Receba o aviso mesmo com o app fechado.</p>
+    <div class="linha"><button class="btn" id="avLigar">Ligar avisos neste celular</button><button class="btn sec" id="avDesligar" hidden>Desligar</button></div>
+    <h2 style="margin-top:16px">Minha conta de verdade</h2>
+    <div class="campo"><label for="orCorr">Corretora</label><select id="orCorr"></select></div>
+    <div class="campo" id="orLinkCampo" hidden><label for="orLink">Endereço da corretora</label><input id="orLink" type="url" placeholder="https://"></div>
+    <div class="linha"><div class="campo"><label for="orDin">Dinheiro na conta (R$)</label><input id="orDin" type="number" inputmode="decimal"></div>
+      <div class="campo"><label for="orLim">Limite por ordem (R$)</label><input id="orLim" type="number" inputmode="decimal"></div></div>
+    <div class="campo"><label for="orStop">Saída se cair (stop, %)</label><input id="orStop" type="number" inputmode="decimal"></div></div>
+  <div class="card w8"><h2>Minhas ações de verdade</h2><p class="nota">Entram sozinhas quando você toca em "Já enviei". Pode corrigir a quantidade, o preço médio e a saída.</p>
+    <div class="tabela-scroll"><table id="orPos"></table></div>
+    <div class="linha"><div class="campo"><label for="orNovoT">Ação que já tenho</label><input id="orNovoT" placeholder="PETR4" autocapitalize="characters"></div><div class="campo"><label for="orNovoQ">Quantidade</label><input id="orNovoQ" type="number" inputmode="numeric"></div><button class="btn sec" id="orNovoAdd">Adicionar</button></div></div>
+  <div class="card w4"><h2>O que eu fiz</h2><ul class="passos" id="orHist"></ul></div>
 </section>
 <section class="p" id="p-aprender">
   <div class="card"><h2>Os métodos que as IAs usam</h2><table>
@@ -334,7 +360,7 @@ document.documentElement.dataset.tema = CFG.tema;
 $("empresa").textContent = CFG.empresa;
 
 const ABAS = [["painel", "Painel"], ["nivel", "Meu nível"], ["ativos", "Ações e FIIs"], ["noticias", "Notícias"], ["mundo", "Mundo"],
-  ["lab", "Lab IAs"], ["carteira", "Carteira"], ["aprender", "Aprender"], ["ajustes", "Ajustes"]];
+  ["lab", "Lab IAs"], ["ordens", "Ordens prontas"], ["carteira", "Carteira"], ["aprender", "Aprender"], ["ajustes", "Ajustes"]];
 let abaAtual = ler("rmdinv_aba", "painel");
 function montarAbas() {
   const vis = ABAS.filter(([id]) => !CFG.ocultas.includes(id) || id === "ajustes");
@@ -602,6 +628,126 @@ function iniciar() {
   $("alCriar").onclick = () => { const tipo = $("alTipo").value; AL.push({ t: $("alAtivo").value, tipo, v: tipo === "sinal" ? "COMPRA" : +$("alValor").value }); gravar("rmdinv_alertas", AL); alertas(); };
   alertas();
 
+  /* ---------- ordens prontas + avisos no celular (07/12/2026) */
+  const NUVEM = "https://cxzzutbijljjteapowuv.supabase.co/functions/v1/invest-avisos";
+  const CORRETORAS = [["", "Não escolhida", ""], ["xp", "XP", "https://www.xpi.com.br"], ["rico", "Rico", "https://www.rico.com.vc"], ["clear", "Clear", "https://www.clear.com.br"],
+    ["genial", "Genial", "https://www.genialinvestimentos.com.br"], ["btg", "BTG Pactual", "https://www.btgpactual.com"], ["inter", "Inter", "https://inter.co"],
+    ["nubank", "Nubank", "https://nubank.com.br"], ["outra", "Outra", ""]];
+  let CR = Object.assign({ dinheiro: 0, limite: 300, stop: 10, corretora: "", link: "", pos: {}, hist: [], ignorar: {}, avisos: false }, ler("rmdinv_real", {}));
+  const hojeISO = () => new Date().toLocaleDateString("en-CA");
+  const cent = x => Math.round(x * 100) / 100;
+  const salvarCR = () => { gravar("rmdinv_real", CR); sincronizar(); };
+  const linkCorr = () => { const c = CORRETORAS.find(x => x[0] === CR.corretora); return CR.corretora === "outra" ? CR.link : (c ? c[2] : ""); };
+  const codigo = (t, q) => q > 0 && q < 100 ? t + "F" : t;   // abaixo de 100 ações: mercado fracionário
+  function ordensCompra() {
+    const verba = Math.max(0, Math.min(+CR.limite || 0, +CR.dinheiro || 0));
+    return A.filter(a => a.sinal === "COMPRA" && a.preco && !CR.pos[a.t] && CR.ignorar[a.t] !== hojeISO())
+      .sort((x, y) => (y.nota || 0) - (x.nota || 0)).slice(0, 6).map(a => {
+        const preco = cent(a.preco * 1.01), qtd = Math.floor(verba / preco);
+        return { lado: "compra", t: a.t, nome: a.nome || "", qtd, preco, total: cent(qtd * preco), stop: cent(a.preco * (1 - (+CR.stop || 10) / 100)),
+          motivo: (a.otimista || []).slice(0, 2).join(" "), nota: a.nota, conc: a.concordancia };
+      });
+  }
+  function ordensVenda() {
+    return Object.entries(CR.pos).map(([t, p]) => {
+      const a = AT[t], pr = precoDe(t);
+      if (!pr || CR.ignorar[t] === hojeISO()) return null;
+      const porStop = p.stop && pr <= p.stop, porSinal = a && a.sinal === "EVITAR";
+      if (!porStop && !porSinal) return null;
+      return { lado: "venda", t, nome: a ? a.nome : "", qtd: p.qtd, preco: cent(pr * 0.99), total: cent(p.qtd * pr), stop: 0,
+        motivo: porStop ? `Está em ${reais(pr)}, abaixo da sua saída de ${reais(p.stop)}.` : "Os especialistas passaram para EVITAR" + (a.alertas && a.alertas.length ? ": " + a.alertas.slice(0, 2).join("; ") : "") + "." };
+    }).filter(Boolean);
+  }
+  let ORD = [];
+  function textoOrdem(o) {
+    return `${o.lado === "compra" ? "COMPRAR" : "VENDER"} ${codigo(o.t, o.qtd)} · ${o.qtd} ações · ordem limitada ${o.lado === "compra" ? "até" : "a partir de"} ${reais(o.preco)}` + (o.stop ? ` · saída (stop) ${reais(o.stop)}` : "");
+  }
+  function ordens() {
+    ORD = [...ordensVenda(), ...ordensCompra()];
+    const c = CORRETORAS.find(x => x[0] === CR.corretora);
+    $("orCorrTag").textContent = "Corretora: " + (c && c[0] ? (c[0] === "outra" ? "outra" : c[1]) : "não escolhida");
+    if (!ORD.length) { $("orLista").innerHTML = `<p class="vazio">Nenhuma ordem pronta agora. Quando aparecer, ${CR.avisos ? "você recebe o aviso no celular" : "ela aparece aqui"}.</p>`; return; }
+    $("orLista").innerHTML = ORD.map((o, i) => `<div class="ordem ${o.lado}">
+      <div class="topo"><b><span class="${o.lado === "compra" ? "lado-c" : "lado-v"}">${o.lado === "compra" ? "Comprar" : "Vender"}</span> ${esc(o.t)}${o.nome ? " · " + esc(o.nome) : ""}</b>
+        <small>${o.lado === "compra" ? "nota " + br((o.nota || 0) * 10, 1) + " · " + br((o.conc || 0) * 100, 0) + "% concordam" : "você tem " + o.qtd}</small></div>
+      ${o.qtd < 1 ? `<p class="nota">Com o limite por ordem e o dinheiro informados, não dá para 1 ação (custa ${reais(o.preco)}). Ajuste em "Minha conta de verdade".</p>` : `<table>
+        <tr><td>Código na corretora</td><td class="n"><b>${esc(codigo(o.t, o.qtd))}</b>${o.qtd < 100 ? " (fracionário)" : ""}</td></tr>
+        <tr><td>Quantidade</td><td class="n">${o.qtd} ações</td></tr>
+        <tr><td>Preço ${o.lado === "compra" ? "máximo" : "mínimo"} (ordem limitada)</td><td class="n">${reais(o.preco)}</td></tr>
+        <tr><td>Total</td><td class="n">${reais(o.total)}</td></tr>
+        ${o.stop ? `<tr><td>Saída se cair (stop)</td><td class="n">${reais(o.stop)} (−${br(+CR.stop || 10, 0)}%)</td></tr>` : ""}</table>`}
+      <p class="nota" style="margin:6px 0 0">Por quê: ${esc(o.motivo || "—")}</p>
+      <div class="acoes">${o.qtd >= 1 ? `<button class="btn sec" data-or="copiar" data-i="${i}">Copiar ordem</button><button class="btn sec" data-or="abrir" data-i="${i}">Abrir corretora</button><button class="btn" data-or="feito" data-i="${i}">Já enviei</button>` : ""}<button class="btn sec" data-or="ignorar" data-i="${i}">Não vou fazer</button></div></div>`).join("");
+    $("orLista").querySelectorAll("[data-or]").forEach(b => b.onclick = () => acaoOrdem(b.dataset.or, ORD[+b.dataset.i], b));
+  }
+  async function acaoOrdem(qual, o, b) {
+    if (!o) return;
+    if (qual === "copiar") { try { await navigator.clipboard.writeText(textoOrdem(o)); b.textContent = "Copiado"; } catch (e) { b.textContent = "Não copiou"; } setTimeout(() => b.textContent = "Copiar ordem", 1800); return; }
+    if (qual === "abrir") { const u = linkCorr(); if (u) window.open(u, "_blank", "noopener"); else { b.textContent = "Escolha a corretora"; setTimeout(() => b.textContent = "Abrir corretora", 2000); } return; }
+    if (qual === "ignorar") { CR.ignorar[o.t] = hojeISO(); CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} não fez: ${o.lado} ${o.t}`); salvarCR(); tudoReal(); return; }
+    if (qual === "feito") {
+      if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocar de novo para confirmar"; return; }
+      if (o.lado === "compra") {
+        const p = CR.pos[o.t] || { qtd: 0, pm: o.preco, stop: o.stop };
+        p.pm = cent((p.pm * p.qtd + o.preco * o.qtd) / (p.qtd + o.qtd)); p.qtd += o.qtd; p.stop = o.stop; CR.pos[o.t] = p;
+        CR.dinheiro = cent((+CR.dinheiro || 0) - o.total);
+      } else { delete CR.pos[o.t]; CR.dinheiro = cent((+CR.dinheiro || 0) + o.qtd * o.preco); }
+      CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} ${o.lado === "compra" ? "comprou" : "vendeu"} ${o.qtd} ${o.t} a ${reais(o.preco)}`);
+      salvarCR(); tudoReal();
+    }
+  }
+  function posicoes() {
+    const ps = Object.entries(CR.pos);
+    $("orPos").innerHTML = `<tr><th>Ação</th><th class="n">Qtd.</th><th class="n">Preço médio</th><th class="n">Saída (stop)</th><th class="n">Agora</th><th></th></tr>` + (ps.map(([t, p]) => {
+      const pr = precoDe(t);
+      return `<tr class="pos-ed"><td><b>${esc(t)}</b></td><td><input data-pe="qtd" data-t="${esc(t)}" type="number" inputmode="numeric" value="${p.qtd}"></td><td><input data-pe="pm" data-t="${esc(t)}" type="number" inputmode="decimal" value="${p.pm || ""}"></td><td><input data-pe="stop" data-t="${esc(t)}" type="number" inputmode="decimal" value="${p.stop || ""}"></td>
+        <td class="n ${pr && p.pm ? cls(pr / p.pm - 1) : ""}">${reais(pr)}</td><td><button class="tag" data-px="${esc(t)}" style="cursor:pointer">tirar</button></td></tr>`;
+    }).join("") || `<tr><td colspan="6" class="vazio">Nenhuma ação de verdade anotada.</td></tr>`);
+    $("orPos").querySelectorAll("[data-pe]").forEach(i => i.onchange = () => { const p = CR.pos[i.dataset.t]; if (!p) return; const v = +i.value || 0;
+      if (i.dataset.pe === "qtd") { if (v <= 0) delete CR.pos[i.dataset.t]; else p.qtd = Math.floor(v); } else p[i.dataset.pe] = cent(v); salvarCR(); tudoReal(); });
+    $("orPos").querySelectorAll("[data-px]").forEach(b => b.onclick = () => { delete CR.pos[b.dataset.px]; salvarCR(); tudoReal(); });
+    $("orHist").innerHTML = CR.hist.slice(-10).reverse().map(h => `<li>${esc(h)}</li>`).join("") || "<li>Nada ainda.</li>";
+  }
+  function tudoReal() { ordens(); posicoes(); }
+  $("orCorr").innerHTML = CORRETORAS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+  $("orCorr").value = CR.corretora; $("orLinkCampo").hidden = CR.corretora !== "outra"; $("orLink").value = CR.link || "";
+  $("orDin").value = CR.dinheiro || ""; $("orLim").value = CR.limite || ""; $("orStop").value = CR.stop || 10;
+  $("orCorr").onchange = () => { CR.corretora = $("orCorr").value; $("orLinkCampo").hidden = CR.corretora !== "outra"; salvarCR(); ordens(); };
+  $("orLink").onchange = () => { CR.link = /^https:\/\//.test($("orLink").value) ? $("orLink").value : ""; salvarCR(); };
+  $("orDin").onchange = () => { CR.dinheiro = cent(+$("orDin").value || 0); salvarCR(); ordens(); };
+  $("orLim").onchange = () => { CR.limite = cent(+$("orLim").value || 0); salvarCR(); ordens(); };
+  $("orStop").onchange = () => { CR.stop = Math.min(50, Math.max(1, +$("orStop").value || 10)); $("orStop").value = CR.stop; salvarCR(); ordens(); };
+  $("orNovoAdd").onclick = () => { const t = ($("orNovoT").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/F$/, ""), q = Math.floor(+$("orNovoQ").value || 0);
+    if (!/^[A-Z0-9]{4,7}$/.test(t) || q <= 0) return; const pr = precoDe(t) || 0;
+    CR.pos[t] = { qtd: (CR.pos[t]?.qtd || 0) + q, pm: CR.pos[t]?.pm || cent(pr), stop: CR.pos[t]?.stop || (pr ? cent(pr * (1 - (+CR.stop || 10) / 100)) : 0) };
+    $("orNovoT").value = ""; $("orNovoQ").value = ""; salvarCR(); tudoReal(); };
+
+  const b64key = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  const cartNuvem = () => Object.fromEntries(Object.entries(CR.pos).map(([t, p]) => [t, { qtd: p.qtd, pm: p.pm || 0, stop: p.stop || 0 }]));
+  const nuvem = corpo => fetch(NUVEM, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) }).then(r => r.json());
+  async function inscricao() { if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null; const reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); }
+  let tSync = 0;
+  function sincronizar() { clearTimeout(tSync); if (!CR.avisos) return; tSync = setTimeout(async () => { try { const s = await inscricao(); if (s) { const j = s.toJSON(); await nuvem({ acao: "carteira", endpoint: j.endpoint, auth: j.keys.auth, carteira: cartNuvem() }); } } catch (e) {} }, 800); }
+  function estadoAvisos(txt) { $("avEstado").textContent = txt || (CR.avisos ? "Avisos ligados neste celular." : "Receba o aviso mesmo com o app fechado."); $("avLigar").hidden = !!CR.avisos; $("avDesligar").hidden = !CR.avisos; }
+  $("avLigar").onclick = async () => {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { estadoAvisos("Este navegador não recebe avisos. No iPhone, instale o app na Tela de Início primeiro."); return; }
+    $("avLigar").textContent = "Ligando…";
+    try {
+      if (await Notification.requestPermission() !== "granted") { estadoAvisos("Os avisos foram bloqueados. Libere em Configurações do celular › Apps › Chrome › Notificações."); return; }
+      const reg = await navigator.serviceWorker.ready, k = await nuvem({ acao: "chave" });
+      let s = await reg.pushManager.getSubscription();
+      if (!s) s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64key(k.chave) });
+      const r = await nuvem({ acao: "inscrever", sub: s.toJSON(), apelido: CFG.empresa, carteira: cartNuvem() });
+      if (!r.ok) throw new Error(r.erro || "falhou");
+      CR.avisos = true; gravar("rmdinv_real", CR); estadoAvisos("Avisos ligados. Deve chegar agora um aviso de teste.");
+    } catch (e) { estadoAvisos("Não consegui ligar os avisos agora. Tente de novo com internet."); }
+    finally { $("avLigar").textContent = "Ligar avisos neste celular"; }
+  };
+  $("avDesligar").onclick = async () => { try { const s = await inscricao(); if (s) { const j = s.toJSON(); await nuvem({ acao: "sair", endpoint: j.endpoint, auth: j.keys.auth }).catch(() => {}); await s.unsubscribe(); } } catch (e) {} CR.avisos = false; gravar("rmdinv_real", CR); estadoAvisos(); };
+  inscricao().then(s => { if (CR.avisos && !s) { CR.avisos = false; gravar("rmdinv_real", CR); } estadoAvisos(); }).catch(() => estadoAvisos());
+  tudoReal();
+  window.addEventListener("hashchange", () => { if (location.hash === "#ordens") troca("ordens"); });
+
   /* ---------- ajustes e desenvolvedor */
   $("temas2").innerHTML = [["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([t, n]) => `<button class="${CFG.tema === t ? "on" : ""}" data-t="${t}">${n}</button>`).join("");
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { CFG.tema = b.dataset.t; document.documentElement.dataset.tema = CFG.tema; salvarCfg(); document.querySelectorAll("[data-t]").forEach(x => x.classList.toggle("on", x === b)); });
@@ -617,7 +763,7 @@ function iniciar() {
 
   /* ---------- laboratório ao vivo (Web Worker) */
   iniciarLab(A, G, ult(macro.cdi) || 10);
-  montarAbas(); troca(abaAtual);
+  montarAbas(); troca(location.hash === "#ordens" ? "ordens" : abaAtual);
   setTimeout(() => { if (abaAtual === "ativos") desenharDetalhe(); }, 60);
 }
 
