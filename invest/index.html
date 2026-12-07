@@ -116,7 +116,24 @@ html[data-tema="claro"] .menu{background:rgba(255,255,255,.95)}
 .ordem.compra{border-color:color-mix(in srgb,var(--alta) 55%,transparent)}.ordem.venda{border-color:color-mix(in srgb,var(--baixa) 55%,transparent)}
 .ordem .topo{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}.ordem .topo b{font-size:16px}
 .ordem table td{padding:5px 2px;border:0}.ordem .acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-.ordem .acoes .btn{width:100%}.lado-c{color:var(--alta)}.lado-v{color:var(--baixa)}
+.ordem .acoes .btn{width:100%}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--vidro);border:1px solid var(--borda);border-radius:16px;padding:12px;position:relative;overflow:hidden}
+.kpi small{color:var(--txt2);font-size:12px;display:block}.kpi b{font-size:21px;display:block;margin-top:2px}.kpi em{font-style:normal;font-size:12px;color:var(--txt3)}
+.kpi.forte{border-color:transparent;background:linear-gradient(var(--card),var(--card)) padding-box,var(--grad) border-box;border:1px solid transparent}
+.up{color:var(--alta)}.dn{color:var(--baixa)}
+.veredito{padding:10px 14px;border-radius:14px;background:var(--vidro);border:1px solid var(--borda);margin:8px 0;font-weight:600}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--txt2);margin-top:6px}.legenda i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.inv{border:1px solid var(--borda);border-radius:16px;padding:12px;margin:8px 0;background:var(--vidro)}
+.inv .topo{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.inv .barra{height:6px;border-radius:9px;background:var(--borda);margin-top:8px;overflow:hidden}.inv .barra span{display:block;height:100%;border-radius:9px}
+.inv .num{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px;font-size:13px}.inv .num small{display:block;color:var(--txt3);font-size:11px}
+.grupo-op{margin-top:18px}.grupo-op h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.risco{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;border:1px solid}
+.risco.r1{color:var(--alta);border-color:var(--alta)}.risco.r2{color:var(--azul);border-color:var(--azul)}.risco.r3{color:var(--ouro);border-color:var(--ouro)}.risco.r4{color:var(--baixa);border-color:var(--baixa)}
+.ordem.op{border-color:var(--borda2)}.ordem.op.aprov{border-color:color-mix(in srgb,var(--alta) 60%,transparent);box-shadow:0 0 22px color-mix(in srgb,var(--alta) 18%,transparent)}
+.ordem .rende{font-size:22px;font-weight:800;margin:6px 0 0}.ref{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:8px}
+@media (max-width:420px){.inv .num{grid-template-columns:repeat(2,minmax(0,1fr))}}.lado-c{color:var(--alta)}.lado-v{color:var(--baixa)}
 .pill-av{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid var(--borda2);background:var(--vidro)}
 .pos-ed input{width:100%;font:inherit;font-size:15px;color:var(--txt);background:var(--vidro);border:1px solid var(--borda2);border-radius:10px;padding:6px 8px}
 .linha .campo{flex:1;min-width:120px;margin:4px 0}
@@ -231,6 +248,23 @@ html[data-tema="claro"] .menu{background:rgba(255,255,255,.95)}
     <div class="tabela-scroll"><table id="orPos"></table></div>
     <div class="linha"><div class="campo"><label for="orNovoT">Ação que já tenho</label><input id="orNovoT" placeholder="PETR4" autocapitalize="characters"></div><div class="campo"><label for="orNovoQ">Quantidade</label><input id="orNovoQ" type="number" inputmode="numeric"></div><button class="btn sec" id="orNovoAdd">Adicionar</button></div></div>
   <div class="card w4"><h2>O que eu fiz</h2><ul class="passos" id="orHist"></ul></div>
+</section>
+<section class="p" id="p-oportunidades">
+  <div class="card"><h2>Oportunidades <span class="tag">as mais rentáveis de cada tipo</span></h2>
+    <p class="nota">O sistema junta aqui as opções de investimento que estão rendendo mais agora: renda fixa (CDI, Tesouro, CDB, LCI/LCA), Ibovespa e outros índices, fundos imobiliários e ações com sinal de compra. Você decide: toque em <b>Aprovar</b> para preparar o investimento ou em <b>Não quero</b> para tirar da lista por 30 dias.</p>
+    <div class="ref" id="opRef"></div>
+    <div id="opLista"></div>
+    <p class="nota" style="margin-top:14px">Rentabilidade passada não garante rentabilidade futura. Os sinais são uma ferramenta de estudo, não são recomendação profissional. Nada é aplicado, comprado nem vendido sem você.</p></div>
+</section>
+<section class="p" id="p-desempenho">
+  <div class="card"><h2>Meu desempenho <span class="tag" id="deDias"></span></h2>
+    <div class="kpis" id="deKpis"></div>
+    <div class="veredito" id="deVer"></div>
+    <div class="fig" style="height:230px"><svg id="deGraf"></svg></div><p class="vazio" id="deSemGraf" hidden></p>
+    <div class="legenda"><span><i style="background:var(--alta)"></i>Quanto vale</span><span><i style="background:var(--txt3)"></i>Quanto eu coloquei</span><span><i style="background:var(--ouro)"></i>Se estivesse no CDI</span></div></div>
+  <div class="card w8"><h2>Cada investimento</h2><div id="deLista"></div></div>
+  <div class="card w4"><h2>Já vendidos ou resgatados</h2><div id="deVend"></div>
+    <p class="nota" style="margin-top:10px">Valores antes de impostos e taxas da corretora. A renda fixa é calculada pela taxa anotada, dia útil a dia útil.</p></div>
 </section>
 <section class="p" id="p-aprender">
   <div class="card"><h2>Os métodos que as IAs usam</h2><table>
@@ -360,7 +394,7 @@ document.documentElement.dataset.tema = CFG.tema;
 $("empresa").textContent = CFG.empresa;
 
 const ABAS = [["painel", "Painel"], ["nivel", "Meu nível"], ["ativos", "Ações e FIIs"], ["noticias", "Notícias"], ["mundo", "Mundo"],
-  ["lab", "Lab IAs"], ["ordens", "Ordens prontas"], ["carteira", "Carteira"], ["aprender", "Aprender"], ["ajustes", "Ajustes"]];
+  ["lab", "Lab IAs"], ["oportunidades", "Oportunidades"], ["ordens", "Ordens prontas"], ["desempenho", "Meu desempenho"], ["carteira", "Carteira"], ["aprender", "Aprender"], ["ajustes", "Ajustes"]];
 let abaAtual = ler("rmdinv_aba", "painel");
 function montarAbas() {
   const vis = ABAS.filter(([id]) => !CFG.ocultas.includes(id) || id === "ajustes");
@@ -375,6 +409,7 @@ function troca(id) {
   document.querySelectorAll("[data-aba]").forEach(b => b.classList.toggle("on", b.dataset.aba === id));
   if (id === "ativos") desenharDetalhe();
   if (id === "lab") desenharCurva();
+  if (id === "desempenho" && window.desenharDesempenho) desenharDesempenho();
   window.scrollTo({ top: 0 });
 }
 
@@ -634,6 +669,8 @@ function iniciar() {
     ["genial", "Genial", "https://www.genialinvestimentos.com.br"], ["btg", "BTG Pactual", "https://www.btgpactual.com"], ["inter", "Inter", "https://inter.co"],
     ["nubank", "Nubank", "https://nubank.com.br"], ["outra", "Outra", ""]];
   let CR = Object.assign({ dinheiro: 0, limite: 300, stop: 10, corretora: "", link: "", pos: {}, hist: [], ignorar: {}, avisos: false }, ler("rmdinv_real", {}));
+  CR = Object.assign({ aprov: {}, recusa: {}, rf: [], ops: [] }, CR);
+  Object.values(CR.pos).forEach(p => { if (!p.desde) p.desde = new Date().toLocaleDateString("en-CA"); });
   const hojeISO = () => new Date().toLocaleDateString("en-CA");
   const cent = x => Math.round(x * 100) / 100;
   const salvarCR = () => { gravar("rmdinv_real", CR); sincronizar(); };
@@ -647,6 +684,14 @@ function iniciar() {
         return { lado: "compra", t: a.t, nome: a.nome || "", qtd, preco, total: cent(qtd * preco), stop: cent(a.preco * (1 - (+CR.stop || 10) / 100)),
           motivo: (a.otimista || []).slice(0, 2).join(" "), nota: a.nota, conc: a.concordancia };
       });
+  }
+  function ordensAprovadas() {
+    const verba = Math.max(0, Math.min(+CR.limite || 0, +CR.dinheiro || 0));
+    return Object.entries(CR.aprov).filter(([t]) => !CR.pos[t] && precoDe(t)).map(([t, ap]) => {
+      const preco = cent(precoDe(t) * 1.01), qtd = Math.floor(verba / preco);
+      return { lado: "compra", t, nome: (ap.nome || "").replace(t + " · ", ""), qtd, preco, total: cent(qtd * preco), stop: cent(precoDe(t) * (1 - (+CR.stop || 10) / 100)),
+        motivo: "Você aprovou em Oportunidades: " + (ap.motivo || ""), nota: ap.nota, conc: null, classe: ap.classe, aprovada: true };
+    });
   }
   function ordensVenda() {
     return Object.entries(CR.pos).map(([t, p]) => {
@@ -663,16 +708,16 @@ function iniciar() {
     return `${o.lado === "compra" ? "COMPRAR" : "VENDER"} ${codigo(o.t, o.qtd)} · ${o.qtd} ações · ordem limitada ${o.lado === "compra" ? "até" : "a partir de"} ${reais(o.preco)}` + (o.stop ? ` · saída (stop) ${reais(o.stop)}` : "");
   }
   function ordens() {
-    ORD = [...ordensVenda(), ...ordensCompra()];
+    const apr = ordensAprovadas(); ORD = [...ordensVenda(), ...apr, ...ordensCompra().filter(o => !apr.some(a => a.t === o.t))];
     const c = CORRETORAS.find(x => x[0] === CR.corretora);
     $("orCorrTag").textContent = "Corretora: " + (c && c[0] ? (c[0] === "outra" ? "outra" : c[1]) : "não escolhida");
     if (!ORD.length) { $("orLista").innerHTML = `<p class="vazio">Nenhuma ordem pronta agora. Quando aparecer, ${CR.avisos ? "você recebe o aviso no celular" : "ela aparece aqui"}.</p>`; return; }
     $("orLista").innerHTML = ORD.map((o, i) => `<div class="ordem ${o.lado}">
       <div class="topo"><b><span class="${o.lado === "compra" ? "lado-c" : "lado-v"}">${o.lado === "compra" ? "Comprar" : "Vender"}</span> ${esc(o.t)}${o.nome ? " · " + esc(o.nome) : ""}</b>
-        <small>${o.lado === "compra" ? "nota " + br((o.nota || 0) * 10, 1) + " · " + br((o.conc || 0) * 100, 0) + "% concordam" : "você tem " + o.qtd}</small></div>
+        <small>${o.aprovada ? "aprovada por você" : o.lado === "compra" ? "nota " + br((o.nota || 0) * 10, 1) + " · " + br((o.conc || 0) * 100, 0) + "% concordam" : "você tem " + o.qtd}</small></div>
       ${o.qtd < 1 ? `<p class="nota">Com o limite por ordem e o dinheiro informados, não dá para 1 ação (custa ${reais(o.preco)}). Ajuste em "Minha conta de verdade".</p>` : `<table>
         <tr><td>Código na corretora</td><td class="n"><b>${esc(codigo(o.t, o.qtd))}</b>${o.qtd < 100 ? " (fracionário)" : ""}</td></tr>
-        <tr><td>Quantidade</td><td class="n">${o.qtd} ações</td></tr>
+        <tr><td>Quantidade</td><td class="n">${o.qtd} ${o.qtd === 1 ? "cota/ação" : "unidades"}</td></tr>
         <tr><td>Preço ${o.lado === "compra" ? "máximo" : "mínimo"} (ordem limitada)</td><td class="n">${reais(o.preco)}</td></tr>
         <tr><td>Total</td><td class="n">${reais(o.total)}</td></tr>
         ${o.stop ? `<tr><td>Saída se cair (stop)</td><td class="n">${reais(o.stop)} (−${br(+CR.stop || 10, 0)}%)</td></tr>` : ""}</table>`}
@@ -684,14 +729,15 @@ function iniciar() {
     if (!o) return;
     if (qual === "copiar") { try { await navigator.clipboard.writeText(textoOrdem(o)); b.textContent = "Copiado"; } catch (e) { b.textContent = "Não copiou"; } setTimeout(() => b.textContent = "Copiar ordem", 1800); return; }
     if (qual === "abrir") { const u = linkCorr(); if (u) window.open(u, "_blank", "noopener"); else { b.textContent = "Escolha a corretora"; setTimeout(() => b.textContent = "Abrir corretora", 2000); } return; }
-    if (qual === "ignorar") { CR.ignorar[o.t] = hojeISO(); CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} não fez: ${o.lado} ${o.t}`); salvarCR(); tudoReal(); return; }
+    if (qual === "ignorar") { CR.ignorar[o.t] = hojeISO(); delete CR.aprov[o.t]; CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} não fez: ${o.lado} ${o.t}`); salvarCR(); tudoReal(); return; }
     if (qual === "feito") {
       if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocar de novo para confirmar"; return; }
       if (o.lado === "compra") {
         const p = CR.pos[o.t] || { qtd: 0, pm: o.preco, stop: o.stop };
-        p.pm = cent((p.pm * p.qtd + o.preco * o.qtd) / (p.qtd + o.qtd)); p.qtd += o.qtd; p.stop = o.stop; CR.pos[o.t] = p;
+        p.pm = cent((p.pm * p.qtd + o.preco * o.qtd) / (p.qtd + o.qtd)); p.qtd += o.qtd; p.stop = o.stop; p.desde = p.desde || hojeISO(); CR.pos[o.t] = p;
+        CR.ops.push({ d: hojeISO(), t: o.t, lado: "compra", qtd: o.qtd, preco: o.preco, classe: o.classe || classeDe(o.t) }); delete CR.aprov[o.t];
         CR.dinheiro = cent((+CR.dinheiro || 0) - o.total);
-      } else { delete CR.pos[o.t]; CR.dinheiro = cent((+CR.dinheiro || 0) + o.qtd * o.preco); }
+      } else { const p = CR.pos[o.t] || {}; CR.ops.push({ d: hojeISO(), t: o.t, lado: "venda", qtd: o.qtd, preco: o.preco, pm: p.pm || 0, desde: p.desde || "", classe: classeDe(o.t) }); delete CR.pos[o.t]; CR.dinheiro = cent((+CR.dinheiro || 0) + o.qtd * o.preco); }
       CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} ${o.lado === "compra" ? "comprou" : "vendeu"} ${o.qtd} ${o.t} a ${reais(o.preco)}`);
       salvarCR(); tudoReal();
     }
@@ -708,7 +754,7 @@ function iniciar() {
     $("orPos").querySelectorAll("[data-px]").forEach(b => b.onclick = () => { delete CR.pos[b.dataset.px]; salvarCR(); tudoReal(); });
     $("orHist").innerHTML = CR.hist.slice(-10).reverse().map(h => `<li>${esc(h)}</li>`).join("") || "<li>Nada ainda.</li>";
   }
-  function tudoReal() { ordens(); posicoes(); }
+  function tudoReal() { ordens(); posicoes(); oportunidades(); desempenho(); }
   $("orCorr").innerHTML = CORRETORAS.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
   $("orCorr").value = CR.corretora; $("orLinkCampo").hidden = CR.corretora !== "outra"; $("orLink").value = CR.link || "";
   $("orDin").value = CR.dinheiro || ""; $("orLim").value = CR.limite || ""; $("orStop").value = CR.stop || 10;
@@ -719,7 +765,7 @@ function iniciar() {
   $("orStop").onchange = () => { CR.stop = Math.min(50, Math.max(1, +$("orStop").value || 10)); $("orStop").value = CR.stop; salvarCR(); ordens(); };
   $("orNovoAdd").onclick = () => { const t = ($("orNovoT").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/F$/, ""), q = Math.floor(+$("orNovoQ").value || 0);
     if (!/^[A-Z0-9]{4,7}$/.test(t) || q <= 0) return; const pr = precoDe(t) || 0;
-    CR.pos[t] = { qtd: (CR.pos[t]?.qtd || 0) + q, pm: CR.pos[t]?.pm || cent(pr), stop: CR.pos[t]?.stop || (pr ? cent(pr * (1 - (+CR.stop || 10) / 100)) : 0) };
+    CR.pos[t] = { qtd: (CR.pos[t]?.qtd || 0) + q, pm: CR.pos[t]?.pm || cent(pr), stop: CR.pos[t]?.stop || (pr ? cent(pr * (1 - (+CR.stop || 10) / 100)) : 0), desde: CR.pos[t]?.desde || hojeISO() };
     $("orNovoT").value = ""; $("orNovoQ").value = ""; salvarCR(); tudoReal(); };
 
   const b64key = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -745,8 +791,169 @@ function iniciar() {
   };
   $("avDesligar").onclick = async () => { try { const s = await inscricao(); if (s) { const j = s.toJSON(); await nuvem({ acao: "sair", endpoint: j.endpoint, auth: j.keys.auth }).catch(() => {}); await s.unsubscribe(); } } catch (e) {} CR.avisos = false; gravar("rmdinv_real", CR); estadoAvisos(); };
   inscricao().then(s => { if (CR.avisos && !s) { CR.avisos = false; gravar("rmdinv_real", CR); } estadoAvisos(); }).catch(() => estadoAvisos());
+  /* ---------- oportunidades + meu desempenho (07/12/2026) */
+  const RF = D.renda_fixa || {}, FII = D.fiis || [], ETF = D.etfs || [];
+  const SER_CDI = ((D.macro || {}).cdi || []), IBOV = ((D.indices || {})["^BVSP"] || {}).serie || [];
+  const cdiAtual = RF.cdi || (SER_CDI.length ? SER_CDI[SER_CDI.length - 1][1] : 0);
+  function classeDe(t) { if (/^RF:/.test(t)) return "rf"; if (ETF.some(e => e.t === t)) return "etf"; if (FII.some(f => f.t === t)) return "fii"; return "acao"; }
+  const NOME_CLASSE = { rf: "Renda fixa", etf: "Índice (ETF)", fii: "Fundo imobiliário", acao: "Ação" };
+  const diasEntre = (a, b) => Math.max(0, Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / 864e5));
+  function uteisEntre(a, b) { let n = 0; const d = new Date(a + "T12:00"), f = new Date(b + "T12:00"); while (d < f) { d.setDate(d.getDate() + 1); const w = d.getDay(); if (w && w < 6) n++; } return n; }
+  const rfValor = (r, dia) => r.valor * Math.pow(1 + r.taxa / 100, uteisEntre(r.d, dia) / 252);
+  function fatorCDI(de, ate) { let f = 1, ult = cdiAtual, cont = 0; SER_CDI.forEach(([d, x]) => { if (d > de && d <= ate) { f *= Math.pow(1 + x / 100, 1 / 252); cont++; } ult = x; });
+    const falta = Math.max(0, uteisEntre(de, ate) - cont); return f * Math.pow(1 + ult / 100, falta / 252); }
+  function valorEm(serie, dia, col) { let v = null; for (const x of serie) { if (x[0] <= dia) v = x[col]; else break; } return v; }
+  function fatorIbov(de, ate) { const a = valorEm(IBOV, de, 1) || (IBOV[0] || [])[1], b = valorEm(IBOV, ate, 1); return a && b ? b / a : 1; }
+  const recusado = k => CR.recusa[k] && diasEntre(CR.recusa[k], hojeISO()) < 30;
+  const ibov12 = IBOV.length > 1 ? IBOV[IBOV.length - 1][1] / IBOV[0][1] - 1 : null;
+  const cdi12 = Math.pow(1 + cdiAtual / 100, 1) - 1;
+  const ipca = ((D.macro || {}).ipca_12m || []).slice(-1)[0];
+
+  /* ----- lista de oportunidades */
+  let OPS = [];
+  function montarOps() {
+    const L = [];
+    (RF.opcoes || []).slice().sort((a, b) => (b.liquida_2a || 0) - (a.liquida_2a || 0)).forEach(o => L.push({ k: "RF:" + o.nome, classe: "rf", grupo: "Renda fixa", risco: 1, nome: o.nome,
+      rende: o.taxa / 100, rendeTxt: `${br(o.taxa, 2)}% ao ano`, sub: `líquido de IR em 2 anos: ${br(o.liquida_2a, 2)}% ao ano`, liq: (o.liquida_2a || 0) / 100,
+      motivo: o.nota || "", tags: [o.fgc ? "garantia do FGC" : "garantia do governo"], taxa: o.taxa }));
+    ETF.slice().sort((a, b) => (b.r12 || 0) - (a.r12 || 0)).forEach(e => { const nomes = { BOVA11: "Ibovespa (as maiores empresas do Brasil)", IVVB11: "S&P 500 (as maiores dos EUA, em dólar)", SMAL11: "Empresas pequenas do Brasil", DIVO11: "Empresas que pagam mais dividendos", HASH11: "Criptomoedas" };
+      L.push({ k: e.t, classe: "etf", grupo: "Ibovespa e outros índices", risco: e.t === "HASH11" ? 4 : e.t === "SMAL11" ? 3 : 2, nome: e.t + " · " + (nomes[e.t] || "Fundo de índice"),
+        rende: e.r12, rendeTxt: `${pct(e.r12, 1)} em 12 meses`, sub: `preço ${reais(e.preco)} por cota`, liq: e.r12, motivo: "Compra numa só cota uma cesta inteira de ações; não precisa escolher empresa.", tags: [] }); });
+    FII.filter(f => (f.nota || 0) > 0).sort((a, b) => (b.nota || 0) - (a.nota || 0) || (b.dy || 0) - (a.dy || 0)).slice(0, 5).forEach(f => L.push({ k: f.t, classe: "fii", grupo: "Fundos imobiliários (aluguéis todo mês)", risco: 2,
+      nome: f.t + " · " + (f.segmento || "FII"), rende: (f.dy || 0) / 100, rendeTxt: `${br(f.dy, 1)}% ao ano em aluguéis`, sub: `preço ${reais(f.preco)} por cota · isento de IR para pessoa física`, liq: (f.dy || 0) / 100,
+      motivo: (f.motivos || []).join("; "), tags: (f.alertas || []).slice(0, 2), nota: f.nota }));
+    A.filter(a => a.sinal === "COMPRA" && a.preco).sort((x, y) => (y.nota || 0) - (x.nota || 0)).slice(0, 5).forEach(a => { const g = G[a.t], r12 = g && g.length > 200 ? g[g.length - 1][4] / g[Math.max(0, g.length - 252)][4] - 1 : null;
+      L.push({ k: a.t, classe: "acao", grupo: "Ações com sinal de compra das IAs", risco: 3, nome: a.t + (a.nome ? " · " + a.nome : ""), rende: r12, rendeTxt: r12 == null ? `nota ${br((a.nota || 0) * 10, 1)}` : `${pct(r12, 1)} em 12 meses`,
+        sub: `nota ${br((a.nota || 0) * 10, 1)} · ${br((a.concordancia || 0) * 100, 0)}% dos especialistas concordam · preço ${reais(a.preco)}`, liq: r12, motivo: (a.otimista || []).slice(0, 2).join(" "), tags: (a.alertas || []).slice(0, 1), nota: a.nota }); });
+    return L;
+  }
+  const RISCO = ["", "risco baixo", "risco médio", "risco alto", "risco muito alto"];
+  function oportunidades() {
+    OPS = montarOps();
+    $("opRef").innerHTML = [["CDI hoje", `${br(cdiAtual, 2)}% a.a.`], ["Selic", `${br(RF.selic, 2)}% a.a.`], ["Poupança", `${br(RF.poupanca, 2)}% a.a.`],
+      ["Ibovespa 12 meses", ibov12 == null ? "—" : pct(ibov12, 1)], ["Inflação 12 meses", ipca ? br(ipca[1], 2) + "%" : "—"]].map(([a, b]) => `<div class="kpi"><small>${a}</small><b style="font-size:17px">${b}</b></div>`).join("");
+    const vis = OPS.filter(o => !recusado(o.k)), escondidas = OPS.length - vis.length;
+    const grupos = [...new Set(vis.map(o => o.grupo))];
+    $("opLista").innerHTML = grupos.map(g => `<div class="grupo-op"><h3>${esc(g)}</h3>` + vis.filter(o => o.grupo === g).map(o => {
+      const i = OPS.indexOf(o), ap = o.classe === "rf" ? CR.aprov[o.k] : CR.aprov[o.k] || CR.pos[o.k];
+      const vsCdi = o.liq == null ? "" : o.classe === "rf" ? "" : o.liq > cdi12 ? `<span class="tag up">acima do CDI</span>` : `<span class="tag dn">abaixo do CDI</span>`;
+      let acoes;
+      if (o.classe === "rf" && CR.aprov[o.k]) acoes = `<div class="campo" style="grid-column:1/-1;margin:0"><label>Quanto você aplicou (R$)</label><input type="number" inputmode="decimal" data-rfv="${i}" value="${CR.aprov[o.k].valor || ""}"></div>
+        <button class="btn sec" data-op="abrir" data-i="${i}">Abrir banco</button><button class="btn" data-op="aplicado" data-i="${i}">Já apliquei</button><button class="btn sec" data-op="desfazer" data-i="${i}" style="grid-column:1/-1">Desistir</button>`;
+      else if (ap) acoes = `<p class="nota" style="grid-column:1/-1;margin:0">${CR.pos[o.k] ? "Você já tem este investimento. Veja em Meu desempenho." : "Aprovado. A ordem está pronta na aba Ordens prontas."}</p>${CR.pos[o.k] ? "" : `<button class="btn" data-op="irOrdens" data-i="${i}">Ver a ordem</button><button class="btn sec" data-op="desfazer" data-i="${i}">Desistir</button>`}`;
+      else acoes = `<button class="btn" data-op="aprovar" data-i="${i}">Aprovar</button><button class="btn sec" data-op="recusar" data-i="${i}">Não quero</button>`;
+      return `<div class="ordem op ${ap ? "aprov" : ""}"><div class="topo"><b>${esc(o.nome)}</b><span class="risco r${o.risco}">${RISCO[o.risco]}</span></div>
+        <div class="rende ${o.rende == null ? "" : cls(o.rende)}">${esc(o.rendeTxt)}</div><small class="nota">${esc(o.sub)}</small>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${vsCdi}${o.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+        ${o.motivo ? `<p class="nota" style="margin:6px 0 0">${esc(o.motivo)}</p>` : ""}<div class="acoes">${acoes}</div></div>`;
+    }).join("") + `</div>`).join("") + (escondidas ? `<p class="nota" style="margin-top:12px">${escondidas} opção(ões) que você recusou estão escondidas. <button class="tag" id="opMostrar" style="cursor:pointer">mostrar de novo</button></p>` : "");
+    $("opLista").querySelectorAll("[data-op]").forEach(b => b.onclick = () => acaoOp(b.dataset.op, OPS[+b.dataset.i], b));
+    $("opLista").querySelectorAll("[data-rfv]").forEach(inp => inp.onchange = () => { const o = OPS[+inp.dataset.rfv]; if (CR.aprov[o.k]) { CR.aprov[o.k].valor = cent(+inp.value || 0); gravar("rmdinv_real", CR); } });
+    const m = $("opMostrar"); if (m) m.onclick = () => { CR.recusa = {}; gravar("rmdinv_real", CR); oportunidades(); };
+  }
+  function acaoOp(qual, o, b) {
+    if (!o) return;
+    if (qual === "recusar") { CR.recusa[o.k] = hojeISO(); CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} não quis: ${o.nome}`); }
+    if (qual === "aprovar") { CR.aprov[o.k] = { d: hojeISO(), nome: o.nome, classe: o.classe, motivo: o.rendeTxt, nota: o.nota, taxa: o.taxa, valor: 0 };
+      CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} aprovou: ${o.nome}`); if (o.classe !== "rf") { delete CR.ignorar[o.k]; } }
+    if (qual === "desfazer") delete CR.aprov[o.k];
+    if (qual === "irOrdens") { troca("ordens"); return; }
+    if (qual === "abrir") { const u = linkCorr(); if (u) window.open(u, "_blank", "noopener"); else { b.textContent = "Escolha o banco em Ordens prontas"; setTimeout(() => b.textContent = "Abrir banco", 2200); } return; }
+    if (qual === "aplicado") {
+      const ap = CR.aprov[o.k], v = cent(+(ap && ap.valor) || 0);
+      if (v <= 0) { b.textContent = "Informe o valor"; setTimeout(() => b.textContent = "Já apliquei", 1800); return; }
+      if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocar de novo para confirmar"; return; }
+      CR.rf.push({ id: Date.now().toString(36), nome: o.nome, taxa: o.taxa, valor: v, d: hojeISO() });
+      CR.ops.push({ d: hojeISO(), t: "RF:" + o.nome, lado: "compra", qtd: 1, preco: v, classe: "rf" });
+      CR.dinheiro = cent(Math.max(0, (+CR.dinheiro || 0) - v)); delete CR.aprov[o.k];
+      CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} aplicou ${reais(v)} em ${o.nome}`);
+    }
+    salvarCR(); tudoReal();
+  }
+
+  /* ----- meu desempenho */
+  function itensAtuais(dia) {
+    const it = Object.entries(CR.pos).map(([t, p]) => { const pr = precoDe(t) || p.pm || 0; return { k: t, nome: t, classe: classeDe(t), qtd: p.qtd, pago: cent(p.qtd * (p.pm || pr)), vale: cent(p.qtd * pr), desde: p.desde || dia }; });
+    CR.rf.forEach(r => it.push({ k: "rf:" + r.id, id: r.id, nome: r.nome, classe: "rf", qtd: 0, pago: r.valor, vale: cent(rfValor(r, dia)), desde: r.d, taxa: r.taxa }));
+    return it;
+  }
+  let SERIE_DES = null;
+  function desempenho() {
+    const hoje = hojeISO(), it = itensAtuais(hoje);
+    const pago = it.reduce((s, x) => s + x.pago, 0), vale = it.reduce((s, x) => s + x.vale, 0), res = vale - pago, r = pago ? res / pago : 0;
+    const bCdi = pago ? it.reduce((s, x) => s + x.pago * fatorCDI(x.desde, hoje), 0) / pago - 1 : 0;
+    const bIb = pago ? it.reduce((s, x) => s + x.pago * fatorIbov(x.desde, hoje), 0) / pago - 1 : 0;
+    const inicio = it.length ? it.map(x => x.desde).sort()[0] : hoje, dias = diasEntre(inicio, hoje);
+    $("deDias").textContent = it.length ? (dias ? `há ${dias} dia${dias > 1 ? "s" : ""}` : "começou hoje") : "";
+    $("deKpis").innerHTML = `<div class="kpi"><small>Quanto eu coloquei</small><b>${reais(pago)}</b></div>
+      <div class="kpi forte"><small>Quanto vale hoje</small><b>${reais(vale)}</b></div>
+      <div class="kpi"><small>Resultado</small><b class="${cls(res)}">${res >= 0 ? "+" : "−"}${reais(Math.abs(res))}</b><em class="${cls(r)}">${pct(r, 2)}</em></div>
+      <div class="kpi"><small>No mesmo período</small><b style="font-size:15px">CDI <span class="${cls(bCdi)}">${pct(bCdi, 2)}</span></b><b style="font-size:15px">Ibovespa <span class="${cls(bIb)}">${pct(bIb, 2)}</span></b></div>`;
+    $("deVer").innerHTML = !it.length ? "Ainda não há investimentos de verdade anotados. Aprove uma opção em Oportunidades ou toque em \"Já enviei\" numa ordem pronta." :
+      dias < 1 ? "Começou hoje. O resultado vai aparecer a partir do próximo dia de pregão." :
+      `${res >= 0 ? "Está <span class=\"up\">ganhando</span>" : "Está <span class=\"dn\">perdendo</span>"} ${reais(Math.abs(res))} (${pct(r, 2)}). ` + (r >= bCdi ? "Está melhor que o CDI no mesmo período." : `O CDI teria rendido mais (${pct(bCdi, 2)}).`);
+    $("deDias").hidden = !it.length;
+    // lista
+    const ordem = it.slice().sort((a, b) => (b.vale - b.pago) / (b.pago || 1) - (a.vale - a.pago) / (a.pago || 1));
+    $("deLista").innerHTML = ordem.map(x => { const rr = x.pago ? x.vale / x.pago - 1 : 0, d = diasEntre(x.desde, hoje), larg = Math.min(100, Math.abs(rr) * 400 + 4);
+      return `<div class="inv"><div class="topo"><b>${esc(x.nome)}</b><span class="tag">${NOME_CLASSE[x.classe]}</span></div>
+        <div class="num"><div><small>${x.classe === "rf" ? "Taxa" : "Quantidade"}</small>${x.classe === "rf" ? br(x.taxa, 2) + "% a.a." : x.qtd}</div><div><small>Paguei</small>${reais(x.pago)}</div><div><small>Vale hoje</small>${reais(x.vale)}</div>
+        <div><small>Resultado</small><b class="${cls(rr)}">${pct(rr, 2)}</b></div></div>
+        <div class="barra"><span style="width:${larg}%;background:var(--${rr >= 0 ? "alta" : "baixa"})"></span></div>
+        <small class="nota">${d ? `há ${d} dia${d > 1 ? "s" : ""} · ${rr >= 0 ? "ganhando" : "perdendo"} ${reais(Math.abs(x.vale - x.pago))}` : "desde hoje"}</small>
+        ${x.classe === "rf" ? `<div class="acoes" style="margin-top:8px;grid-template-columns:1fr"><button class="btn sec" data-resg="${esc(x.id)}">Resgatei este dinheiro</button></div>` : ""}</div>`; }).join("") || `<p class="vazio">Nada ainda.</p>`;
+    $("deLista").querySelectorAll("[data-resg]").forEach(b => b.onclick = () => {
+      if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Tocar de novo para confirmar"; return; }
+      const r0 = CR.rf.find(r => r.id === b.dataset.resg); if (!r0) return; const v = cent(rfValor(r0, hoje));
+      CR.ops.push({ d: hoje, t: "RF:" + r0.nome, lado: "venda", qtd: 1, preco: v, pm: r0.valor, desde: r0.d, classe: "rf" });
+      CR.rf = CR.rf.filter(r => r.id !== r0.id); CR.dinheiro = cent((+CR.dinheiro || 0) + v);
+      CR.hist.push(`${new Date().toLocaleDateString("pt-BR")} resgatou ${reais(v)} de ${r0.nome}`); salvarCR(); tudoReal(); });
+    // vendidos
+    const vend = CR.ops.filter(o => o.lado === "venda").slice(-12).reverse();
+    $("deVend").innerHTML = vend.map(o => { const custo = o.classe === "rf" ? o.pm : o.qtd * o.pm, rec = o.classe === "rf" ? o.preco : o.qtd * o.preco, g = rec - custo;
+      return `<div class="inv"><div class="topo"><b>${esc(o.t.replace(/^RF:/, ""))}</b><small>${new Date(o.d + "T12:00").toLocaleDateString("pt-BR")}</small></div>
+        <div class="num" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><small>Recebi</small>${reais(rec)}</div><div><small>Resultado</small><b class="${cls(g)}">${g >= 0 ? "+" : "−"}${reais(Math.abs(g))}</b> <small class="${cls(g)}" style="display:inline">${pct(custo ? g / custo : 0, 1)}</small></div></div></div>`; }).join("") || `<p class="vazio">Nada vendido ainda.</p>`;
+    // série diária
+    SERIE_DES = null;
+    if (it.length && dias >= 1) {
+      const datas = []; const d = new Date(inicio + "T12:00"), f = new Date(hoje + "T12:00");
+      if (diasEntre(inicio, hoje) > 400) d.setTime(f.getTime() - 400 * 864e5);
+      while (d <= f) { const w = d.getDay(); if (w && w < 6) datas.push(d.toLocaleDateString("en-CA")); d.setDate(d.getDate() + 1); }
+      if (datas[datas.length - 1] !== hoje) datas.push(hoje);
+      const vV = [], vP = [], vC = [];
+      datas.forEach(dia => { let v = 0, p = 0, c = 0;
+        Object.entries(CR.pos).forEach(([t, ps]) => { if ((ps.desde || hoje) > dia) return; const custo = ps.qtd * (ps.pm || precoDe(t) || 0);
+          const pr = dia === hoje ? precoDe(t) : (G[t] ? valorEm(G[t], dia, 4) : null); v += ps.qtd * (pr || ps.pm || 0); p += custo; c += custo * fatorCDI(ps.desde || hoje, dia); });
+        CR.rf.forEach(r => { if (r.d > dia) return; v += rfValor(r, dia); p += r.valor; c += r.valor * fatorCDI(r.d, dia); });
+        vV.push(v); vP.push(p); vC.push(c); });
+      SERIE_DES = { datas, vV, vP, vC };
+    }
+    desenharDesempenho();
+  }
+  window.desenharDesempenho = function () {
+    const svg = $("deGraf"), sem = $("deSemGraf"), S = SERIE_DES;
+    if (!S || S.datas.length < 2) { svg.innerHTML = ""; svg.parentNode.hidden = true; sem.hidden = false;
+      sem.textContent = Object.keys(CR.pos).length || CR.rf.length ? "O gráfico começa a se formar a partir do próximo dia de pregão." : "O gráfico aparece quando você tiver o primeiro investimento."; return; }
+    svg.parentNode.hidden = false; sem.hidden = true;
+    const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+    const todos = [...S.vV, ...S.vP, ...S.vC], lo = Math.min(...todos) * 0.995, hi = Math.max(...todos) * 1.005, n = S.datas.length;
+    const y = v => 12 + (hi - v) / ((hi - lo) || 1) * (H - 34), x = i => 4 + i / (n - 1) * (W - 8);
+    const pts = a => a.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const ganho = S.vV[n - 1] >= S.vP[n - 1], cor = ganho ? "var(--alta)" : "var(--baixa)";
+    const area = `M${x(0)},${y(S.vV[0])} ` + S.vV.map((v, i) => `L${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ") + ` L${x(n - 1)},${H - 22} L${x(0)},${H - 22} Z`;
+    const dd = s => new Date(s + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    svg.innerHTML = `<defs><linearGradient id="deG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${cor}" stop-opacity=".32"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></linearGradient></defs>`
+      + [0, .5, 1].map(k => { const v = lo + (hi - lo) * k; return `<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--borda)"/><text x="4" y="${y(v) - 3}" font-size="11" fill="var(--txt3)">${reais(v)}</text>`; }).join("")
+      + `<path d="${area}" fill="url(#deG)"/>`
+      + `<polyline fill="none" stroke="var(--txt3)" stroke-width="1.6" stroke-dasharray="5 4" points="${pts(S.vP)}"/>`
+      + `<polyline fill="none" stroke="var(--ouro)" stroke-width="1.6" points="${pts(S.vC)}"/>`
+      + `<polyline fill="none" stroke="${cor}" stroke-width="2.6" points="${pts(S.vV)}" style="filter:drop-shadow(0 0 6px ${cor})"/>`
+      + `<circle cx="${x(n - 1)}" cy="${y(S.vV[n - 1])}" r="4.5" fill="${cor}"/>`
+      + `<text x="4" y="${H - 6}" font-size="11" fill="var(--txt3)">${dd(S.datas[0])}</text><text x="${W - 4}" y="${H - 6}" font-size="11" fill="var(--txt3)" text-anchor="end">hoje</text>`;
+  };
+  new ResizeObserver(() => { if (abaAtual === "desempenho") desenharDesempenho(); }).observe($("deGraf"));
   tudoReal();
-  window.addEventListener("hashchange", () => { if (location.hash === "#ordens") troca("ordens"); });
+  window.addEventListener("hashchange", () => { if (["#ordens", "#desempenho", "#oportunidades"].includes(location.hash)) troca(location.hash.slice(1)); });
 
   /* ---------- ajustes e desenvolvedor */
   $("temas2").innerHTML = [["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([t, n]) => `<button class="${CFG.tema === t ? "on" : ""}" data-t="${t}">${n}</button>`).join("");
@@ -763,7 +970,7 @@ function iniciar() {
 
   /* ---------- laboratório ao vivo (Web Worker) */
   iniciarLab(A, G, ult(macro.cdi) || 10);
-  montarAbas(); troca(location.hash === "#ordens" ? "ordens" : abaAtual);
+  montarAbas(); troca(["#ordens", "#desempenho", "#oportunidades"].includes(location.hash) ? location.hash.slice(1) : abaAtual);
   setTimeout(() => { if (abaAtual === "ativos") desenharDetalhe(); }, 60);
 }
 
