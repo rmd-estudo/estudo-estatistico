@@ -602,7 +602,10 @@ function analisar(lista) {
   for (let i = 1; i <= 7 && !prox; i++) { const t = new Date(uDia); t.setDate(t.getDate() + i); if (diasAt.includes(t.getDay())) prox = t; }
   const porDia = diasAt.map((w, i) => { const dS = S.filter((_, j) => diaDe(lista[j][1]) === w);
     return { dia: DIAS[w], ordem: i + 1, n: dS.length, nRec: Math.min(50, dS.length), top6: top6De(contar(dS)), top6r: top6De(contar(dS.slice(-50))), proximo: prox && prox.getDay() === w }; });
-  const proxTxt = prox ? `${DIAS[prox.getDay()]}, ${dd(prox.getDate())}/${dd(prox.getMonth() + 1)}` : "—";
+  const hojeD = new Date(); hojeD.setHours(0, 0, 0, 0);
+  const proxData = prox ? `${DIAS[prox.getDay()]}, ${dd(prox.getDate())}/${dd(prox.getMonth() + 1)}` : "—";
+  // se a data do próximo sorteio já passou, o resultado ainda não chegou na base (a tela recarrega sozinha quando chegar)
+  const proxTxt = prox && prox < hojeD ? `aguardando o resultado de ${proxData}` : proxData;
   // acima do acaso (Monte Carlo)
   const rnd = aleatorio(20261201), urna = intervalo(M.U), ord = [];
   for (let s_ = 0; s_ < 300; s_++) { const c = new Array(M.U + 1).fill(0);
@@ -1395,8 +1398,33 @@ async function iniciarApp() {
   // confere de novo o acesso a cada 30 minutos com o app aberto
   if (CFG && !SOU_ADMIN) setInterval(async () => { if (!(await verificarAcesso())) location.reload(); }, 30 * 60 * 1000);
 }
-$("btnAtualizar").addEventListener("click", ciclo);
+// Botão "Atualizar agora": puxa a base nova que o computador publica (de hora em hora), depois consulta a CAIXA
+// e refaz a análise na hora, mesmo sem sorteio novo (assim datas como "próximo sorteio" nunca ficam velhas).
+async function puxarBase() {
+  for (const f of ["dados.js", "dados_quina.js"]) await new Promise(res => {
+    const sc = document.createElement("script"); sc.src = f + "?t=" + Date.now();
+    sc.onload = sc.onerror = () => { sc.remove(); res(); }; document.head.append(sc);
+  });
+}
+async function atualizarAgora() {
+  const btn = $("btnAtualizar"), g = GEN, antes = LISTA.length; btn.disabled = true; btn.textContent = "Atualizando…";
+  status("Buscando a base nova…");
+  try {
+    await puxarBase(); if (g !== GEN) return;
+    const doPc = carregar(); if (doPc.length > LISTA.length) LISTA = doPc;
+    LISTA = await atualizar(LISTA); if (g !== GEN) return;
+    analisarERender();
+    const novos = LISTA.length - antes;
+    if (novos > 0) status(`${novos} sorteio(s) novo(s) · concurso ${LISTA[LISTA.length - 1][0]}`);
+    else if (!$("ponto").classList.contains("erro")) status(`Tudo em dia · concurso ${LISTA[LISTA.length - 1][0]} · conferido às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`);
+  } finally { btn.disabled = false; btn.textContent = "Atualizar agora"; }
+}
+$("btnAtualizar").addEventListener("click", atualizarAgora);
 $("portaoTentar").addEventListener("click", () => location.reload());
+// Atualização automática: a tela busca os dados novos sozinha (o computador publica de hora em hora).
+(() => { const aberto = Date.now(), ocupado = () => (typeof LAB !== "undefined" && LAB && LAB.inicio) || document.querySelector("input:focus, textarea:focus, select:focus");
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - aberto > 15 * 60 * 1000 && !ocupado()) location.reload(); });
+  setInterval(() => { if (document.visibilityState === "visible" && !ocupado()) location.reload(); }, 60 * 60 * 1000); })();
 iniciarApp();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

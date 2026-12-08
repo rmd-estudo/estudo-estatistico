@@ -1,6 +1,6 @@
 // Guarda a tela no aparelho para abrir mesmo sem internet.
 // Os dados novos sempre vêm da internet quando houver conexão.
-const CACHE = "estudo-v8";
+const CACHE = "estudo-v10";
 const ARQS = ["./", "./index.html", "./dados.js", "./dados_quina.js", "./config.js", "./manifest.webmanifest", "./icone-v2-192.png", "./icone-v2-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQS))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

@@ -1174,5 +1174,10 @@ function iniciarLab(A, G, cdi) {
 }
 
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});
+
+// 08/12/2026: atualização automática — o computador publica a cada 15 min com a bolsa aberta; a tela busca sozinha.
+(() => { const aberto = Date.now(), ocupado = () => document.querySelector("input:focus, textarea:focus, select:focus");
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - aberto > 10 * 60 * 1000 && !ocupado()) location.reload(); });
+  setInterval(() => { if (document.visibilityState === "visible" && !ocupado()) location.reload(); }, 15 * 60 * 1000); })();
 </script>
 </body></html>
