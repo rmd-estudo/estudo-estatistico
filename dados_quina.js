@@ -1,7 +1,7 @@
 // Gerado automaticamente pelo computador. Não edite à mão.
 // [concurso, data, 5 dezenas, 1 = Quina de São João]
-window.QUINA_GERADO = "10/12/2026 00:07";
-window.QUINA_AVISO = "Tudo em dia. Último concurso da Quina: 7181.";
+window.QUINA_GERADO = "11/12/2026 07:30";
+window.QUINA_AVISO = "Tudo em dia. Último concurso da Quina: 7183.";
 window.DADOS_QUINA = [
 [1,"1994-03-13",25,45,60,76,79,0],
 [2,"1994-03-17",13,30,58,63,64,0],
@@ -7183,5 +7183,7 @@ window.DADOS_QUINA = [
 [7178,"2026-12-04",20,23,26,48,79,0],
 [7179,"2026-12-06",16,19,20,35,68,0],
 [7180,"2026-12-07",15,23,29,30,74,0],
-[7181,"2026-12-08",19,49,61,63,76,0]
+[7181,"2026-12-08",19,49,61,63,76,0],
+[7182,"2026-12-09",2,6,16,18,29,0],
+[7183,"2026-12-10",24,35,40,50,71,0]
 ];
