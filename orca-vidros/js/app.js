@@ -80,7 +80,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "22";
+  const VERSAO = "23";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -1372,7 +1372,7 @@
   function telaLicenca(e) {
     const cod = e.l ? e.l.codigo : "";
     const t = {
-      sem: ["Ative o RMD Orça-Vidros", "Para usar o aplicativo, digite o código que a RMD mandou ou peça um teste grátis."],
+      sem: ["Ative o RMD Orça-Vidros", "Teste grátis por 7 dias agora mesmo, ou digite o código que a RMD mandou."],
       conferindo: ["Conferindo o seu acesso…", "Um instante: estamos conferindo o código " + esc(cod) + "."],
       vencido: ["O período de teste terminou", "Seus orçamentos continuam guardados neste aparelho. Para continuar usando, fale com a RMD e libere o aplicativo."],
       bloqueado: ["Acesso suspenso", (e.l && e.l.res && e.l.res.motivo ? esc(e.l.res.motivo) + ". " : "") + "Seus orçamentos continuam guardados neste aparelho. Fale com a RMD para liberar."],
@@ -1383,9 +1383,13 @@
       <span class="rot">RMD Orça-Vidros</span><h1>${t[0]}</h1><p class="suave">${t[1]}</p>
       ${e.s === "conferindo" ? '<div class="lic-girando" aria-hidden="true"></div>' : ""}
       <p class="mini" id="licMsg" role="status"></p>
-      ${e.s !== "conferindo" ? `<a class="btn verde cheio grande" href="${zapRMD(msgZap)}" target="_blank" rel="noopener">${I.zap}${e.s === "sem" ? "Quero testar grátis" : "Liberar pelo WhatsApp"}</a>` : ""}
+      ${e.s === "sem" ? `<form class="lic-form" data-form="licTeste"><span class="rot" style="text-align:left">🎁 Teste grátis · 7 dias</span>
+        <label class="campo">Nome da vidraçaria (ou o seu)<input name="cliente" maxlength="80" required autocomplete="organization"></label>
+        <label class="campo">WhatsApp<input name="fone" inputmode="tel" maxlength="20" required autocomplete="tel" placeholder="(79) 99999-9999"></label>
+        <button class="btn verde cheio grande" type="submit">Começar o teste grátis</button></form>`
+      : e.s !== "conferindo" ? `<a class="btn verde cheio grande" href="${zapRMD(msgZap)}" target="_blank" rel="noopener">${I.zap}Liberar pelo WhatsApp</a>` : ""}
       ${e.s === "vencido" || e.s === "bloqueado" || e.s === "conferindo" ? `<button class="btn vidro-btn cheio" data-acao="licConferir">Já paguei: conferir de novo</button>` : ""}
-      <form class="lic-form" data-form="licCodigo"><label class="campo">${e.s === "sem" ? "Tenho um código" : "Usar outro código"}<input name="codigo" autocomplete="off" autocapitalize="characters" maxlength="16" placeholder="Ex.: 7F3A9C21" value=""></label><button class="btn forte cheio" type="submit">Ativar</button></form>
+      ${e.s === "sem" ? `<p class="mini suave" style="margin:4px 0 -4px">ou</p>` : ""}<form class="lic-form" data-form="licCodigo"><label class="campo">${e.s === "sem" ? "Tenho um código da RMD" : "Usar outro código"}<input name="codigo" autocomplete="off" autocapitalize="characters" maxlength="16" placeholder="Ex.: 7F3A9C21" value=""></label><button class="btn forte cheio" type="submit">Ativar</button></form>
       <p class="mini suave">RMD Tecnologia · Aracaju, Sergipe · WhatsApp (79) 98865-3766</p></section>`;
   }
 
@@ -1844,6 +1848,15 @@
     if (f.dataset.form === "devEntrar") {
       const h = await hash(f.senha.value), salvo = aj().dev.senhaHash || await hash("1234");
       if (h === salvo) { sessionStorage.setItem("ov_dev", "1"); render(); } else { $("#devErro").textContent = "Senha incorreta."; }
+    }
+    if (f.dataset.form === "licTeste") {
+      const m = $("#licMsg"), bt = f.querySelector("button"); bt.disabled = true; if (m) m.textContent = "Criando o seu teste…";
+      const erros = { NOME_INVALIDO: "Digite o nome da vidraçaria.", FONE_INVALIDO: "Digite o WhatsApp com DDD.", JA_TEM_TESTE: "Esse WhatsApp já tem um teste. Use o código que você recebeu ou fale com a RMD.", MUITOS_PEDIDOS: "Muitos pedidos agora. Tente daqui a pouco ou fale com a RMD." };
+      try {
+        const r = await eqRpc("rmd_teste_auto", { p_sistema: LIC.sistema, p_cliente: f.cliente.value, p_fone: f.fone.value });
+        licGravar({ codigo: r.codigo, res: null, conferido: 0 }); aviso("Teste grátis liberado por 7 dias!"); render();
+      } catch (e) { if (m) m.textContent = erros[e.cod] || e.message; bt.disabled = false; }
+      return;
     }
     if (f.dataset.form === "licCodigo") {
       const c = String(f.codigo.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");

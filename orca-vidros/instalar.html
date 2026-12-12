@@ -48,6 +48,7 @@
   <h1>Instale o Orça-Vidros</h1>
   <p id="para">Orçamento de vidraçaria com desenho de cada peça, PDF, WhatsApp e impressão. Funciona no <b>computador</b> e no <b>celular</b>, com ícone próprio.</p>
 
+  <div id="codigoCx" class="card esconde" style="text-align:center;margin-top:0">Seu código de acesso: <b style="color:var(--acento);font-size:20px;letter-spacing:.08em"></b><br><span style="color:var(--suave);font-size:13px">Já fica guardado: o aplicativo abre liberado neste aparelho.</span></div>
   <div id="ja" class="esconde">
     <p class="ok">✔ O Orça-Vidros já está instalado neste aparelho.</p>
   </div>
@@ -70,6 +71,14 @@
 </main>
 <script>
   (function () {
+    // 12/12/2026: o link de cada cliente leva o código dele (instalar.html?lic=CODIGO): fica guardado e o app já abre liberado
+    var mLic = location.search.match(/[?&]lic=([A-Za-z0-9]{4,16})/);
+    if (mLic) {
+      var cod = mLic[1].toUpperCase();
+      try { var at = JSON.parse(localStorage.getItem("rmd_orcavidros_lic") || "null"); if (!at || at.codigo !== cod) localStorage.setItem("rmd_orcavidros_lic", JSON.stringify({ codigo: cod, res: null, conferido: 0 })); } catch (e) {}
+      document.getElementById("abrir").href = "index.html?lic=" + cod;
+      var cx = document.getElementById("codigoCx"); cx.classList.remove("esconde"); cx.querySelector("b").textContent = cod;
+    }
     var ua = navigator.userAgent || "";
     var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var android = /Android/i.test(ua);
