@@ -60,6 +60,7 @@
     gente: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.5-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.5 1.9 5.2 4.9"/></svg>',
     preco: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.5"/></svg>',
     ajuste: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+    imprimir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>',
     pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 14h6M9 18h4"/></svg>',
     zap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9c0 3 2.5 6 6 6l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"/></svg>',
     fabrica: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V6h6v15z"/><path d="M7 18h2M12 18h2M17 18h2"/></svg>',
@@ -908,7 +909,7 @@
       ${t.servicos.map(({ s, c }) => `<li><span><b>Manutenção ${esc(nomeOnde(s.onde).toLowerCase())}</b> <span class="mini suave">${c.itens.map((x) => esc(x.nome.toLowerCase())).join(", ")}${s.ambiente ? " · " + esc(s.ambiente) : ""}</span></span></li>`).join("")}
       ${t.extras.map((x) => `<li><span><b>${esc(x.nome || "Item a mais")}</b></span></li>`).join("")}
     </ul><div class="linha-valor total" style="margin-top:8px"><div class="lv-nome">Valor total</div><b>${R$(t.total)}</b></div></section>
-    <div class="linha-btns bloco"><button class="btn forte" data-acao="pdfOS">${I.pdf}PDF da ordem</button><button class="btn verde" data-acao="zapOS">${I.zap}Enviar no WhatsApp</button></div>
+    <div class="linha-btns bloco"><button class="btn forte" data-acao="pdfOS">${I.pdf}PDF da ordem</button><button class="btn verde" data-acao="zapOS">${I.zap}Enviar no WhatsApp</button><button class="btn" data-acao="imprimirOS">${I.imprimir}Imprimir</button></div>
     <div class="bloco">${os.concluida ? `<button class="btn cheio" data-acao="osAberta">Voltar para "em andamento"</button>` : `<button class="btn vidro-btn cheio" data-acao="osConcluir">✔ Marcar serviço como concluído</button>`}</div>
     <div class="bloco"><a class="btn cheio" href="#recibo/${o.id}">${I.recibo}Recibo de pagamento</a></div>${rodapeRMD}`;
   }
@@ -924,7 +925,7 @@
       <div class="rot" style="margin-top:12px">Forma de pagamento</div><div class="pilulas" style="margin-top:6px" id="recFormas">${FORMAS_PG.map((f, i) => `<button type="button" class="pilula" data-acao="recForma" data-valor="${esc(f)}" aria-pressed="${i === 0}">${esc(f)}</button>`).join("")}</div>
       <label class="campo" style="margin-top:12px">Referente a<input id="recRef" value="${rec > 0 ? "pagamento restante" : falta < t.total ? "sinal" : "pagamento"} do orçamento nº ${o.num}"></label>
       <button class="btn forte cheio bloco" data-acao="recNovo">${I.recibo}Registrar e enviar o recibo</button></section>
-    ${(o.pagamentos || []).length ? `<div class="titulo-sec"><h2>Recibos emitidos</h2></div>${o.pagamentos.map((pg, i) => `<div class="item"><div class="mini-des ico-serv">${I.recibo}</div><div class="meio"><b>Recibo nº ${pg.num} · ${R$(pg.valor)}</b><span>${dataBr(pg.data + "T12:00")} · ${esc(pg.forma)}</span></div><div class="acoes-mini"><button class="btn-ico" data-acao="recEnviar" data-i="${i}" aria-label="Enviar recibo">${I.zap}</button><button class="btn-ico" data-acao="recPdf" data-i="${i}" aria-label="Baixar PDF">${I.pdf}</button><button class="btn-ico" data-acao="recDel" data-i="${i}" aria-label="Apagar recibo">${I.lixo}</button></div></div>`).join("")}` : ""}
+    ${(o.pagamentos || []).length ? `<div class="titulo-sec"><h2>Recibos emitidos</h2></div>${o.pagamentos.map((pg, i) => `<div class="item"><div class="mini-des ico-serv">${I.recibo}</div><div class="meio"><b>Recibo nº ${pg.num} · ${R$(pg.valor)}</b><span>${dataBr(pg.data + "T12:00")} · ${esc(pg.forma)}</span></div><div class="acoes-mini"><button class="btn-ico" data-acao="recEnviar" data-i="${i}" aria-label="Enviar recibo">${I.zap}</button><button class="btn-ico" data-acao="recPdf" data-i="${i}" aria-label="Baixar PDF">${I.pdf}</button><button class="btn-ico" data-acao="recImprimir" data-i="${i}" aria-label="Imprimir recibo">${I.imprimir}</button><button class="btn-ico" data-acao="recDel" data-i="${i}" aria-label="Apagar recibo">${I.lixo}</button></div></div>`).join("")}` : ""}
     ${rodapeRMD}`;
   }
   // valor por extenso (reais e centavos)
@@ -994,7 +995,7 @@
     ${t.servicos.map(({ s, c }) => `<div class="card bloco"><div style="display:flex;justify-content:space-between;gap:10px"><b>${I.chave} Manutenção · ${esc(nomeOnde(s.onde))}${s.ambiente ? " · " + esc(s.ambiente) : ""}</b><b>${R$(c.total)}</b></div><ul class="lista-serv">${c.itens.map((x) => `<li><span>${esc(x.nome)}${x.det ? ` <span class="mini suave">${esc(x.det)}</span>` : ""}</span><span>${R$(x.valor)}</span></li>`).join("")}</ul></div>`).join("")}
     <div class="card bloco"><table class="tabela"><tr><td>Subtotal</td><td>${R$(t.sub)}</td></tr>${t.desc ? `<tr><td>Desconto (${o.descontoPct}%)</td><td>− ${R$(t.desc)}</td></tr>` : ""}${t.frete ? `<tr><td>Frete / deslocamento</td><td>${R$(t.frete)}</td></tr>` : ""}${t.impostos.modo === "somar" ? linhaImpostoHtml(t, "tabela") : ""}<tr class="total"><td>Total</td><td>${R$(t.total)}</td></tr>${t.impostos.modo !== "somar" ? linhaImpostoHtml(t, "tabela") : ""}</table></div>
     ${t.sub ? blocoDono(t) : ""}
-    <div class="linha-btns bloco"><button class="btn forte" data-acao="pdf">${I.pdf}Gerar PDF</button><button class="btn verde" data-acao="zapCliente">${I.zap}Enviar no WhatsApp</button></div>
+    <div class="linha-btns bloco"><button class="btn forte" data-acao="pdf">${I.pdf}Gerar PDF</button><button class="btn verde" data-acao="zapCliente">${I.zap}Enviar no WhatsApp</button><button class="btn" data-acao="imprimirCliente">${I.imprimir}Imprimir</button></div>
     <div class="linha-btns bloco"><a class="btn vidro-btn ${o.status === "aprovado" ? "destaque" : ""}" href="#os/${o.id}">${I.os}Ordem de serviço${o.os ? " nº " + o.os.num : ""}</a><a class="btn vidro-btn" href="#recibo/${o.id}">${I.recibo}Recibo${(o.pagamentos || []).length ? " (" + o.pagamentos.length + ")" : ""}</a></div>
     ${M.tempera && o.pecas.length ? `<div class="bloco"><a class="btn alerta cheio" href="#tempera/${o.id}">${I.fabrica}Pedido de corte para a têmpera${(o.rede || []).length ? ` · <span class="sit-rede s-${o.rede[0].status || "novo"}">${esc(ST_PED[o.rede[0].status || "novo"])}</span>` : ""}</a></div>` : ""}
     <div class="linha-btns bloco"><a class="btn" href="#orc/${o.id}">Editar</a><button class="btn" data-acao="dupOrc">${I.copiar}Duplicar</button><button class="btn perigo" data-acao="delOrc">${I.lixo}Excluir</button></div>${rodapeRMD}`;
@@ -1033,7 +1034,7 @@
     ${redeLigada() ? blocoRedePedido(o, m2) : ""}
     ${redeLigada() ? `<div class="titulo-sec"><h2>Ou mande pelo WhatsApp</h2></div>` : ""}
     <label class="campo bloco">WhatsApp da têmpera / distribuidora<input data-alvo="aj" data-campo="empresa.foneTempera" value="${esc(aj().empresa.foneTempera || "")}" inputmode="tel" placeholder="DDD e número"></label>
-    <div class="linha-btns bloco"><button class="btn verde" data-acao="zapTempera">${I.zap}Mandar para a têmpera</button><button class="btn" data-acao="pdfTempera">${I.pdf}PDF do pedido</button><button class="btn" data-acao="copiarTempera">${I.copiar}Copiar texto</button></div>${rodapeRMD}`;
+    <div class="linha-btns bloco"><button class="btn verde" data-acao="zapTempera">${I.zap}Mandar para a têmpera</button><button class="btn" data-acao="pdfTempera">${I.pdf}PDF do pedido</button><button class="btn" data-acao="imprimirTempera">${I.imprimir}Imprimir</button><button class="btn" data-acao="copiarTempera">${I.copiar}Copiar texto</button></div>${rodapeRMD}`;
   }
   function textoTempera(o) {
     const L = linhasTempera(o), e = aj().empresa;
@@ -1051,7 +1052,20 @@
   }
 
   // -------- PDF (impressão)
-  function imprimir(html) { $("#impressao").innerHTML = html; setTimeout(() => window.print(), 60); }
+  // 12/12/2026: imprimir direto na impressora (computador e celular), além do PDF e do WhatsApp
+  function imprimir(html) {
+    $("#impressao").innerHTML = html;
+    const limpar = () => { window.removeEventListener("afterprint", limpar); setTimeout(() => { $("#impressao").innerHTML = ""; }, 300); };
+    window.addEventListener("afterprint", limpar);
+    // espera as imagens (logo, desenhos) carregarem antes de abrir a janela de impressão
+    const imgs = [...$("#impressao").querySelectorAll("img")].filter((im) => !im.complete);
+    Promise.all(imgs.map((im) => new Promise((ok) => { im.onload = im.onerror = ok; setTimeout(ok, 2500); }))).then(() => setTimeout(() => window.print(), 80));
+  }
+  function imprimirDoc(para, extra) {
+    const o = orc(location.hash.split("/")[1]);
+    if (!o) return;
+    imprimir(docInfo(para, o, extra).html());
+  }
   function cabPdf(titulo, o, numero, dataIso) {
     const e = aj().empresa;
     return `<div class="cab"><div class="emp">${e.logo ? `<img src="${esc(e.logo)}" alt="" class="${logoLarga(e) ? "larga" : ""}" style="${e.logoFundo ? "background:" + e.logoFundo + ";border-radius:6px" : ""}">` : ""}<div><h1>${esc(e.nome)}</h1><div style="font-size:10pt;color:#4A5878">${[e.endereco, e.cidade].filter(Boolean).map(esc).join(" · ")}</div><div style="font-size:9.5pt;color:#4A5878">${[e.doc ? "CNPJ/CPF " + e.doc : "", e.fone ? "WhatsApp " + e.fone : "", e.email, e.instagram ? "@" + e.instagram.replace(/^@/, "") : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div><div class="num">${esc(titulo)}<b>Nº ${numero || o.num}</b>${dataBr(dataIso || o.criado)}</div></div>`;
@@ -1142,9 +1156,10 @@
     const f = document.createElement("div");
     f.className = "folha-fundo";
     f.innerHTML = `<div class="folha" role="dialog" aria-modal="true" aria-label="Como enviar">
-      <h2>${{ tempera: "Pedido para a têmpera", os: "Ordem de serviço", recibo: "Recibo" }[para] || "Orçamento"}: como enviar?</h2>
+      <h2>${{ tempera: "Pedido para a têmpera", os: "Ordem de serviço", recibo: "Recibo" }[para] || "Orçamento"}: enviar ou imprimir?</h2>
       <button class="btn forte cheio" data-envio="pdf">${I.pdf}${para === "recibo" ? "PDF do recibo" : "PDF com os desenhos"}</button>
       <button class="btn verde cheio" data-envio="texto">${I.zap}Só o texto</button>
+      <button class="btn cheio" data-envio="imprimir">${I.imprimir}Imprimir</button>
       <button class="btn cheio" data-envio="">Cancelar</button></div>`;
     document.body.appendChild(f);
     return new Promise((ok) => {
@@ -1167,7 +1182,8 @@
     const modo = await escolherEnvio(para);
     if (!modo) return;
     const d = docInfo(para, o, extra);
-    if (modo === "texto") abrirZap(d.fone, d.texto());
+    if (modo === "imprimir") imprimir(d.html());
+    else if (modo === "texto") abrirZap(d.fone, d.texto());
     else {
       aviso("Gerando o PDF…");
       try {
@@ -1513,6 +1529,10 @@
     regime(el) { const r = D.REGIMES.find((x) => x.id === el.dataset.valor); const I = aj().impostos; I.regime = r.id; I.material = r.material; I.servico = r.servico; salvar(); render(); },
     impModo(el) { aj().impostos.modo = el.dataset.valor; salvar(); render(); },
     pdfOS() { baixarPdf("os"); },
+    imprimirOS() { imprimirDoc("os"); },
+    imprimirCliente() { imprimirDoc("cliente"); },
+    imprimirTempera() { imprimirDoc("tempera"); },
+    recImprimir(el) { imprimirDoc("recibo", +el.dataset.i); },
     zapOS() { enviar("os"); },
     osConcluir() { const o = orc(location.hash.split("/")[1]); garantirOS(o).concluida = hoje(); salvar(); render(); aviso("Serviço concluído."); },
     osAberta() { const o = orc(location.hash.split("/")[1]); garantirOS(o).concluida = ""; salvar(); render(); },

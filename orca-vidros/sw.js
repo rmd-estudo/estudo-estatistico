@@ -1,7 +1,7 @@
 /* RMD Orça-Vidros: busca sempre a versão nova com internet (sem usar cópia velha do navegador);
    sem internet, usa a cópia guardada. */
-const CACHE = "orcavidros-v20";
-const ARQ = ["./", "index.html", "estilo.css", "js/dados.js", "js/calc.js", "js/desenho.js", "js/app.js", "js/vendor/jspdf.umd.min.js", "js/vendor/html2canvas.min.js", "manifest.webmanifest", "icones/icone-192.png", "icones/icone-512.png"];
+const CACHE = "orcavidros-v21";
+const ARQ = ["./", "index.html", "estilo.css", "js/dados.js", "js/calc.js", "js/desenho.js", "js/app.js", "js/vendor/jspdf.umd.min.js", "js/vendor/html2canvas.min.js", "manifest.webmanifest", "instalar.html", "icones/icone-192.png", "icones/icone-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(ARQ.map((a) => fetch(new Request(a, { cache: "reload" })).then((r) => r.ok && c.put(a, r)).catch(() => {})))));
   self.skipWaiting();

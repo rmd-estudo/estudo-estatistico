@@ -152,6 +152,17 @@ details.fold > div { padding-bottom: 14px; }
   body { background: #fff !important; color: #0B1630 !important; }
   #app, #aviso, .rodape-fixo { display: none !important; }
   #impressao { display: block !important; font-family: Inter, Arial, sans-serif; font-size: 11pt; color: #0B1630; }
+  /* 12/12/2026: imprime as cores, as linhas e os desenhos como aparecem no PDF */
+  #impressao, #impressao * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .folha-fundo { display: none !important; }
+  #impressao .peca, #impressao .totais, #impressao .assina, #impressao tr { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* 12/12/2026 — versão para COMPUTADOR: em tela larga o app usa mais espaço */
+@media (min-width: 1100px) {
+  #app { max-width: 1040px; padding-left: 28px; padding-right: 28px; }
+  .rodape-fixo > div { max-width: 1040px; }
+  .linha-btns { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 }
 .pdf { color: #0B1630; background: #fff; }
 .pdf .cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 3px solid #0B1630; padding-bottom: 10px; margin-bottom: 12px; }

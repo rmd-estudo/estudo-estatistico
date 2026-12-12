@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Instalar o RMD Orça-Vidros</title>
+<meta name="description" content="Instale o RMD Orça-Vidros no computador ou no celular: orçamento de vidraçaria com desenho, PDF, WhatsApp e impressão.">
+<meta name="theme-color" content="#070F22">
+<meta property="og:title" content="RMD Orça-Vidros — instalar no computador ou no celular">
+<meta property="og:description" content="Orçamento de vidraçaria com desenho técnico, PDF, WhatsApp e impressão.">
+<meta property="og:image" content="https://rmd-estudo.github.io/estudo-estatistico/orca-vidros/icones/icone-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root { --fundo: #070F22; --card: #0E1B38; --borda: #1F3463; --borda2: #2B4A86; --texto: #E8F1FF; --suave: #9DB0D0; --acento: #5EE7FF; --ok: #34E89E; --brilho: rgba(94, 231, 255, .40); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #12306A 0%, var(--fundo) 60%); color: var(--texto); font-family: Inter, system-ui, sans-serif; min-height: 100vh; }
+  main { max-width: 620px; margin: 0 auto; padding: 36px 18px 48px; text-align: center; }
+  .icone { width: 104px; height: 104px; border-radius: 26px; box-shadow: 0 0 40px var(--brilho); }
+  .selo { font-size: 12px; letter-spacing: .14em; color: var(--acento); margin: 18px 0 6px; font-weight: 700; }
+  h1 { font-family: "Space Grotesk", Inter, sans-serif; font-size: 30px; margin: 0 0 8px; }
+  p { color: var(--suave); line-height: 1.55; margin: 0 0 14px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border-radius: 16px; border: 1px solid var(--borda2); background: var(--card); color: var(--texto); font: 700 17px Inter, sans-serif; text-decoration: none; cursor: pointer; margin-top: 12px; position: relative; overflow: hidden; transition: transform .15s, box-shadow .2s; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 0 24px var(--brilho); }
+  .btn.forte { background: linear-gradient(135deg, #5EE7FF, #2BB8E0); color: #04122B; border: 0; box-shadow: 0 0 30px var(--brilho); }
+  .btn.forte::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-100%); animation: brilho 3s infinite; }
+  @keyframes brilho { 60%, 100% { transform: translateX(100%); } }
+  .btn.verde { background: linear-gradient(135deg, #34E89E, #13B97A); color: #04122B; border: 0; }
+  .card { background: rgba(14, 27, 56, .85); border: 1px solid var(--borda); border-radius: 20px; padding: 18px; margin-top: 22px; text-align: left; }
+  .card h2 { font: 700 18px "Space Grotesk", Inter, sans-serif; margin: 0 0 10px; }
+  ol { margin: 0; padding-left: 20px; color: var(--texto); line-height: 1.7; }
+  ol b { color: var(--acento); }
+  .recursos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 18px; }
+  .recursos div { background: rgba(94, 231, 255, .06); border: 1px solid var(--borda); border-radius: 14px; padding: 12px; font-size: 14px; text-align: left; }
+  .recursos b { display: block; color: var(--acento); margin-bottom: 2px; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .esconde { display: none !important; }
+  footer { margin-top: 28px; font-size: 12px; color: var(--suave); }
+  @media (prefers-reduced-motion: reduce) { .btn.forte::after { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <img class="icone" src="icones/icone-512.png" alt="">
+  <div class="selo">RMD ORÇA-VIDROS</div>
+  <h1>Instale o Orça-Vidros</h1>
+  <p id="para">Orçamento de vidraçaria com desenho de cada peça, PDF, WhatsApp e impressão. Funciona no <b>computador</b> e no <b>celular</b>, com ícone próprio.</p>
+
+  <div id="ja" class="esconde">
+    <p class="ok">✔ O Orça-Vidros já está instalado neste aparelho.</p>
+  </div>
+
+  <button id="instalar" class="btn forte esconde">⬇  Instalar agora</button>
+  <a id="abrir" class="btn verde" href="index.html">Abrir o Orça-Vidros</a>
+
+  <section class="card" id="passos">
+    <h2 id="passosTitulo">Como instalar</h2>
+    <ol id="lista"></ol>
+  </section>
+
+  <div class="recursos">
+    <div><b>🖨️ Imprimir</b>Orçamento, ordem de serviço e recibo direto na impressora.</div>
+    <div><b>📄 PDF e WhatsApp</b>Manda para o cliente com o desenho de cada peça.</div>
+    <div><b>💻 Computador e 📱 celular</b>Mesmo sistema, no aparelho que você preferir.</div>
+  </div>
+
+  <footer>RMD Tecnologia · Aracaju, Sergipe · WhatsApp (79) 98865-3766</footer>
+</main>
+<script>
+  (function () {
+    var ua = navigator.userAgent || "";
+    var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var android = /Android/i.test(ua);
+    var edge = /Edg\//.test(ua);
+    var instalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    var lista = document.getElementById("lista");
+    var passos;
+    if (ios) passos = [
+      "Abra este link no <b>Safari</b>.",
+      "Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).",
+      "Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.",
+      "O ícone do Orça-Vidros aparece na tela do iPhone."
+    ];
+    else if (android) passos = [
+      "Toque no botão <b>Instalar agora</b> acima (se ele aparecer).",
+      "Se não aparecer: no <b>Chrome</b>, toque nos <b>três pontinhos ⋮</b> e em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).",
+      "Confirme em <b>Instalar</b>. O ícone do Orça-Vidros aparece na tela do celular."
+    ];
+    else passos = [
+      "Use o <b>Microsoft Edge</b> ou o <b>Google Chrome</b> no computador.",
+      "Clique no botão <b>Instalar agora</b> acima.",
+      "Se o botão não aparecer: clique no ícone <b>Instalar</b> na barra de endereço (o monitor com a setinha) " + (edge ? "ou em <b>⋯ › Aplicativos › Instalar este site como aplicativo</b>." : "ou em <b>⋮ › Transmitir, salvar e compartilhar › Instalar página como app</b>."),
+      "Pronto: o Orça-Vidros ganha <b>ícone na Área de Trabalho e no Menu Iniciar</b> e abre na própria janela.",
+      "Para imprimir: dentro do orçamento, clique em <b>Imprimir</b> e escolha a impressora."
+    ];
+    lista.innerHTML = passos.map(function (t) { return "<li>" + t + "</li>"; }).join("");
+    if (instalado) { document.getElementById("ja").classList.remove("esconde"); document.getElementById("passos").classList.add("esconde"); }
+
+    var pedido = null, botao = document.getElementById("instalar");
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault(); pedido = e; botao.classList.remove("esconde");
+    });
+    botao.addEventListener("click", function () {
+      if (!pedido) return;
+      pedido.prompt();
+      pedido.userChoice.then(function () { pedido = null; botao.classList.add("esconde"); });
+    });
+    window.addEventListener("appinstalled", function () {
+      botao.classList.add("esconde");
+      document.getElementById("ja").classList.remove("esconde");
+    });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(function () {});
+  })();
+</script>
+</body>
+</html>
