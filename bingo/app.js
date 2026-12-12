@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 6;
+  const VERSAO = 7;
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
