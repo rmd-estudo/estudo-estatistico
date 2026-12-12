@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 7;
+  const VERSAO = 8;
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -80,7 +80,8 @@
       <button class="btn rosa cheio" style="margin-top:14px" data-acao="salvarEmpresa">Salvar</button></div>
     <div class="card"><h3>Tela</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgTela" ${c.telaCheia === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Abrir em tela cheia (esconde a barra do navegador)</label>
       <p class="suave mini" style="margin:8px 0 0">Para ver a barra do navegador de novo, toque no botão ⤡ no alto ou use o voltar do celular. Instalando o bingo (menu do navegador › Instalar app), ele já abre como aplicativo.</p></div>
-    <div class="card"><h3>Som</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgVoz" ${c.voz === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Falar a bola sorteada (no aparelho que sorteia)</label></div>
+    <div class="card"><h3>Som</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgVoz" ${c.voz === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Falar a bola sorteada (no aparelho que sorteia)</label>
+      <label style="display:flex;gap:12px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="cfgEfeitos" ${c.efeitos === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Suspense com rufar de tambor antes de cada bola</label></div>
     <div class="rodape-rmd">RMD Bingo · versão ${VERSAO}</div>`;
   }
   function telaCriar() {
@@ -124,7 +125,7 @@
   }
 
   // ---------------- anfitrião (quem sorteia)
-  const H = { cod: null, host: null, est: null, jogs: [], auto: false, tAuto: null, ultimaBola: null, viuGanh: 0 };
+  const H = { cod: null, host: null, est: null, jogs: [], auto: false, tAuto: null, ultimaBola: null, viuGanh: 0, nVistos: null, estadoAnt: null, suspense: false };
   function hostDe(cod) { return (ler("bingo_host_lista") || []).find((h) => h.codigo === cod); }
   async function telaSala(cod) {
     const h = hostDe(cod);
@@ -169,17 +170,22 @@
       : e.estado === "pausa" ? `<button class="btn verde grande" data-acao="continuar">▶️ Continuar sorteando</button><button class="btn perigo grande" data-acao="encerrar" style="flex:.6">🏁 Encerrar</button>`
       : `<button class="btn rosa grande" data-acao="novaRodada">🔄 Nova rodada (cartelas novas)</button>`}</div></div>`;
     $("#auto").addEventListener("change", (ev) => { H.auto = ev.target.checked; ligarAuto(); });
-    if (ult && ult !== H.ultimaBola) { const antes = H.ultimaBola; H.ultimaBola = ult; if (antes !== null) falar(ult); }
-    if (e.estado === "pausa" && ganh.length > Math.max(0, H.viuGanh)) { if (H.viuGanh >= 0) { confete(); falarTexto("Bingo! " + ganh[ganh.length - 1].nome); } H.viuGanh = ganh.length; }
+    if (H.nVistos === null) H.nVistos = s.length;
+    if (s.length > H.nVistos && ult) { H.nVistos = s.length; anunciar(ult); } else if (s.length < H.nVistos) H.nVistos = s.length;
+    H.ultimaBola = ult || null;
+    if (H.estadoAnt === "aberta" && e.estado === "jogando") tocar("comecou", "Atenção, pessoal! Vai começar o bingo! Boa sorte!");
+    H.estadoAnt = e.estado;
+    if (e.estado === "pausa" && ganh.length > Math.max(0, H.viuGanh)) { if (H.viuGanh >= 0) { confete(); fanfarra(); setTimeout(() => tocar("bingo", "Bingo! " + ganh[ganh.length - 1].nome), 500); } H.viuGanh = ganh.length; }
     else if (H.viuGanh < 0) H.viuGanh = ganh.length;
   }
   async function atualizarSala(primeira) {
-    if (!H.cod || !/^#sala\//.test(location.hash)) return;
+    if (!H.cod || !/^#sala\//.test(location.hash) || (H.suspense && !primeira)) return;
     try {
       const e = await rpc("bingo_estado", { p_codigo: H.cod });
       if (!e) { app.innerHTML = `${topo("", "#inicio")}<div class="faixa alerta">Essa sala não existe mais.</div>`; return; }
       const mudou = !H.est || e.versao !== H.est.versao || e.estado !== H.est.estado || e.jogadores !== H.est.jogadores;
-      if (primeira) H.ultimaBola = (e.sorteados || []).slice(-1)[0] || null;
+      if (primeira) { H.ultimaBola = (e.sorteados || []).slice(-1)[0] || null; H.nVistos = (e.sorteados || []).length; H.estadoAnt = e.estado; preCarregarVozes(); }
+      if (H.suspense) return;
       H.est = e;
       if (e.estado === "aberta") { try { H.jogs = await rpc("bingo_jogadores", { p_codigo: H.cod, p_host: H.host }); } catch (x) {} }
       if (mudou || primeira) desenharSala();
@@ -191,8 +197,24 @@
     if (H.auto) H.tAuto = setInterval(() => { if (H.est && H.est.estado === "jogando") comandar("sortear"); }, 8000);
   }
   async function comandar(acao) {
+    if (acao === "sortear" && cfg().efeitos !== false) { if (H.suspense) return; return sortearComSuspense(); }
     try { await rpc("bingo_comandar", { p_codigo: H.cod, p_host: H.host, p_acao: acao }); await atualizarSala(false); }
     catch (e) { aviso(e.message); if (e.cod === "ACABARAM_AS_BOLAS") { H.auto = false; ligarAuto(); } desenharSala(); }
+  }
+
+  async function sortearComSuspense() {
+    H.suspense = true;
+    const bola = $("#bolaG"), btn = $('[data-acao="sortear"]'); if (btn) btn.disabled = true;
+    let t = null;
+    if (bola) { bola.classList.remove("nova", "vazia"); bola.classList.add("girando"); const m = bola.querySelector(".miolo");
+      t = setInterval(() => { const n = 1 + Math.floor(Math.random() * 75); m.innerHTML = `<span class="letra">${letra(n)}</span><span class="numero">${n}</span>`; }, 90); }
+    tambor(1.6);
+    const espera = new Promise((r) => setTimeout(r, 1650));
+    let erro = null;
+    try { await rpc("bingo_comandar", { p_codigo: H.cod, p_host: H.host, p_acao: "sortear" }); } catch (e) { erro = e; }
+    await espera; clearInterval(t); H.suspense = false;
+    if (erro) { aviso(erro.message); if (erro.cod === "ACABARAM_AS_BOLAS") { H.auto = false; ligarAuto(); } desenharSala(); return; }
+    prato(); await atualizarSala(false);
   }
 
   // ---------------- jogador
@@ -290,6 +312,45 @@
     try { const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; u.rate = .95; const v = speechSynthesis.getVoices().find((x) => /pt-BR|pt_BR/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
   }
   function falar(n) { falarTexto(letra(n) + ", " + n); }
+  // vozes gravadas (Gemini, voz Kore) com frases de bingo; sem o arquivo, usa a voz do aparelho
+  const VOZ_V = 1, vozCache = {};
+  function idVoz(n) { return "n" + String(n).padStart(2, "0"); }
+  function preCarregarVozes() { if (cfg().voz === false || vozCache._ok) return; vozCache._ok = 1; const lista = ["comecou", "bingo"]; for (let n = 1; n <= 75; n++) lista.push(idVoz(n)); lista.forEach((id, i) => setTimeout(() => fetch("voz/" + id + ".mp3?v=" + VOZ_V).catch(() => {}), i * 60)); }
+  function tocar(id, alternativa) {
+    if (cfg().voz === false) return;
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); if (vozCache.atual) vozCache.atual.pause(); } catch (e) {}
+    const a = new Audio("voz/" + id + ".mp3?v=" + VOZ_V); vozCache.atual = a; let caiu = false;
+    const plano = () => { if (caiu) return; caiu = true; if (alternativa) falarTexto(alternativa); };
+    a.onerror = plano; a.play().catch(plano);
+  }
+  function anunciar(n) { setTimeout(() => tocar(idVoz(n), letra(n) + ", " + n), 250); }
+  // efeitos sonoros (feitos na hora, sem arquivo)
+  let ctxSom = null;
+  function som() { if (cfg().efeitos === false) return null; try { ctxSom = ctxSom || new (window.AudioContext || window.webkitAudioContext)(); if (ctxSom.state === "suspended") ctxSom.resume(); return ctxSom; } catch (e) { return null; } }
+  function ruido(ctx, seg) { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seg), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
+  function tambor(seg) {
+    const ctx = som(); if (!ctx) return; const t0 = ctx.currentTime, buf = ruido(ctx, .08);
+    for (let t = 0; t < seg; t += .055) {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buf; f.type = "bandpass"; f.frequency.value = 900 + t * 500; f.Q.value = .8;
+      const v = .12 + .5 * (t / seg); g.gain.setValueAtTime(v, t0 + t); g.gain.exponentialRampToValueAtTime(.001, t0 + t + .07);
+      s.connect(f).connect(g).connect(ctx.destination); s.start(t0 + t); s.stop(t0 + t + .08);
+    }
+  }
+  function prato() {
+    const ctx = som(); if (!ctx) return; const t0 = ctx.currentTime;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = ruido(ctx, 1.2); f.type = "highpass"; f.frequency.value = 5000;
+    g.gain.setValueAtTime(.45, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + 1.1); s.connect(f).connect(g).connect(ctx.destination); s.start(t0);
+    const o = ctx.createOscillator(), g2 = ctx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(120, t0); o.frequency.exponentialRampToValueAtTime(50, t0 + .25);
+    g2.gain.setValueAtTime(.7, t0); g2.gain.exponentialRampToValueAtTime(.001, t0 + .3); o.connect(g2).connect(ctx.destination); o.start(t0); o.stop(t0 + .32);
+  }
+  function fanfarra() {
+    const ctx = som(); if (!ctx) return; const t0 = ctx.currentTime;
+    [[523, 0], [659, .12], [784, .24], [1047, .38], [784, .56], [1047, .68]].forEach(([fr, t], i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "square"; o.frequency.value = fr; const d = i === 5 ? .7 : .14;
+      g.gain.setValueAtTime(.0001, t0 + t); g.gain.exponentialRampToValueAtTime(.12, t0 + t + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + t + d);
+      o.connect(g).connect(ctx.destination); o.start(t0 + t); o.stop(t0 + t + d + .02);
+    });
+  }
   function confete() {
     const cores = ["#FF4FD8", "#4FE3FF", "#FFD84F", "#3DF29A", "#8B3DFF"];
     for (let i = 0; i < 90; i++) { const c = document.createElement("i"); c.className = "confete"; c.style.left = Math.random() * 100 + "vw"; c.style.background = cores[i % cores.length]; c.style.animationDuration = 2 + Math.random() * 2.5 + "s"; c.style.animationDelay = Math.random() * .6 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 5500); }
@@ -302,7 +363,7 @@
     if (a === "irCriar") location.hash = "#criar";
     else if (a === "irEntrar") location.hash = "#entrar";
     else if (a === "tema") { const c = cfg(); c.tema = b.dataset.t; salvarCfg(c); telaAjustes(); }
-    else if (a === "salvarEmpresa") { const c = cfg(); c.empresa = $("#cfgEmpresa").value.trim(); c.voz = $("#cfgVoz").checked; c.telaCheia = $("#cfgTela").checked; salvarCfg(c); aviso("Salvo."); telaAjustes(); }
+    else if (a === "salvarEmpresa") { const c = cfg(); c.empresa = $("#cfgEmpresa").value.trim(); c.voz = $("#cfgVoz").checked; c.efeitos = $("#cfgEfeitos").checked; c.telaCheia = $("#cfgTela").checked; salvarCfg(c); aviso("Salvo."); telaAjustes(); }
     else if (a === "compartilhar") {
       const cod = H.cod && /^#sala\//.test(location.hash) ? H.cod : J.cod, e = (/^#sala\//.test(location.hash) ? H.est : J.est) || {};
       const t = "🎱 Vem jogar bingo comigo" + (e.nome ? " (" + e.nome + ")" : "") + "!\nToque no link, coloque o seu nome e escolha as suas cartelas:\n" + linkSala(cod) + "\n\nCódigo da sala: " + cod;
