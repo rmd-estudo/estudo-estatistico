@@ -1,0 +1,296 @@
+/* RMD Bingo — quem cria a sala sorteia; os outros entram pelo QR Code e jogam com a cartela no celular.
+   Banco: Supabase beta-cloud (funções bingo_*). 12/12/2026. */
+(function () {
+  "use strict";
+  const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
+  const VERSAO = 1;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const app = $("#app");
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const LETRAS = ["B", "I", "N", "G", "O"];
+  const letra = (n) => LETRAS[Math.floor((n - 1) / 15)];
+  const ERROS = {
+    SALA_NAO_EXISTE: "Esse bingo não existe ou já foi apagado. Confira o código.", JOGO_ACABOU: "Esse bingo já terminou.", SALA_CHEIA: "A sala está cheia.",
+    NOME: "Digite o seu nome.", ESCOLHA_FECHADA: "As cartelas já foram fechadas: o sorteio começou.", LIMITE_CARTELAS: "Você já escolheu o máximo de cartelas permitido.",
+    CARTELA_OCUPADA: "Alguém acabou de pegar essa cartela. Escolha outra.", SO_QUEM_CRIOU: "Só quem criou o bingo pode fazer isso.", SEM_CARTELAS: "Ninguém escolheu cartela ainda.",
+    JA_COMECOU: "O sorteio já começou.", ACABARAM_AS_BOLAS: "Todas as 75 bolas já saíram.", NAO_ESTA_JOGANDO: "O sorteio não está acontecendo agora.", MUITAS_SALAS: "Muitos bingos criados agora. Tente daqui a pouco."
+  };
+
+  // ---------------- configurações (tema e nome da empresa)
+  function cfg() { try { return JSON.parse(localStorage.getItem("bingo_cfg")) || {}; } catch (e) { return {}; } }
+  function salvarCfg(c) { try { localStorage.setItem("bingo_cfg", JSON.stringify(c)); } catch (e) {} document.documentElement.dataset.tema = c.tema || "escuro"; }
+  function ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  function aviso(t) { const a = $("#aviso"); a.textContent = t; a.classList.add("ver"); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("ver"), 2800); }
+  async function rpc(nome, args) {
+    let r;
+    try { r = await fetch(`${API.url}/rest/v1/rpc/${nome}`, { method: "POST", cache: "no-store", headers: { apikey: API.chave, Authorization: "Bearer " + API.chave, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) }); }
+    catch (e) { const x = new Error("Sem internet agora."); x.cod = "NET"; throw x; }
+    const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+    if (!r.ok) { const cod = (j && j.message) || ""; const x = new Error(ERROS[cod] || "Não deu certo agora. Tente de novo."); x.cod = cod; throw x; }
+    return j;
+  }
+
+  function topo(sub, voltar) {
+    const c = cfg();
+    return `<header class="topo">${voltar ? `<a class="ico-btn" href="${voltar}" aria-label="Voltar">←</a>` : ""}<img src="icones/icone-192.png" alt="">
+      <div class="nomes"><b>${esc(c.empresa || "RMD Bingo")}</b><span>${esc(sub || "Bingo no celular")}</span></div>
+      <a class="ico-btn" href="#ajustes" aria-label="Ajustes">⚙️</a></header>`;
+  }
+
+  // ---------------- telas
+  function telaInicio() {
+    const meus = (ler("bingo_host_lista") || []).filter((h) => Date.now() - h.em < 3 * 86400000);
+    app.innerHTML = `${topo()}
+    <section class="heroi"><div class="bola-logo"><span>B</span></div>
+      <h1>Bingo no <em>celular</em></h1><p class="suave">Quem cria o bingo sorteia. Os outros leem o QR Code e jogam com a cartela no próprio celular.</p></section>
+    <div class="menu-inicio">
+      <button class="opcao" data-acao="irCriar"><span class="ic">🎱</span><b>Começar um bingo</b><span>Eu crio a sala e faço o sorteio neste aparelho.</span></button>
+      <button class="opcao" data-acao="irEntrar"><span class="ic">🎟️</span><b>Entrar num bingo</b><span>Leia o QR Code com a câmera do celular ou digite o código da sala.</span></button>
+    </div>
+    ${meus.length ? `<div class="card"><h3>Seus bingos abertos</h3>${meus.map((h) => `<a class="btn cheio" style="margin-top:10px" href="#sala/${h.codigo}">🎱 Sala ${esc(h.codigo)}${h.nome ? " · " + esc(h.nome) : ""}</a>`).join("")}</div>` : ""}
+    <div class="rodape-rmd">RMD Bingo · sistema RMD · versão ${VERSAO}</div>`;
+  }
+  function telaAjustes() {
+    const c = cfg();
+    app.innerHTML = `${topo("Ajustes", "#inicio")}<h1 style="margin-top:6px">Ajustes</h1>
+    <div class="card"><h3>Aparência</h3><div class="pilulas" style="margin-top:12px">${[["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([k, n]) => `<button class="pilula" data-acao="tema" data-t="${k}" aria-pressed="${(c.tema || "escuro") === k}">${n}</button>`).join("")}</div></div>
+    <div class="card"><h3>Nome da empresa ou do evento</h3><p class="suave mini">Aparece no alto de todas as telas.</p>
+      <label class="campo">Nome<input id="cfgEmpresa" maxlength="50" value="${esc(c.empresa || "")}" placeholder="Ex.: Igreja Central · Festa de fim de ano"></label>
+      <button class="btn rosa cheio" style="margin-top:14px" data-acao="salvarEmpresa">Salvar</button></div>
+    <div class="card"><h3>Som</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgVoz" ${c.voz === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Falar a bola sorteada (no aparelho que sorteia)</label></div>
+    <div class="rodape-rmd">RMD Bingo · versão ${VERSAO}</div>`;
+  }
+  function telaCriar() {
+    app.innerHTML = `${topo("Novo bingo", "#inicio")}<h1 style="margin-top:6px">Começar um bingo</h1>
+    <form class="card" id="fCriar">
+      <label class="campo">Nome do bingo (opcional)<input name="nome" maxlength="60" placeholder="Ex.: Bingo da família"></label>
+      <div class="campo">Como ganha<div class="pilulas" id="padrao"><button type="button" class="pilula" data-p="cheia" aria-pressed="true">🟪 Cartela cheia</button><button type="button" class="pilula" data-p="linha" aria-pressed="false">➖ Uma linha (deitada, em pé ou na diagonal)</button></div></div>
+      <label class="campo">Cartelas que cada pessoa pode escolher<select name="max">${[1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option ${n === 3 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label class="campo">Quantas cartelas ficam disponíveis na sala<select name="qtd">${[20, 30, 40, 60, 80, 100, 150].map((n) => `<option ${n === 40 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <p class="suave mini" style="margin-top:12px">Bingo de 75 bolas (B-I-N-G-O), cartela 5×5 com o centro livre. Cada cartela é única: quando alguém escolhe, ela some da lista dos outros.</p>
+      <button class="btn rosa cheio grande" style="margin-top:16px" type="submit">🎱 Criar e mostrar o QR Code</button>
+      <p class="mini" id="erro" style="color:var(--perigo)"></p></form>`;
+    $("#padrao").addEventListener("click", (ev) => { const b = ev.target.closest("[data-p]"); if (!b) return; $("#padrao").querySelectorAll("[data-p]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+    $("#fCriar").addEventListener("submit", async (ev) => {
+      ev.preventDefault(); const f = ev.target, bt = f.querySelector("button[type=submit]"); bt.disabled = true;
+      try {
+        const r = await rpc("bingo_criar", { p_nome: f.nome.value, p_padrao: $("#padrao [aria-pressed=true]").dataset.p, p_max: +f.max.value, p_qtd: +f.qtd.value });
+        const lista = (ler("bingo_host_lista") || []).filter((h) => Date.now() - h.em < 3 * 86400000);
+        lista.unshift({ codigo: r.codigo, host: r.host, nome: f.nome.value.trim(), em: Date.now() }); gravar("bingo_host_lista", lista.slice(0, 10));
+        location.hash = "#sala/" + r.codigo;
+      } catch (e) { $("#erro").textContent = e.message; bt.disabled = false; }
+    });
+  }
+  function telaEntrar(cod, msg) {
+    app.innerHTML = `${topo("Entrar no bingo", "#inicio")}<h1 style="margin-top:6px">Entrar num bingo</h1>
+    <form class="card" id="fEntrar">
+      <p class="suave" style="margin:0">Leia o QR Code com a <b>câmera do celular</b> (abre direto) ou digite o código que aparece na tela de quem vai sortear.</p>
+      <label class="campo">Código da sala<input name="cod" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(cod || "")}" placeholder="Ex.: K7QPX" style="letter-spacing:.2em;text-transform:uppercase"></label>
+      <label class="campo">Seu nome<input name="nome" maxlength="30" autocomplete="given-name" value="${esc((ler("bingo_nome") || ""))}" required></label>
+      <button class="btn ciano cheio grande" style="margin-top:16px" type="submit">🎟️ Entrar e escolher cartelas</button>
+      <p class="mini" id="erro" style="color:var(--perigo)">${esc(msg || "")}</p></form>`;
+    $("#fEntrar").addEventListener("submit", async (ev) => {
+      ev.preventDefault(); const f = ev.target, c = f.cod.value.trim().toUpperCase(), bt = f.querySelector("button"); bt.disabled = true;
+      try {
+        const r = await rpc("bingo_entrar", { p_codigo: c, p_nome: f.nome.value });
+        gravar("bingo_nome", f.nome.value.trim()); gravar("bingo_jog_" + r.sala, { token: r.token, nome: f.nome.value.trim() });
+        location.hash = "#jogar/" + r.sala;
+      } catch (e) { $("#erro").textContent = e.message; bt.disabled = false; }
+    });
+  }
+
+  // ---------------- anfitrião (quem sorteia)
+  const H = { cod: null, host: null, est: null, jogs: [], auto: false, tAuto: null, ultimaBola: null, viuGanh: 0 };
+  function hostDe(cod) { return (ler("bingo_host_lista") || []).find((h) => h.codigo === cod); }
+  async function telaSala(cod) {
+    const h = hostDe(cod);
+    if (!h) { location.hash = "#jogar/" + cod; return; }
+    H.cod = cod; H.host = h.host; H.est = null; H.viuGanh = -1;
+    app.innerHTML = `${topo("Você sorteia · sala " + cod, "#inicio")}<div id="corpo"><p class="suave">Carregando…</p></div><div id="barra"></div>`;
+    await atualizarSala(true);
+  }
+  function linkSala(cod) { return location.origin + location.pathname + "?sala=" + cod; }
+  function desenharSala() {
+    const e = H.est; if (!e) return;
+    const corpo = $("#corpo"), barra = $("#barra"); if (!corpo) return;
+    if (e.estado === "aberta") {
+      corpo.innerHTML = `<h1 style="margin-top:6px">${esc(e.nome || "Bingo")}: chamem a turma!</h1>
+      <div class="card qr-caixa"><div><div class="qr" id="qr"></div></div>
+        <div><p class="suave" style="margin:0">Peça para cada pessoa apontar a <b>câmera do celular</b> para o QR Code. Ou entrar no app e digitar:</p>
+          <div class="codigo-sala">${esc(e.codigo)}</div>
+          <p class="mini suave">${e.padrao === "linha" ? "➖ Ganha quem completar uma linha" : "🟪 Ganha quem completar a cartela"} · até ${e.max} cartela(s) por pessoa</p>
+          <div class="contador-num"><div><b>${e.jogadores}</b><span class="suave mini">pessoas</span></div><div><b>${e.escolhidas}</b><span class="suave mini">cartelas escolhidas de ${e.total_cartelas}</span></div></div>
+          <button class="btn cheio" style="margin-top:12px" data-acao="compartilhar">📤 Mandar o link pelo WhatsApp</button></div></div>
+      <div class="card"><h3>Quem já entrou</h3><div class="jogadores">${H.jogs.length ? H.jogs.map((j) => `<div class="jogador"><span class="ava">${esc((j.nome || "?")[0].toUpperCase())}</span><div class="meio"><b>${esc(j.nome)}</b></div><span class="${j.cartelas ? "" : "suave"}">${j.cartelas ? "🎟️ " + j.cartelas + " cartela(s)" : "escolhendo…"}</span></div>`).join("") : '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div></div>`;
+      barra.innerHTML = `<div class="barra-acoes"><div><button class="btn rosa grande" data-acao="comecar" ${e.escolhidas ? "" : "disabled"}>🔒 Fechar as cartelas e começar o sorteio</button></div></div>`;
+      if (window.QRCode) new QRCode($("#qr"), { text: linkSala(e.codigo), width: 244, height: 244, correctLevel: QRCode.CorrectLevel.M });
+      return;
+    }
+    const s = e.sorteados || [], ult = s[s.length - 1];
+    const ganh = e.ganhadores || [];
+    corpo.innerHTML = `${e.estado === "pausa" && ganh.length ? `<div class="ganhador"><div style="font-size:46px">🎉</div><h2>BINGO!</h2><p style="font-size:18px;margin:8px 0 0">${ganh.slice(H.viuGanh >= 0 ? 0 : 0).map((g) => `<b>${esc(g.nome)}</b> · cartela ${g.cartela} · com ${g.bolas} bolas`).join("<br>")}</p><p class="suave mini">A cartela foi conferida pelo sistema.</p></div>` : ""}
+      ${e.estado === "fim" ? `<div class="faixa ok">🏁 Bingo encerrado. ${ganh.length ? "Ganhador(es): " + ganh.map((g) => esc(g.nome)).join(", ") : ""}</div>` : ""}
+      <div class="palco"><div class="card" style="text-align:center">
+        <div class="bola-grande ${ult ? "" : "vazia"} ${ult && ult !== H.ultimaBola ? "nova" : ""}" id="bolaG"><div class="miolo">${ult ? `<span class="letra">${letra(ult)}</span><span class="numero">${ult}</span>` : "Toque em<br>Sortear"}</div></div>
+        <p class="suave" style="margin:6px 0 0">${s.length} de 75 bolas · ${e.escolhidas} cartelas no jogo</p>
+        <div class="ultimas">${s.slice(-6, -1).reverse().map((n) => `<span>${letra(n)}${n}</span>`).join("")}</div>
+        <label style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px;font-weight:600"><input type="checkbox" id="auto" ${H.auto ? "checked" : ""} style="width:22px;height:22px;accent-color:#FF4FD8"> Sortear sozinho a cada 8 segundos</label></div>
+      <div class="card"><h3 style="margin-bottom:10px">Bolas que já saíram</h3><div class="painel-bolas">${LETRAS.map((L, i) => `<span class="l">${L}</span>` + Array.from({ length: 15 }, (_, k) => { const n = i * 15 + k + 1; return `<span class="b ${s.includes(n) ? "saiu" : ""} ${n === ult ? "ultima" : ""}">${n}</span>`; }).join("")).join("")}</div></div></div>`;
+    barra.innerHTML = `<div class="barra-acoes"><div>${e.estado === "jogando" ? `<button class="btn rosa grande" data-acao="sortear" ${s.length >= 75 ? "disabled" : ""}>🎱 Sortear a próxima bola</button>`
+      : e.estado === "pausa" ? `<button class="btn verde grande" data-acao="continuar">▶️ Continuar sorteando</button><button class="btn perigo grande" data-acao="encerrar" style="flex:.6">🏁 Encerrar</button>`
+      : `<button class="btn rosa grande" data-acao="novaRodada">🔄 Nova rodada (cartelas novas)</button>`}</div></div>`;
+    $("#auto").addEventListener("change", (ev) => { H.auto = ev.target.checked; ligarAuto(); });
+    if (ult && ult !== H.ultimaBola) { const antes = H.ultimaBola; H.ultimaBola = ult; if (antes !== null) falar(ult); }
+    if (e.estado === "pausa" && ganh.length > Math.max(0, H.viuGanh)) { if (H.viuGanh >= 0) { confete(); falarTexto("Bingo! " + ganh[ganh.length - 1].nome); } H.viuGanh = ganh.length; }
+    else if (H.viuGanh < 0) H.viuGanh = ganh.length;
+  }
+  async function atualizarSala(primeira) {
+    if (!H.cod || !/^#sala\//.test(location.hash)) return;
+    try {
+      const e = await rpc("bingo_estado", { p_codigo: H.cod });
+      if (!e) { app.innerHTML = `${topo("", "#inicio")}<div class="faixa alerta">Essa sala não existe mais.</div>`; return; }
+      const mudou = !H.est || e.versao !== H.est.versao || e.estado !== H.est.estado || e.jogadores !== H.est.jogadores;
+      if (primeira) H.ultimaBola = (e.sorteados || []).slice(-1)[0] || null;
+      H.est = e;
+      if (e.estado === "aberta") { try { H.jogs = await rpc("bingo_jogadores", { p_codigo: H.cod, p_host: H.host }); } catch (x) {} }
+      if (mudou || primeira) desenharSala();
+      if (e.estado !== "jogando") { H.auto = false; ligarAuto(); }
+    } catch (x) { if (x.cod !== "NET") aviso(x.message); }
+  }
+  function ligarAuto() {
+    clearInterval(H.tAuto);
+    if (H.auto) H.tAuto = setInterval(() => { if (H.est && H.est.estado === "jogando") comandar("sortear"); }, 8000);
+  }
+  async function comandar(acao) {
+    try { await rpc("bingo_comandar", { p_codigo: H.cod, p_host: H.host, p_acao: acao }); await atualizarSala(false); }
+    catch (e) { aviso(e.message); if (e.cod === "ACABARAM_AS_BOLAS") { H.auto = false; ligarAuto(); } desenharSala(); }
+  }
+
+  // ---------------- jogador
+  const J = { cod: null, tok: null, est: null, cartelas: [], escolhendo: false, gritou: {}, ultimaBola: null };
+  async function telaJogar(cod) {
+    const reg = ler("bingo_jog_" + cod);
+    if (hostDe(cod) && !reg) { location.hash = "#sala/" + cod; return; }
+    if (!reg) { telaEntrar(cod); return; }
+    J.cod = cod; J.tok = reg.token; J.nome = reg.nome; J.est = null; J.cartelas = []; J.gritou = {}; J.ultimaBola = null;
+    app.innerHTML = `${topo(reg.nome + " · sala " + cod, "#inicio")}<div id="corpo"><p class="suave">Carregando…</p></div><div id="barra"></div>`;
+    await atualizarJogo(true);
+  }
+  async function carregarCartelas() { try { J.cartelas = await rpc("bingo_cartelas", { p_token: J.tok }); } catch (e) { if (e.cod === "JOGADOR_NAO_EXISTE") { localStorage.removeItem("bingo_jog_" + J.cod); telaEntrar(J.cod, "Entre de novo."); } } }
+  async function atualizarJogo(primeira) {
+    if (!J.cod || !/^#jogar\//.test(location.hash)) return;
+    try {
+      const e = await rpc("bingo_estado", { p_codigo: J.cod });
+      if (!e) { app.innerHTML = `${topo("", "#inicio")}<div class="faixa alerta">Esse bingo não existe mais.</div>`; return; }
+      const antes = J.est, mudou = !antes || e.versao !== antes.versao || e.estado !== antes.estado;
+      J.est = e;
+      if ((e.estado === "aberta" && (mudou || primeira)) || (antes && antes.estado === "aberta" && e.estado !== "aberta") || primeira) await carregarCartelas();
+      if (mudou || primeira) desenharJogo();
+    } catch (x) { if (x.cod !== "NET") aviso(x.message); }
+  }
+  const marcado = (n, s) => n === 0 || s.includes(n);
+  function venceu(nums, s, padrao) {
+    const m = nums.map((n) => marcado(n, s));
+    if (padrao === "cheia") return m.every(Boolean);
+    for (let r = 0; r < 5; r++) if ([0, 1, 2, 3, 4].every((c) => m[r * 5 + c])) return true;
+    for (let c = 0; c < 5; c++) if ([0, 1, 2, 3, 4].every((r) => m[r * 5 + c])) return true;
+    return [0, 6, 12, 18, 24].every((i) => m[i]) || [4, 8, 12, 16, 20].every((i) => m[i]);
+  }
+  function falta(nums, s, padrao) {
+    const m = nums.map((n) => marcado(n, s));
+    if (padrao === "cheia") return m.filter((x) => !x).length;
+    const linhas = []; for (let r = 0; r < 5; r++) linhas.push([0, 1, 2, 3, 4].map((c) => r * 5 + c)); for (let c = 0; c < 5; c++) linhas.push([0, 1, 2, 3, 4].map((r) => r * 5 + c));
+    linhas.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+    return Math.min(...linhas.map((l) => l.filter((i) => !m[i]).length));
+  }
+  function grade(nums, s, grande) {
+    return `<div class="grade5">${LETRAS.map((L) => `<span class="cab">${L}</span>`).join("")}${nums.map((n) => n === 0 ? `<span class="c livre">${grande ? "★ LIVRE" : "★"}</span>` : `<span class="c ${s && s.includes(n) ? "marcado" : ""}">${n}</span>`).join("")}</div>`;
+  }
+  function desenharJogo() {
+    const e = J.est, corpo = $("#corpo"), barra = $("#barra"); if (!corpo) return;
+    const minhas = J.cartelas.filter((c) => c.minha);
+    if (e.estado === "aberta") {
+      corpo.innerHTML = `<h1 style="margin-top:6px">Escolha as suas cartelas</h1>
+        <div class="faixa">🎟️ Você escolheu <b>${minhas.length}</b> de ${e.max}. Toque numa cartela para pegar ou devolver. ${e.padrao === "linha" ? "Ganha quem completar uma linha." : "Ganha quem completar a cartela."}</div>
+        <div class="cartelas-grade">${J.cartelas.map((c) => `<div class="cartela ${c.minha ? "escolhida" : ""}" data-acao="escolher" data-num="${c.num}" role="button" aria-pressed="${c.minha}"><div class="num-cartela"><b>Cartela ${c.num}</b><span>${c.minha ? "✔ sua" : ""}</span></div>${grade(c.numeros, null, false)}</div>`).join("") || '<p class="suave">Nenhuma cartela livre.</p>'}</div>`;
+      barra.innerHTML = `<div class="barra-acoes"><div><div class="btn cheio" style="cursor:default">${minhas.length ? "✔ Pronto! Espere o sorteio começar" : "Escolha pelo menos 1 cartela"}</div></div></div>`;
+      return;
+    }
+    const s = e.sorteados || [], ult = s[s.length - 1], ganh = e.ganhadores || [];
+    if (ult && ult !== J.ultimaBola) { J.ultimaBola = ult; if (navigator.vibrate) navigator.vibrate(60); }
+    corpo.innerHTML = `${!minhas.length ? '<div class="faixa alerta">As cartelas foram fechadas e você não escolheu nenhuma. Acompanhe o sorteio por aqui.</div>' : ""}
+      ${ganh.length ? `<div class="ganhador"><div style="font-size:40px">🎉</div><h2>BINGO!</h2><p style="font-size:17px;margin:6px 0 0">${ganh.map((g) => `<b>${esc(g.nome)}</b> · cartela ${g.cartela}`).join("<br>")}</p>${e.estado === "pausa" ? '<p class="suave mini">Aguarde quem sorteia continuar.</p>' : ""}</div>` : ""}
+      ${e.estado === "fim" ? '<div class="faixa ok">🏁 Bingo encerrado. Obrigado por jogar!</div>' : ""}
+      <div class="card" style="display:flex;align-items:center;gap:16px">
+        <div class="bola-grande ${ult ? "nova" : "vazia"}" style="width:120px;height:120px;margin:0;flex:none"><div class="miolo" style="width:80px;height:80px">${ult ? `<span class="letra" style="font-size:18px">${letra(ult)}</span><span class="numero" style="font-size:38px">${ult}</span>` : "…"}</div></div>
+        <div><b style="font-size:18px">${ult ? "Saiu " + letra(ult) + " " + ult : "Aguardando a primeira bola"}</b><p class="suave" style="margin:4px 0 0">${s.length} de 75 bolas</p><div class="ultimas" style="justify-content:flex-start">${s.slice(-5, -1).reverse().map((n) => `<span>${n}</span>`).join("")}</div></div></div>
+      <div class="minhas">${minhas.map((c) => { const f = falta(c.numeros, s, e.padrao), ok = f === 0;
+        return `<div class="cartela-jogo ${ok ? "ganhou" : f === 1 ? "quase" : ""}"><div class="num-cartela" style="display:flex;justify-content:space-between;margin-bottom:8px"><b>Cartela ${c.num}</b><span class="${f === 1 ? "" : "suave"}">${ok ? "🏆 Completou!" : f === 1 ? "⚡ Falta 1!" : "faltam " + f}</span></div>${grade(c.numeros, s, true)}
+          <div class="rodape-c"><span class="suave mini">Marca sozinha a cada bola</span><button class="btn ${ok ? "verde" : ""}" data-acao="gritar" data-num="${c.num}" ${ok && e.estado !== "fim" ? "" : "disabled"}>📣 BINGO!</button></div></div>`; }).join("")}</div>`;
+    barra.innerHTML = "";
+    const minhaGanhou = ganh.some((g) => minhas.some((c) => c.num === g.cartela));
+    if (minhaGanhou && !J.festejou) { J.festejou = true; confete(); }
+  }
+
+  // ---------------- voz e festa
+  function falarTexto(t) {
+    if (cfg().voz === false || !window.speechSynthesis) return;
+    try { const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; u.rate = .95; const v = speechSynthesis.getVoices().find((x) => /pt-BR|pt_BR/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  }
+  function falar(n) { falarTexto(letra(n) + ", " + n); }
+  function confete() {
+    const cores = ["#FF4FD8", "#4FE3FF", "#FFD84F", "#3DF29A", "#8B3DFF"];
+    for (let i = 0; i < 90; i++) { const c = document.createElement("i"); c.className = "confete"; c.style.left = Math.random() * 100 + "vw"; c.style.background = cores[i % cores.length]; c.style.animationDuration = 2 + Math.random() * 2.5 + "s"; c.style.animationDelay = Math.random() * .6 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 5500); }
+  }
+
+  // ---------------- ações
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-acao]"); if (!b) return;
+    const a = b.dataset.acao;
+    if (a === "irCriar") location.hash = "#criar";
+    else if (a === "irEntrar") location.hash = "#entrar";
+    else if (a === "tema") { const c = cfg(); c.tema = b.dataset.t; salvarCfg(c); telaAjustes(); }
+    else if (a === "salvarEmpresa") { const c = cfg(); c.empresa = $("#cfgEmpresa").value.trim(); c.voz = $("#cfgVoz").checked; salvarCfg(c); aviso("Salvo."); telaAjustes(); }
+    else if (a === "compartilhar") { const l = linkSala(H.cod), t = "Vem jogar bingo comigo! Entre pelo link: " + l; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); }
+    else if (a === "comecar") { if (confirm("Fechar a escolha de cartelas e começar o sorteio? Depois disso ninguém mais escolhe cartela.")) comandar("comecar"); }
+    else if (a === "sortear") { b.disabled = true; await comandar("sortear"); }
+    else if (a === "continuar") comandar("continuar");
+    else if (a === "encerrar") { if (confirm("Encerrar este bingo?")) comandar("encerrar"); }
+    else if (a === "novaRodada") { if (confirm("Começar uma nova rodada? As cartelas são trocadas e cada pessoa escolhe de novo.")) { H.ultimaBola = null; comandar("nova_rodada"); } }
+    else if (a === "escolher") {
+      if (J.escolhendo) return; J.escolhendo = true;
+      const num = +b.dataset.num, c = J.cartelas.find((x) => x.num === num), quero = !(c && c.minha);
+      try { await rpc("bingo_escolher", { p_token: J.tok, p_num: num, p_quero: quero }); if (c) c.minha = quero; desenharJogo(); await carregarCartelas(); desenharJogo(); }
+      catch (e) { aviso(e.message); await carregarCartelas(); desenharJogo(); }
+      finally { J.escolhendo = false; }
+    }
+    else if (a === "gritar") {
+      b.disabled = true;
+      try { const r = await rpc("bingo_gritar", { p_token: J.tok, p_num: +b.dataset.num }); if (r.valeu) { aviso("🎉 BINGO conferido! Quem sorteia já viu."); confete(); J.festejou = true; } else aviso("Ainda não completou."); await atualizarJogo(false); }
+      catch (e) { aviso(e.message); b.disabled = false; }
+    }
+  });
+
+  // ---------------- rotas
+  function render() {
+    clearInterval(H.tAuto); H.auto = false;
+    const h = (location.hash || "#inicio").slice(1).split("/");
+    if (h[0] === "criar") telaCriar();
+    else if (h[0] === "entrar") telaEntrar(h[1] || "");
+    else if (h[0] === "ajustes") telaAjustes();
+    else if (h[0] === "sala" && h[1]) telaSala(h[1].toUpperCase());
+    else if (h[0] === "jogar" && h[1]) telaJogar(h[1].toUpperCase());
+    else telaInicio();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", render);
+  // QR Code: ...?sala=CODIGO abre direto a sala
+  const m = location.search.match(/[?&]sala=([A-Za-z0-9]{4,8})/);
+  if (m) { history.replaceState(null, "", location.pathname + "#jogar/" + m[1].toUpperCase()); }
+  render();
+  // atualiza a sala/jogo a cada 1,5 s com a tela aberta
+  setInterval(() => { if (document.hidden) return; if (/^#sala\//.test(location.hash)) atualizarSala(false); else if (/^#jogar\//.test(location.hash)) atualizarJogo(false); }, 1500);
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+})();
