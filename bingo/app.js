@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 2;
+  const VERSAO = 3;
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -32,10 +32,27 @@
     return j;
   }
 
+  // 12/12/2026: abrir sem a barra do navegador (tela cheia); no app instalado já abre assim
+  const instalado = () => window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
+  const podeTelaCheia = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  const emTelaCheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function entrarTelaCheia() { const d = document.documentElement; try { const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d, { navigationUI: "hide" }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  function alternarTelaCheia() {
+    if (emTelaCheia()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (podeTelaCheia()) entrarTelaCheia();
+    else aviso("No iPhone: toque em Compartilhar e em \"Adicionar à Tela de Início\". Assim o bingo abre sem a barra do navegador.");
+  }
+  // no primeiro toque na tela, some a barra do navegador (pode voltar no botão ⛶ do alto)
+  document.addEventListener("pointerdown", function primeira() {
+    document.removeEventListener("pointerdown", primeira, true);
+    if (!instalado() && cfg().telaCheia !== false && podeTelaCheia() && !emTelaCheia()) entrarTelaCheia();
+  }, true);
+  document.addEventListener("fullscreenchange", () => { const b = document.querySelector("[data-acao=telaCheia]"); if (b) b.textContent = emTelaCheia() ? "⤡" : "⛶"; });
   function topo(sub, voltar) {
     const c = cfg();
     return `<header class="topo">${voltar ? `<a class="ico-btn" href="${voltar}" aria-label="Voltar">←</a>` : ""}<img src="icones/icone-192.png" alt="">
       <div class="nomes"><b>${esc(c.empresa || "RMD Bingo")}</b><span>${esc(sub || "Bingo no celular")}</span></div>
+      ${instalado() ? "" : `<button class="ico-btn" data-acao="telaCheia" aria-label="Tela cheia ou mostrar o navegador">${emTelaCheia() ? "⤡" : "⛶"}</button>`}
       <a class="ico-btn" href="#ajustes" aria-label="Ajustes">⚙️</a></header>`;
   }
 
@@ -59,6 +76,8 @@
     <div class="card"><h3>Nome da empresa ou do evento</h3><p class="suave mini">Aparece no alto de todas as telas.</p>
       <label class="campo">Nome<input id="cfgEmpresa" maxlength="50" value="${esc(c.empresa || "")}" placeholder="Ex.: Igreja Central · Festa de fim de ano"></label>
       <button class="btn rosa cheio" style="margin-top:14px" data-acao="salvarEmpresa">Salvar</button></div>
+    <div class="card"><h3>Tela</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgTela" ${c.telaCheia === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Abrir em tela cheia (esconde a barra do navegador)</label>
+      <p class="suave mini" style="margin:8px 0 0">Para ver a barra do navegador de novo, toque no botão ⤡ no alto ou use o voltar do celular. Instalando o bingo (menu do navegador › Instalar app), ele já abre como aplicativo.</p></div>
     <div class="card"><h3>Som</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgVoz" ${c.voz === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Falar a bola sorteada (no aparelho que sorteia)</label></div>
     <div class="rodape-rmd">RMD Bingo · versão ${VERSAO}</div>`;
   }
@@ -192,6 +211,26 @@
     } catch (x) { if (x.cod !== "NET") aviso(x.message); }
   }
   const marcado = (n, s) => n === 0 || s.includes(n);
+  // 12/12/2026: cada jogador escolhe "Marcar sozinho" ou "Eu marco" (toque no número)
+  const modoManual = () => ler("bingo_modo") === "manual";
+  function marcasManuais() { return ler("bingo_marcas_" + J.cod) || {}; }
+  function marcasDe(c, s) {
+    if (!modoManual()) return c.numeros.map((n) => marcado(n, s));
+    const mm = marcasManuais()[c.num] || [];
+    return c.numeros.map((n, i) => n === 0 || mm.includes(i));
+  }
+  function completou(m, padrao) {
+    if (padrao === "cheia") return m.every(Boolean);
+    for (let r = 0; r < 5; r++) if ([0, 1, 2, 3, 4].every((c) => m[r * 5 + c])) return true;
+    for (let c = 0; c < 5; c++) if ([0, 1, 2, 3, 4].every((r) => m[r * 5 + c])) return true;
+    return [0, 6, 12, 18, 24].every((i) => m[i]) || [4, 8, 12, 16, 20].every((i) => m[i]);
+  }
+  function faltaM(m, padrao) {
+    if (padrao === "cheia") return m.filter((x) => !x).length;
+    const linhas = []; for (let r = 0; r < 5; r++) linhas.push([0, 1, 2, 3, 4].map((c) => r * 5 + c)); for (let c = 0; c < 5; c++) linhas.push([0, 1, 2, 3, 4].map((r) => r * 5 + c));
+    linhas.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+    return Math.min(...linhas.map((l) => l.filter((i) => !m[i]).length));
+  }
   function venceu(nums, s, padrao) {
     const m = nums.map((n) => marcado(n, s));
     if (padrao === "cheia") return m.every(Boolean);
@@ -206,8 +245,10 @@
     linhas.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
     return Math.min(...linhas.map((l) => l.filter((i) => !m[i]).length));
   }
-  function grade(nums, s, grande) {
-    return `<div class="grade5">${LETRAS.map((L) => `<span class="cab">${L}</span>`).join("")}${nums.map((n) => n === 0 ? `<span class="c livre">${grande ? "★ LIVRE" : "★"}</span>` : `<span class="c ${s && s.includes(n) ? "marcado" : ""}">${n}</span>`).join("")}</div>`;
+  function grade(nums, s, grande, marcas, numCartela) {
+    const toque = marcas && modoManual();
+    return `<div class="grade5">${LETRAS.map((L) => `<span class="cab">${L}</span>`).join("")}${nums.map((n, i) => n === 0 ? `<span class="c livre">${grande ? "★ LIVRE" : "★"}</span>`
+      : `<span class="c ${(marcas ? marcas[i] : s && s.includes(n)) ? "marcado" : ""} ${toque ? "toca" : ""}" ${toque ? `data-acao="marcarCel" data-cart="${numCartela}" data-i="${i}" role="button"` : ""}>${n}</span>`).join("")}</div>`;
   }
   function desenharJogo() {
     const e = J.est, corpo = $("#corpo"), barra = $("#barra"); if (!corpo) return;
@@ -227,9 +268,10 @@
       <div class="card" style="display:flex;align-items:center;gap:16px">
         <div class="bola-grande ${ult ? "nova" : "vazia"}" style="width:120px;height:120px;margin:0;flex:none"><div class="miolo" style="width:80px;height:80px">${ult ? `<span class="letra" style="font-size:18px">${letra(ult)}</span><span class="numero" style="font-size:38px">${ult}</span>` : "…"}</div></div>
         <div><b style="font-size:18px">${ult ? "Saiu " + letra(ult) + " " + ult : "Aguardando a primeira bola"}</b><p class="suave" style="margin:4px 0 0">${s.length} de 75 bolas</p><div class="ultimas" style="justify-content:flex-start">${s.slice(-5, -1).reverse().map((n) => `<span>${n}</span>`).join("")}</div></div></div>
-      <div class="minhas">${minhas.map((c) => { const f = falta(c.numeros, s, e.padrao), ok = f === 0;
-        return `<div class="cartela-jogo ${ok ? "ganhou" : f === 1 ? "quase" : ""}"><div class="num-cartela" style="display:flex;justify-content:space-between;margin-bottom:8px"><b>Cartela ${c.num}</b><span class="${f === 1 ? "" : "suave"}">${ok ? "🏆 Completou!" : f === 1 ? "⚡ Falta 1!" : "faltam " + f}</span></div>${grade(c.numeros, s, true)}
-          <div class="rodape-c"><span class="suave mini">Marca sozinha a cada bola</span><button class="btn ${ok ? "verde" : ""}" data-acao="gritar" data-num="${c.num}" ${ok && e.estado !== "fim" ? "" : "disabled"}>📣 BINGO!</button></div></div>`; }).join("")}</div>`;
+      ${minhas.length ? `<div class="card modo-marca"><b>Marcar a cartela:</b><div class="pilulas"><button class="pilula" data-acao="modo" data-m="auto" aria-pressed="${!modoManual()}">🤖 Marcar sozinho</button><button class="pilula" data-acao="modo" data-m="manual" aria-pressed="${modoManual()}">✋ Eu marco (toco no número)</button></div></div>` : ""}
+      <div class="minhas">${minhas.map((c) => { const m = marcasDe(c, s), f = faltaM(m, e.padrao), ok = f === 0;
+        return `<div class="cartela-jogo ${ok ? "ganhou" : f === 1 ? "quase" : ""}"><div class="num-cartela" style="display:flex;justify-content:space-between;margin-bottom:8px"><b>Cartela ${c.num}</b><span class="${f === 1 ? "" : "suave"}">${ok ? "🏆 Completou!" : f === 1 ? "⚡ Falta 1!" : "faltam " + f}</span></div>${grade(c.numeros, s, true, m, c.num)}
+          <div class="rodape-c"><span class="suave mini">${modoManual() ? "Toque no número para marcar ou desmarcar" : "Marca sozinha a cada bola"}</span><button class="btn ${ok ? "verde" : ""}" data-acao="gritar" data-num="${c.num}" ${ok && e.estado !== "fim" ? "" : "disabled"}>📣 BINGO!</button></div></div>`; }).join("")}</div>`;
     barra.innerHTML = "";
     const minhaGanhou = ganh.some((g) => minhas.some((c) => c.num === g.cartela));
     if (minhaGanhou && !J.festejou) { J.festejou = true; confete(); }
@@ -253,7 +295,7 @@
     if (a === "irCriar") location.hash = "#criar";
     else if (a === "irEntrar") location.hash = "#entrar";
     else if (a === "tema") { const c = cfg(); c.tema = b.dataset.t; salvarCfg(c); telaAjustes(); }
-    else if (a === "salvarEmpresa") { const c = cfg(); c.empresa = $("#cfgEmpresa").value.trim(); c.voz = $("#cfgVoz").checked; salvarCfg(c); aviso("Salvo."); telaAjustes(); }
+    else if (a === "salvarEmpresa") { const c = cfg(); c.empresa = $("#cfgEmpresa").value.trim(); c.voz = $("#cfgVoz").checked; c.telaCheia = $("#cfgTela").checked; salvarCfg(c); aviso("Salvo."); telaAjustes(); }
     else if (a === "compartilhar") { const l = linkSala(H.cod), t = "Vem jogar bingo comigo! Entre pelo link: " + l; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); }
     else if (a === "comecar") { if (confirm("Fechar a escolha de cartelas e começar o sorteio? Depois disso ninguém mais escolhe cartela.")) comandar("comecar"); }
     else if (a === "sortear") { b.disabled = true; await comandar("sortear"); }
@@ -267,9 +309,16 @@
       catch (e) { aviso(e.message); await carregarCartelas(); desenharJogo(); }
       finally { J.escolhendo = false; }
     }
+    else if (a === "modo") { gravar("bingo_modo", b.dataset.m); desenharJogo(); }
+    else if (a === "marcarCel") {
+      const mm = marcasManuais(), k = b.dataset.cart, i = +b.dataset.i, lst = mm[k] || [];
+      mm[k] = lst.includes(i) ? lst.filter((x) => x !== i) : lst.concat(i); gravar("bingo_marcas_" + J.cod, mm);
+      if (navigator.vibrate) navigator.vibrate(25); desenharJogo();
+    }
+    else if (a === "telaCheia") alternarTelaCheia();
     else if (a === "gritar") {
       b.disabled = true;
-      try { const r = await rpc("bingo_gritar", { p_token: J.tok, p_num: +b.dataset.num }); if (r.valeu) { aviso("🎉 BINGO conferido! Quem sorteia já viu."); confete(); J.festejou = true; } else aviso("Ainda não completou."); await atualizarJogo(false); }
+      try { const r = await rpc("bingo_gritar", { p_token: J.tok, p_num: +b.dataset.num }); if (r.valeu) { aviso("🎉 BINGO conferido! Quem sorteia já viu."); confete(); J.festejou = true; } else aviso(modoManual() ? "Ainda não: tem número marcado que não saiu. Confira a sua cartela." : "Ainda não completou."); await atualizarJogo(false); }
       catch (e) { aviso(e.message); b.disabled = false; }
     }
   });
