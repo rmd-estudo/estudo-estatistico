@@ -519,3 +519,26 @@ body.em-conversa #app { padding-bottom: 0; }
 
 /* v18: desenhos pequenos como imagem fixa */
 .mini-img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+
+/* 12/12/2026 — empresa com equipe na nuvem */
+.eq-ola { margin: 2px 0 8px; color: var(--suave); font-size: 14px; }
+.eq-ola b { color: var(--texto); }
+.eq-sit { margin: 12px 0 4px; padding: 9px 12px; border-radius: 12px; font-size: 13px; border: 1px solid var(--borda); background: var(--card); color: var(--suave); }
+.eq-sit.ok { border-color: color-mix(in srgb, var(--ok) 55%, var(--borda)); color: var(--ok); }
+.eq-sit.vai { border-color: var(--acento2); color: var(--acento); }
+.eq-sit.off { border-color: color-mix(in srgb, var(--alerta) 60%, var(--borda)); color: var(--alerta); }
+.eq-eu, .eq-pessoa { display: flex; align-items: center; gap: 12px; }
+.eq-eu { margin-top: 10px; }
+.eq-eu b, .eq-pessoa b { display: block; }
+.eq-ava { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font: 700 15px "Space Grotesk", Inter, sans-serif; color: var(--acento-txt); background: linear-gradient(135deg, var(--acento), var(--acento2)); box-shadow: 0 0 14px var(--brilho); }
+.eq-cota { margin: 10px 0 6px; font-size: 14px; }
+.eq-barra { height: 8px; border-radius: 99px; background: var(--fundo2); border: 1px solid var(--borda); margin-top: 6px; overflow: hidden; }
+.eq-barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--ok), var(--acento)); box-shadow: 0 0 10px var(--brilho); }
+.eq-pessoa { padding: 10px 0; border-top: 1px solid var(--borda); flex-wrap: wrap; }
+.eq-pessoa .meio { flex: 1; min-width: 140px; }
+.eq-pessoa.off { opacity: .6; }
+.eq-pessoa.off .eq-ava { background: var(--borda2); box-shadow: none; }
+.eq-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.eq-add { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+@media (min-width: 600px) { .eq-add { grid-template-columns: 1fr auto; align-items: end; } }
+.btn.eq-mini { min-height: 40px; padding: 6px 12px; font-size: 13.5px; }

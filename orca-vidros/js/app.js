@@ -40,7 +40,7 @@
     if (mudou) try { localStorage.setItem(CHAVE, JSON.stringify(banco)); } catch (e) {}
   })();
   const aj = () => banco.ajustes;
-  function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(banco)); } catch (e) { aviso("Não deu para salvar: memória do aparelho cheia."); } }
+  function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(banco)); } catch (e) { aviso("Não deu para salvar: memória do aparelho cheia."); } if (typeof eqAgendar === "function") eqAgendar(); }
   window.OV_APP = { ajustes: aj };
 
   function aviso(t) { const a = $("#aviso"); a.textContent = t; a.classList.add("ver"); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("ver"), 2600); }
@@ -80,7 +80,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "20";
+  const VERSAO = "22";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -512,8 +512,9 @@
     const aprov = doMes.filter((o) => o.status === "aprovado");
     const espera = banco.orcamentos.filter((o) => o.status === "enviado");
     const M = aj().dev.modulos;
+    const eu = eqUsuario();
     return `${topo()}
-    ${faixaTeste()}${vitrine()}
+    ${faixaTeste()}${eu ? `<div class="eq-ola">Olá, <b>${esc(eu.nome.split(" ")[0])}</b>${eu.papel === "dono" ? "" : " · equipe"}</div>` : ""}${vitrine()}
     <div class="linha-btns acoes-inicio"><button class="btn forte grande" data-acao="novo">${I.mais}Novo orçamento</button>${M.voz ? `<button class="btn vidro-btn grande" data-acao="novoVoz">${I.mic}Falar o serviço</button>` : ""}</div>
     <div class="numeros">
       <div class="numero"><b>${R$(tot(doMes))}</b><span>orçado no mês</span></div>
@@ -524,11 +525,12 @@
     <nav class="menu" aria-label="Menu principal">
       <a href="#lista">${I.lista}<b>Orçamentos</b><span>${banco.orcamentos.length} no total</span></a>
       ${M.clientes ? `<a href="#clientes">${I.gente}<b>Clientes</b><span>Contatos e histórico</span></a>` : ""}
-      ${M.precos ? `<a href="#precos">${I.preco}<b>Tabela de preços</b><span>Vidro, kits, puxadores e mão de obra</span></a>` : ""}
+      ${M.precos && ehDono() ? `<a href="#precos">${I.preco}<b>Tabela de preços</b><span>Vidro, kits, puxadores e mão de obra</span></a>` : ""}
       ${redeLigada() ? `<a href="#chat" class="menu-rede menu-chat">${I.chat}<b>Chat RMD</b><span>Fábricas e vidraceiros, sem WhatsApp</span>${CH.nao ? `<em class="num-rede num-chat">${CH.nao}</em>` : ""}</a>` : ""}
       ${redeLigada() ? `<a href="#avisos" class="menu-rede"><span class="ico-rede">📣</span><b>Avisos das fábricas</b><span>Promoções, aumentos e eventos</span>${redeNaoLidos() ? `<em class="num-rede">${redeNaoLidos()}</em>` : ""}</a>` : ""}
-      <a href="#ajustes">${I.ajuste}<b>Ajustes</b><span>Empresa, tema e regras técnicas</span></a>
+      <a href="#ajustes">${I.ajuste}<b>Ajustes</b><span>${ehDono() ? "Empresa, equipe, tema e regras técnicas" : "Minha conta e tema"}</span></a>
     </nav>
+    ${eqSituacao()}
     ${banco.orcamentos.length ? `<div class="titulo-sec"><h2>Últimos orçamentos</h2><a href="#lista">Ver todos</a></div>${banco.orcamentos.slice(-4).reverse().map(itemOrc).join("")}` : ""}
     ${rodapeRMD}`;
   }
@@ -551,7 +553,7 @@
 
   function itemOrc(o) {
     const t = C.totalOrcamento(o, aj()), p0 = o.pecas[0];
-    return `<a class="item" href="#ver/${o.id}"><div class="mini-des ${p0 ? "" : "ico-serv"}">${p0 ? mini(p0, 64, 52) : (o.servicos || []).length ? I.chave : ""}</div><div class="meio"><b>${esc(o.cliente.nome || "Cliente sem nome")}</b><span>Nº ${o.num} · ${o.pecas.length} peça(s)${(o.servicos || []).length ? " · " + o.servicos.length + " manutenção(ões)" : ""} · ${dataBr(o.criado)}</span></div><div class="val">${R$(t.total)}<br><span class="selo ${o.status}">${rotuloStatus(o.status)}</span></div></a>`;
+    return `<a class="item" href="#ver/${o.id}"><div class="mini-des ${p0 ? "" : "ico-serv"}">${p0 ? mini(p0, 64, 52) : (o.servicos || []).length ? I.chave : ""}</div><div class="meio"><b>${esc(o.cliente.nome || "Cliente sem nome")}</b><span>Nº ${o.num}${o.autor && o.autor.nome ? " · " + esc(o.autor.nome.split(" ")[0]) : ""} · ${o.pecas.length} peça(s)${(o.servicos || []).length ? " · " + o.servicos.length + " manutenção(ões)" : ""} · ${dataBr(o.criado)}</span></div><div class="val">${R$(t.total)}<br><span class="selo ${o.status}">${rotuloStatus(o.status)}</span></div></a>`;
   }
   const rotuloStatus = (s) => ({ rascunho: "Rascunho", enviado: "Enviado", aprovado: "Aprovado", recusado: "Recusado" }[s] || s);
 
@@ -988,13 +990,13 @@
     const o = orc(id); if (!o) return telaInicio();
     const t = C.totalOrcamento(o, aj()), M = aj().dev.modulos;
     return `${topo("Orçamento nº " + o.num, "#orc/" + o.id)}
-    <h1>${esc(o.cliente.nome || "Cliente sem nome")}</h1><p class="suave">Nº ${o.num} · ${dataBr(o.criado)} · válido por ${aj().condicoes.validade} dias</p>
+    <h1>${esc(o.cliente.nome || "Cliente sem nome")}</h1><p class="suave">Nº ${o.num} · ${dataBr(o.criado)} · válido por ${aj().condicoes.validade} dias${o.autor && o.autor.nome ? ` · feito por <b>${esc(o.autor.nome)}</b>` : ""}${o.alteradoPor && o.autor && o.alteradoPor !== o.autor.nome ? ` · alterado por ${esc(o.alteradoPor)}` : ""}</p>
     <div class="pilulas">${["rascunho", "enviado", "aprovado", "recusado"].map((s) => `<button type="button" class="pilula" data-acao="status" data-valor="${s}" aria-pressed="${o.status === s}">${rotuloStatus(s)}</button>`).join("")}</div>
     ${t.pecas.map(({ p, c }, i) => `<div class="card bloco"><div class="desenho">${DES.desenhar(p, c, { w: 380, h: 300 })}</div>
       <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px"><div><b>${i + 1}. ${esc(c.m.nome)}</b><div class="mini suave">${esc(p.ambiente || "")} ${medidaTxt(p, c)} · ${p.qtd} un · ${descVidro(p)}</div></div><b>${R$(c.precos.total)}</b></div></div>`).join("")}
     ${t.servicos.map(({ s, c }) => `<div class="card bloco"><div style="display:flex;justify-content:space-between;gap:10px"><b>${I.chave} Manutenção · ${esc(nomeOnde(s.onde))}${s.ambiente ? " · " + esc(s.ambiente) : ""}</b><b>${R$(c.total)}</b></div><ul class="lista-serv">${c.itens.map((x) => `<li><span>${esc(x.nome)}${x.det ? ` <span class="mini suave">${esc(x.det)}</span>` : ""}</span><span>${R$(x.valor)}</span></li>`).join("")}</ul></div>`).join("")}
     <div class="card bloco"><table class="tabela"><tr><td>Subtotal</td><td>${R$(t.sub)}</td></tr>${t.desc ? `<tr><td>Desconto (${o.descontoPct}%)</td><td>− ${R$(t.desc)}</td></tr>` : ""}${t.frete ? `<tr><td>Frete / deslocamento</td><td>${R$(t.frete)}</td></tr>` : ""}${t.impostos.modo === "somar" ? linhaImpostoHtml(t, "tabela") : ""}<tr class="total"><td>Total</td><td>${R$(t.total)}</td></tr>${t.impostos.modo !== "somar" ? linhaImpostoHtml(t, "tabela") : ""}</table></div>
-    ${t.sub ? blocoDono(t) : ""}
+    ${t.sub && ehDono() ? blocoDono(t) : ""}
     <div class="linha-btns bloco"><button class="btn forte" data-acao="pdf">${I.pdf}Gerar PDF</button><button class="btn verde" data-acao="zapCliente">${I.zap}Enviar no WhatsApp</button><button class="btn" data-acao="imprimirCliente">${I.imprimir}Imprimir</button></div>
     <div class="linha-btns bloco"><a class="btn vidro-btn ${o.status === "aprovado" ? "destaque" : ""}" href="#os/${o.id}">${I.os}Ordem de serviço${o.os ? " nº " + o.os.num : ""}</a><a class="btn vidro-btn" href="#recibo/${o.id}">${I.recibo}Recibo${(o.pagamentos || []).length ? " (" + o.pagamentos.length + ")" : ""}</a></div>
     ${M.tempera && o.pecas.length ? `<div class="bloco"><a class="btn alerta cheio" href="#tempera/${o.id}">${I.fabrica}Pedido de corte para a têmpera${(o.rede || []).length ? ` · <span class="sit-rede s-${o.rede[0].status || "novo"}">${esc(ST_PED[o.rede[0].status || "novo"])}</span>` : ""}</a></div>` : ""}
@@ -1068,7 +1070,7 @@
   }
   function cabPdf(titulo, o, numero, dataIso) {
     const e = aj().empresa;
-    return `<div class="cab"><div class="emp">${e.logo ? `<img src="${esc(e.logo)}" alt="" class="${logoLarga(e) ? "larga" : ""}" style="${e.logoFundo ? "background:" + e.logoFundo + ";border-radius:6px" : ""}">` : ""}<div><h1>${esc(e.nome)}</h1><div style="font-size:10pt;color:#4A5878">${[e.endereco, e.cidade].filter(Boolean).map(esc).join(" · ")}</div><div style="font-size:9.5pt;color:#4A5878">${[e.doc ? "CNPJ/CPF " + e.doc : "", e.fone ? "WhatsApp " + e.fone : "", e.email, e.instagram ? "@" + e.instagram.replace(/^@/, "") : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div><div class="num">${esc(titulo)}<b>Nº ${numero || o.num}</b>${dataBr(dataIso || o.criado)}</div></div>`;
+    return `<div class="cab"><div class="emp">${e.logo ? `<img src="${esc(e.logo)}" alt="" class="${logoLarga(e) ? "larga" : ""}" style="${e.logoFundo ? "background:" + e.logoFundo + ";border-radius:6px" : ""}">` : ""}<div><h1>${esc(e.nome)}</h1><div style="font-size:10pt;color:#4A5878">${[e.endereco, e.cidade].filter(Boolean).map(esc).join(" · ")}</div><div style="font-size:9.5pt;color:#4A5878">${[e.doc ? "CNPJ/CPF " + e.doc : "", e.fone ? "WhatsApp " + e.fone : "", e.email, e.instagram ? "@" + e.instagram.replace(/^@/, "") : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div><div class="num">${esc(titulo)}<b>Nº ${numero || o.num}</b>${dataBr(dataIso || o.criado)}${o.autor && o.autor.nome ? `<div style="font-size:9pt;color:#4A5878;margin-top:2px">Atendimento: ${esc(o.autor.nome)}</div>` : ""}</div></div>`;
   }
   function pdfOrcamento(o) {
     const t = C.totalOrcamento(o, aj()), cd = aj().condicoes;
@@ -1245,8 +1247,11 @@
   function telaAjustes() {
     const a = aj(), e = a.empresa, R = a.regras, cd = a.condicoes;
     const reg = (campo, rot, ajuda) => `<label class="campo" style="margin-top:10px">${esc(rot)}<input data-alvo="aj" data-campo="regras.${campo}" data-num="1" inputmode="decimal" value="${campo.split(".").reduce((o, k) => o[k], R)}"><span class="mini">${esc(ajuda)}</span></label>`;
+    const aparencia = `<section class="card bloco"><h2>Aparência</h2><div class="rot" style="margin-top:10px">Tema</div><div class="pilulas" style="margin-top:6px">${[["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([v, r]) => `<button type="button" class="pilula" data-acao="tema" data-valor="${v}" aria-pressed="${a.tema === v}">${r}</button>`).join("")}</div><p class="mini suave" style="margin:8px 0 0">O tema vale só para este aparelho.</p></section>`;
+    if (!ehDono()) return `${topo("Ajustes", "#inicio")}<h1>Ajustes</h1>${blocoConta()}${aparencia}
+      <p class="mini suave bloco">Os dados da empresa, os preços e a equipe são cuidados pelo dono da empresa.</p>${rodapeRMD}`;
     return `${topo("Ajustes", "#inicio")}<h1>Ajustes</h1>
-    <section class="card bloco"><h2>Aparência</h2><div class="rot" style="margin-top:10px">Tema</div><div class="pilulas" style="margin-top:6px">${[["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([v, r]) => `<button type="button" class="pilula" data-acao="tema" data-valor="${v}" aria-pressed="${a.tema === v}">${r}</button>`).join("")}</div></section>
+    ${blocoConta()}${blocoEquipe()}${aparencia}
     <section class="card bloco"><h2>Sua empresa</h2><p class="mini suave">Aparece em destaque na entrada do app, no PDF e nas mensagens. A cidade também serve para a previsão do tempo.</p>
       <label class="campo">Nome da empresa<input data-alvo="aj" data-campo="empresa.nome" value="${esc(e.nome)}"></label>
       <label class="campo" style="margin-top:10px">Frase / slogan<input data-alvo="aj" data-campo="empresa.slogan" value="${esc(e.slogan || "")}" placeholder="Ex.: Box, espelhos e vidros temperados"></label>
@@ -1289,7 +1294,7 @@
       <button class="btn cheio" style="margin-top:10px" data-acao="addRold">${I.mais}Adicionar roldana</button>
     </div></details>
     <details class="fold"><summary>Cópia de segurança</summary><div>
-      <p class="mini suave">Os orçamentos ficam guardados neste aparelho. Faça uma cópia de vez em quando.</p>
+      <p class="mini suave">${eqSessao() ? "Os orçamentos ficam na nuvem da empresa e também neste aparelho. Se quiser, baixe uma cópia de vez em quando." : "Os orçamentos ficam guardados neste aparelho. Faça uma cópia de vez em quando."}</p>
       <div class="linha-btns"><button class="btn" data-acao="exportar">Baixar cópia</button><label class="btn">Restaurar cópia<input type="file" accept="application/json" data-acao-arquivo="importar" class="sr"></label></div>
     </div></details>
     <div class="bloco"><a class="btn cheio" href="#dev">${I.escudo}Área do Desenvolvedor RMD</a></div>${rodapeRMD}`;
@@ -1384,6 +1389,213 @@
       <p class="mini suave">RMD Tecnologia · Aracaju, Sergipe · WhatsApp (79) 98865-3766</p></section>`;
   }
 
+  // ------------------------------------------------------------------ 12/12/2026: EMPRESA com vários usuários na nuvem
+  // O código de liberação é a empresa. Cada pessoa entra com o próprio nome e senha (celular ou computador);
+  // os orçamentos e os preços ficam no banco da empresa e cada orçamento guarda quem fez.
+  // A RMD decide no RMD Empresas quantos acessos cada empresa tem; o dono cadastra a equipe dentro desse limite.
+  const EQ = { guarda: "rmd_orcavidros_sessao", mapa: "rmd_orcavidros_sync", estado: "parado", pend: 0, msg: "" };
+  function eqLer() { try { return JSON.parse(localStorage.getItem(EQ.guarda)) || null; } catch (e) { return null; } }
+  function eqGravar(v) { try { if (v) localStorage.setItem(EQ.guarda, JSON.stringify(v)); else localStorage.removeItem(EQ.guarda); } catch (e) {} }
+  function eqSessao() { const s = eqLer(), l = licLer(); return s && s.token && l && s.codigo === l.codigo ? s : null; }
+  function eqUsuario() { const s = eqSessao(); return s ? s.usuario : null; }
+  function ehDono() { const u = eqUsuario(); return !u || u.papel === "dono"; }
+  function eqMapa() { try { return JSON.parse(localStorage.getItem(EQ.mapa)) || { orcs: {}, aj: "" }; } catch (e) { return { orcs: {}, aj: "" }; } }
+  function eqMapaGravar(m) { try { localStorage.setItem(EQ.mapa, JSON.stringify(m)); } catch (e) {} }
+  const estavel = (v) => Array.isArray(v) ? "[" + v.map(estavel).join(",") + "]" : v && typeof v === "object" ? "{" + Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => JSON.stringify(k) + ":" + estavel(v[k])).join(",") + "}" : JSON.stringify(v === undefined ? null : v);
+  function eqHash(o) { const s = estavel(o); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ":" + s.length; }
+  function orcParaNuvem(o) { const c = clone(o); c.pecas = (c.pecas || []).filter((p) => !p.naoSalvo); delete c.naoSalvo; return c; }
+  function ajParaNuvem() { const a = clone(aj()); delete a.tema; return a; }   // o tema é de cada aparelho
+  const ERROS_EQ = {
+    LOGIN_INVALIDO: "Nome ou senha não conferem.", MUITAS_TENTATIVAS: "Muitas tentativas. Espere 15 minutos e tente de novo.",
+    USUARIO_DESATIVADO: "Este usuário foi desativado pelo dono da empresa.", LIMITE_ACESSOS: "A empresa chegou ao limite de acessos liberados pela RMD. Fale com a RMD para liberar mais.",
+    SESSAO_INVALIDA: "Entre de novo com o seu nome e senha.", LICENCA_PARADA: "O acesso da empresa está parado. Fale com a RMD.", LICENCA_INEXISTENTE: "Código da empresa não encontrado.",
+    NOME_INVALIDO: "Digite um nome com pelo menos 2 letras.", NOME_REPETIDO: "Já existe alguém com esse nome na equipe.", JA_TEM_DONO: "Esta empresa já tem dono cadastrado. Entre com nome e senha.",
+    SENHA_ATUAL_ERRADA: "A senha atual não confere.", SENHA_CURTA: "A senha nova precisa ter pelo menos 4 caracteres.", SO_DONO: "Só o dono da empresa pode fazer isso.",
+    NAO_PODE_SE_DESATIVAR: "Você não pode desativar a si mesmo."
+  };
+  async function eqRpc(nome, corpo) {
+    let r;
+    try { r = await fetch(`${LIC.url}/rest/v1/rpc/${nome}`, { method: "POST", cache: "no-store", headers: { apikey: LIC.chave, Authorization: "Bearer " + LIC.chave, "Content-Type": "application/json" }, body: JSON.stringify(corpo || {}) }); }
+    catch (e) { const x = new Error("Sem internet agora."); x.cod = "SEM_INTERNET"; throw x; }
+    const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+    if (!r.ok) { const cod = ((j && j.message) || "").trim(); const x = new Error(ERROS_EQ[cod] || "Não deu certo agora. Tente de novo."); x.cod = cod; throw x; }
+    return j;
+  }
+  function eqAparelho() { return (/Android/i.test(navigator.userAgent) ? "Android" : /iPhone|iPad/i.test(navigator.userAgent) ? "iPhone" : /Windows/i.test(navigator.userAgent) ? "Computador Windows" : "Computador") + (window.matchMedia("(display-mode: standalone)").matches ? " (app)" : ""); }
+  function eqPerdeuSessao(e) {
+    if (["SESSAO_INVALIDA", "USUARIO_DESATIVADO", "LIMITE_ACESSOS"].includes(e.cod)) { EQ.msg = e.message; eqGravar(null); render(); return true; }
+    if (e.cod === "LICENCA_PARADA" || e.cod === "LICENCA_INEXISTENTE") { licConferir(true); return true; }
+    return false;
+  }
+  // entrou: guarda a sessão e faz a primeira sincronização (o que já está no aparelho sobe para a empresa)
+  async function eqEntrou(r) {
+    eqGravar({ codigo: licLer().codigo, token: r.token, usuario: r.usuario, cursor: null, primeira: true });
+    EQ.msg = ""; render(); await eqSincronizar(true);
+  }
+  let eqTimer = null, eqEmCurso = null, eqDeNovo = false;
+  function eqAgendar(ms) { if (!eqSessao()) return; clearTimeout(eqTimer); eqTimer = setTimeout(() => eqSincronizar(false), ms == null ? 1500 : ms); }
+  function eqPendentes() {
+    const m = eqMapa(); let n = 0;
+    banco.orcamentos.forEach((o) => { if (!o.naoSalvo && m.orcs[o.id] !== eqHash(orcParaNuvem(o))) n++; });
+    Object.keys(m.orcs).forEach((id) => { if (!orc(id)) n++; });
+    if (ehDono() && m.aj !== eqHash(ajParaNuvem())) n++;
+    return n;
+  }
+  function eqSituacao() {
+    if (!eqSessao()) return "";
+    const p = eqPendentes();
+    const [cls, txt] = EQ.estado === "offline" ? ["off", `📴 Sem internet${p ? " · " + p + " para enviar" : ""}`] : EQ.estado === "enviando" ? ["vai", "☁️ Sincronizando…"] : p ? ["vai", `⏳ ${p} para enviar`] : ["ok", "☁️ Tudo salvo na nuvem da empresa"];
+    return `<div class="eq-sit ${cls}" id="eqSit">${txt}</div>`;
+  }
+  function eqAtualizarSit() { const el = $("#eqSit"); if (el) el.outerHTML = eqSituacao(); }
+  async function eqSincronizar(primeira) {
+    if (!eqSessao()) return;
+    if (eqEmCurso) { eqDeNovo = true; return eqEmCurso; }
+    eqEmCurso = (async () => {
+      let mudou = false;
+      EQ.estado = "enviando"; eqAtualizarSit();
+      try {
+        const s = eqSessao(), m = eqMapa();
+        // 1) primeira vez neste aparelho: baixa a empresa antes de enviar
+        if (s.primeira || primeira) {
+          const p = await eqRpc("ov_puxar", { p_token: s.token, p_desde: null });
+          if (eqAplicar(p, m, true)) mudou = true;
+          if (!p.ajustes && s.usuario.papel === "dono") m.aj = "";   // empresa nova: os preços deste aparelho sobem
+          s.primeira = false; s.usuario = p.usuario; s.cursor = p.ate || s.cursor; eqGravar(s);
+        }
+        // 2) envia o que mudou aqui
+        const env = [], copias = {};
+        banco.orcamentos.forEach((o) => { if (o.naoSalvo) return; const c = orcParaNuvem(o); if (m.orcs[o.id] !== eqHash(c)) { env.push({ id: o.id, dados: c }); copias[o.id] = c; } });
+        Object.keys(m.orcs).forEach((id) => { if (!orc(id)) env.push({ id, apagado: true }); });
+        const aj1 = ehDono() ? ajParaNuvem() : null, ajMudou = aj1 && m.aj !== eqHash(aj1);
+        for (let i = 0; i < env.length || (i === 0 && ajMudou); i += 150) {
+          const lote = env.slice(i, i + 150);
+          const r = await eqRpc("ov_enviar", { p_token: eqSessao().token, p_orcs: lote, p_ajustes: i === 0 && ajMudou ? aj1 : null });
+          (r.orcs || []).forEach((x) => {
+            if (x.apagado) { delete m.orcs[x.id]; return; }
+            const c = copias[x.id]; if (!c) return;
+            const aplicar = (o) => { o.num = x.num; o.autor = x.autor; if (o.os && x.os != null) o.os.num = x.os; (o.pagamentos || []).forEach((pg, k) => { if (x.recs && x.recs[k] != null) pg.num = x.recs[k]; }); };
+            aplicar(c); c.alteradoPor = eqUsuario().nome; m.orcs[x.id] = eqHash(c);
+            const o = orc(x.id); if (o) { const antes = o.num; aplicar(o); o.alteradoPor = c.alteradoPor; if (antes !== o.num) mudou = true; if (eqHash(orcParaNuvem(o)) === m.orcs[x.id]) {} }
+          });
+          if (r.ajustes_ok) m.aj = eqHash(aj1);
+          if (lote.length < 150) break;
+        }
+        // 3) baixa o que os outros fizeram
+        for (let volta = 0; volta < 20; volta++) {
+          const s2 = eqSessao(); if (!s2) break;
+          const desde = s2.cursor ? new Date(new Date(s2.cursor).getTime() - 60000).toISOString() : null;
+          const p = await eqRpc("ov_puxar", { p_token: s2.token, p_desde: desde });
+          if (eqAplicar(p, m, false)) mudou = true;
+          s2.usuario = p.usuario; if (p.ate && (!s2.cursor || p.ate > s2.cursor)) s2.cursor = p.ate; eqGravar(s2);
+          if (!p.mais) break;
+        }
+        eqMapaGravar(m);
+        banco.seq = Math.max(banco.seq || 0, ...banco.orcamentos.map((o) => o.num || 0));
+        banco.seqOS = Math.max(banco.seqOS || 0, ...banco.orcamentos.map((o) => (o.os && o.os.num) || 0));
+        banco.seqRec = Math.max(banco.seqRec || 0, ...banco.orcamentos.flatMap((o) => (o.pagamentos || []).map((pg) => pg.num || 0)));
+        try { localStorage.setItem(CHAVE, JSON.stringify(banco)); } catch (e) {}
+        EQ.estado = "ok";
+      } catch (e) {
+        if (!eqPerdeuSessao(e)) EQ.estado = e.cod === "SEM_INTERNET" ? "offline" : "erro";
+      } finally { eqEmCurso = null; }
+      // redesenha sem atrapalhar quem está digitando
+      const foco = document.activeElement;
+      if (mudou && !(foco && /INPUT|TEXTAREA|SELECT/.test(foco.tagName)) && !document.querySelector(".folha-fundo") && !/^#(peca|serv)\//.test(location.hash)) { render.mesma = location.hash; render(); }
+      else eqAtualizarSit();
+      if (eqDeNovo) { eqDeNovo = false; eqAgendar(300); }
+    })();
+    return eqEmCurso;
+  }
+  // põe no aparelho o que veio da nuvem (o que foi mexido aqui e ainda não subiu não é trocado)
+  function eqAplicar(p, m, primeira) {
+    let mudou = false;
+    (p.orcs || []).forEach((x) => {
+      const local = orc(x.id), sujo = local && m.orcs[x.id] !== eqHash(orcParaNuvem(local));
+      if (sujo && !primeira) return;
+      if (x.apagado) { if (local && !sujo) { banco.orcamentos = banco.orcamentos.filter((o) => o.id !== x.id); mudou = true; } delete m.orcs[x.id]; return; }
+      if (primeira && local && sujo && !m.orcs[x.id]) return;   // este aparelho tem a sua versão: ela sobe a seguir
+      const novo = x.dados; if (!novo || !Array.isArray(novo.pecas) || !novo.cliente) return;
+      m.orcs[x.id] = eqHash(novo);
+      if (local) { if (eqHash(orcParaNuvem(local)) !== m.orcs[x.id]) { Object.keys(local).forEach((k) => delete local[k]); Object.assign(local, clone(novo)); mudou = true; } }
+      else { banco.orcamentos.push(clone(novo)); mudou = true; }
+    });
+    if (mudou) banco.orcamentos.sort((a, b) => String(a.criado || "").localeCompare(String(b.criado || "")));
+    if (p.ajustes && !(ehDono() && m.aj && m.aj !== eqHash(ajParaNuvem()) && !primeira)) {
+      const tema1 = aj().tema; banco.ajustes = mesclar(clone(D.AJUSTES_INICIAIS), clone(p.ajustes)); banco.ajustes.tema = tema1;
+      m.aj = eqHash(ajParaNuvem()); mudou = true;
+    }
+    return mudou;
+  }
+  setInterval(() => { if (!document.hidden && eqSessao()) eqSincronizar(false); }, 20000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && eqSessao()) eqSincronizar(false); });
+  window.addEventListener("online", () => { if (eqSessao()) eqSincronizar(false); });
+
+  // telas: entrar, primeiro acesso, criar senha
+  let eqStatus = null;
+  async function eqCarregarStatus() {
+    try { eqStatus = await eqRpc("ov_status", { p_codigo: licLer().codigo }); eqStatus.codigo = licLer().codigo; }
+    catch (e) { if (!eqPerdeuSessao(e)) { eqStatus = { erro: e.message, codigo: licLer().codigo }; } }
+    render();
+  }
+  function telaEntrar() {
+    const cod = licLer().codigo;
+    if (!eqStatus || eqStatus.codigo !== cod) { eqCarregarStatus(); return `<section class="licenca"><div class="lic-ico">${I.vidro}</div><span class="rot">RMD Orça-Vidros</span><h1>Conferindo a empresa…</h1><div class="lic-girando" aria-hidden="true"></div></section>`; }
+    if (eqStatus.erro) return `<section class="licenca"><div class="lic-ico">${I.vidro}</div><span class="rot">RMD Orça-Vidros</span><h1>Precisa de internet</h1><p class="suave">Na primeira vez em cada aparelho é preciso internet para entrar na conta da empresa. ${esc(eqStatus.erro)}</p><button class="btn forte cheio" data-acao="eqDeNovo">Tentar de novo</button></section>`;
+    const primeiro = !eqStatus.tem_usuarios;
+    return `<section class="licenca"><div class="lic-ico">${I.vidro}</div><span class="rot">RMD Orça-Vidros${eqStatus.cliente ? " · " + esc(eqStatus.cliente) : ""}</span>
+      <h1>${primeiro ? "Primeiro acesso da empresa" : "Entrar na empresa"}</h1>
+      <p class="suave">${primeiro ? "Você é o <b>dono</b> desta conta. Digite o seu nome; depois você cadastra a sua equipe em Ajustes." : "Cada pessoa da equipe entra com o próprio nome e senha. Os orçamentos ficam guardados na nuvem da empresa."}</p>
+      <form class="lic-form" data-form="${primeiro ? "eqPrimeiro" : "eqEntrar"}">
+        <label class="campo">Seu nome<input name="nome" autocomplete="username" maxlength="40" required></label>
+        ${primeiro ? "" : `<label class="campo">Senha<input name="senha" type="password" autocomplete="current-password" required></label>`}
+        <p class="mini" id="eqErro" role="alert" style="color:var(--perigo)">${esc(EQ.msg || "")}</p>
+        <button class="btn forte cheio grande" type="submit">${primeiro ? "Criar a conta da empresa" : "Entrar"}</button></form>
+      <p class="mini suave">Esqueceu a senha? Peça ao dono da empresa para zerar a sua senha.</p>
+      <p class="mini suave">RMD Tecnologia · Aracaju, Sergipe · WhatsApp (79) 98865-3766</p></section>`;
+  }
+  function telaCriarSenha() {
+    const u = eqUsuario();
+    return `<section class="licenca"><div class="lic-ico">${I.escudo}</div><span class="rot">Olá, ${esc(u.nome)}</span><h1>Crie a sua senha</h1>
+      <p class="suave">Você está usando a senha inicial. Troque agora por uma senha só sua.</p>
+      <form class="lic-form" data-form="eqSenha"><label class="campo">Senha atual<input name="atual" type="password" autocomplete="current-password" required></label>
+      <label class="campo">Senha nova<input name="nova" type="password" autocomplete="new-password" minlength="4" required></label>
+      <label class="campo">Repita a senha nova<input name="nova2" type="password" autocomplete="new-password" minlength="4" required></label>
+      <p class="mini" id="eqErro" role="alert" style="color:var(--perigo)"></p><button class="btn forte cheio grande" type="submit">Salvar senha</button></form></section>`;
+  }
+  // Ajustes: minha conta (todos) e equipe (dono)
+  let eqEquipe = null;
+  async function eqCarregarEquipe() {
+    try { eqEquipe = await eqRpc("ov_equipe", { p_token: eqSessao().token }); } catch (e) { if (eqPerdeuSessao(e)) return; eqEquipe = { erro: e.message }; }
+    if (location.hash === "#ajustes") { render.mesma = location.hash; render(); }
+  }
+  function blocoConta() {
+    const u = eqUsuario(); if (!u) return "";
+    return `<section class="card bloco eq-conta"><h2>Minha conta</h2>
+      <div class="eq-eu"><span class="eq-ava">${esc(iniciaisNome(u.nome))}</span><div><b>${esc(u.nome)}</b><span class="mini suave">${u.papel === "dono" ? "Dono da empresa" : "Equipe"} · código ${esc(eqSessao().codigo)}</span></div></div>
+      ${eqSituacao()}
+      <details class="fold" style="margin-top:10px"><summary>Trocar a minha senha</summary><form data-form="eqSenha"><label class="campo">Senha atual<input name="atual" type="password" autocomplete="current-password" required></label>
+        <label class="campo" style="margin-top:8px">Senha nova<input name="nova" type="password" autocomplete="new-password" minlength="4" required></label>
+        <label class="campo" style="margin-top:8px">Repita a senha nova<input name="nova2" type="password" autocomplete="new-password" minlength="4" required></label>
+        <p class="mini" id="eqErro" role="alert" style="color:var(--perigo)"></p><button class="btn cheio" type="submit">Salvar nova senha</button></form></details>
+      <div class="linha-btns" style="margin-top:10px"><button class="btn" data-acao="eqSincAgora">☁️ Sincronizar agora</button><button class="btn perigo" data-acao="eqSair">Sair deste aparelho</button></div></section>`;
+  }
+  function blocoEquipe() {
+    if (!eqSessao() || !ehDono()) return "";
+    if (!eqEquipe) { eqCarregarEquipe(); return `<section class="card bloco"><h2>Equipe e acessos</h2><p class="suave">Carregando…</p></section>`; }
+    if (eqEquipe.erro) return `<section class="card bloco"><h2>Equipe e acessos</h2><p class="suave">${esc(eqEquipe.erro)}</p><button class="btn" data-acao="eqEquipeDeNovo">Tentar de novo</button></section>`;
+    const cheio = eqEquipe.usados >= eqEquipe.acessos;
+    const quando = (iso) => iso ? "último acesso " + dataBr(iso) : "ainda não entrou";
+    return `<section class="card bloco"><h2>Equipe e acessos</h2>
+      <div class="eq-cota"><b>${eqEquipe.usados}</b> de <b>${eqEquipe.acessos}</b> acessos em uso<div class="eq-barra"><i style="width:${Math.min(100, eqEquipe.usados / eqEquipe.acessos * 100)}%"></i></div></div>
+      <p class="mini suave">Cada pessoa entra com o próprio nome. A senha inicial é a padrão da RMD; no primeiro acesso a pessoa cria a dela. O número de acessos é liberado pela RMD.</p>
+      ${eqEquipe.lista.map((p) => `<div class="eq-pessoa ${p.ativo ? "" : "off"}"><span class="eq-ava">${esc(iniciaisNome(p.nome))}</span><div class="meio"><b>${esc(p.nome)}</b><span class="mini suave">${p.papel === "dono" ? "Dono" : p.ativo ? "Equipe" : "Desativado"} · ${quando(p.ultimo_acesso)}</span></div>
+        ${p.papel === "dono" ? "" : `<div class="eq-acoes"><button class="btn eq-mini" data-acao="eqZerar" data-id="${p.id}" data-nome="${esc(p.nome)}">Zerar senha</button><button class="btn eq-mini ${p.ativo ? "perigo" : "verde"}" data-acao="eqAtivar" data-id="${p.id}" data-v="${p.ativo ? "0" : "1"}" data-nome="${esc(p.nome)}">${p.ativo ? "Desativar" : "Reativar"}</button></div>`}</div>`).join("")}
+      ${cheio ? `<p class="mini" style="color:var(--alerta);margin-top:10px">Todos os acessos estão em uso. Para cadastrar mais gente, fale com a RMD.</p><a class="btn cheio" href="${zapRMD(`Olá! Quero mais acessos no RMD Orça-Vidros (código ${eqSessao().codigo}). Hoje tenho ${eqEquipe.acessos}.`)}" target="_blank" rel="noopener">${I.zap}Pedir mais acessos à RMD</a>`
+        : `<form data-form="eqAdd" class="eq-add"><label class="campo">Nome da pessoa<input name="nome" maxlength="40" required placeholder="Ex.: João instalador"></label><button class="btn forte" type="submit">${I.mais}Cadastrar</button></form>`}
+    </section>`;
+  }
+
   // ------------------------------------------------------------------ rotas
   function render() {
     tema();
@@ -1394,6 +1606,9 @@
     let html;
     const est = licEstado();
     if (est.s !== "ok") { app.innerHTML = telaLicenca(est); if (est.s === "conferindo") licConferir(true); return; }
+    if (!eqSessao()) { app.innerHTML = telaEntrar(); document.querySelectorAll("body > .rodape-fixo").forEach((x) => x.remove()); return; }
+    if (eqUsuario().trocar_senha) { app.innerHTML = telaCriarSenha(); document.querySelectorAll("body > .rodape-fixo").forEach((x) => x.remove()); return; }
+    if (!ehDono() && (h[0] === "precos" || h[0] === "dev")) { location.replace("#inicio"); return; }
     switch (h[0]) {
       case "orc": html = telaOrc(h[1]); break;
       case "peca": html = telaPeca(h[1], +h[2]); break;
@@ -1471,11 +1686,31 @@
   function setCaminho(obj, caminho, valor) { const ks = caminho.split("."); let o = obj; ks.slice(0, -1).forEach((k) => { o = o[k] = o[k] || {}; }); o[ks[ks.length - 1]] = valor; }
   function novoOrc() {
     banco.seq = (banco.seq || 0) + 1;
-    const o = { id: Date.now().toString(36), num: banco.seq, criado: hoje(), status: "rascunho", cliente: { nome: "", fone: "", endereco: "", bairro: "" }, pecas: [], descontoPct: 0, frete: 0, obs: "" };
+    const u0 = eqUsuario();
+    const o = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), num: banco.seq, ...(u0 ? { autor: { id: u0.id, nome: u0.nome } } : {}), criado: hoje(), status: "rascunho", cliente: { nome: "", fone: "", endereco: "", bairro: "" }, pecas: [], descontoPct: 0, frete: 0, obs: "" };
     banco.orcamentos.push(o); salvar(); return o;
   }
 
   const ACOES = {
+    eqDeNovo() { eqStatus = null; EQ.msg = ""; render(); },
+    eqSincAgora() { aviso("Sincronizando…"); eqSincronizar(false).then(() => aviso(EQ.estado === "ok" ? "Tudo certo na nuvem da empresa." : EQ.estado === "offline" ? "Sem internet: fica guardado aqui e sobe quando voltar." : "Não deu para sincronizar agora.")); },
+    async eqSair() {
+      const p = eqPendentes();
+      if (p) { await eqSincronizar(false); if (eqPendentes() && !confirm("Ainda há " + eqPendentes() + " alteração(ões) que não subiram para a nuvem (sem internet). Se sair agora, elas ficam só neste aparelho até alguém entrar de novo. Sair mesmo assim?")) return; }
+      else if (!confirm("Sair da conta neste aparelho?")) return;
+      const s = eqSessao(); if (s) eqRpc("ov_sair", { p_token: s.token }).catch(() => {});
+      eqGravar(null); eqStatus = null; eqEquipe = null; location.hash = "#inicio"; render();
+    },
+    eqEquipeDeNovo() { eqEquipe = null; render(); },
+    async eqZerar(el) {
+      if (!confirm("Zerar a senha de " + el.dataset.nome + "? Ela volta para a senha inicial padrão e a pessoa cria uma nova no próximo acesso.")) return;
+      try { await eqRpc("ov_equipe_mudar", { p_token: eqSessao().token, p_id: el.dataset.id, d: { zerar_senha: true } }); aviso("Senha de " + el.dataset.nome + " zerada."); eqEquipe = null; render(); } catch (e) { if (!eqPerdeuSessao(e)) aviso(e.message); }
+    },
+    async eqAtivar(el) {
+      const v = el.dataset.v === "1";
+      if (!v && !confirm("Desativar " + el.dataset.nome + "? A pessoa sai de todos os aparelhos e o acesso fica livre para outra pessoa. Os orçamentos que ela fez continuam na empresa.")) return;
+      try { await eqRpc("ov_equipe_mudar", { p_token: eqSessao().token, p_id: el.dataset.id, d: { ativo: v } }); aviso(v ? el.dataset.nome + " reativado." : el.dataset.nome + " desativado."); eqEquipe = null; render(); } catch (e) { if (!eqPerdeuSessao(e)) aviso(e.message); }
+    },
     abrirAviso(el) { abrirAviso(el.dataset.id); },
     chatFabrica(el) { document.querySelectorAll(".folha-fundo").forEach((x) => x.remove()); abrirConversa({ p_empresa_cod: el.dataset.cod, p_vid: null }, { pedido: el.dataset.pedido || null, texto: el.dataset.texto || "" }); },
     chatVidraceiro(el) { abrirConversa({ p_empresa_cod: null, p_vid: el.dataset.id }, null); },
@@ -1614,6 +1849,22 @@
       const c = String(f.codigo.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (c.length < 4) { const m = $("#licMsg"); if (m) m.textContent = "Digite o código que a RMD mandou."; return; }
       licGravar({ codigo: c, res: null, conferido: 0 }); render(); return;
+    }
+    if (/^eq/.test(f.dataset.form)) {
+      const er = f.querySelector("#eqErro"), bt = f.querySelector("button[type=submit]"); if (er) er.textContent = ""; if (bt) bt.disabled = true;
+      try {
+        if (f.dataset.form === "eqPrimeiro") await eqEntrou(await eqRpc("ov_primeiro", { p_codigo: licLer().codigo, p_nome: f.nome.value, p_aparelho: eqAparelho() }));
+        else if (f.dataset.form === "eqEntrar") await eqEntrou(await eqRpc("ov_entrar", { p_codigo: licLer().codigo, p_nome: f.nome.value, p_senha: f.senha.value, p_aparelho: eqAparelho() }));
+        else if (f.dataset.form === "eqSenha") {
+          if (f.nova.value !== f.nova2.value) throw new Error("As duas senhas novas não são iguais.");
+          await eqRpc("ov_senha", { p_token: eqSessao().token, p_atual: f.atual.value, p_nova: f.nova.value });
+          const s = eqSessao(); s.usuario.trocar_senha = false; eqGravar(s); aviso("Senha salva."); render();
+        } else if (f.dataset.form === "eqAdd") {
+          const r = await eqRpc("ov_equipe_add", { p_token: eqSessao().token, p_nome: f.nome.value });
+          aviso(r.nome + " cadastrado. Ele entra com o código da empresa, o nome e a senha inicial padrão."); eqEquipe = null; render();
+        }
+      } catch (e) { if (eqPerdeuSessao(e)) return; if (er) er.textContent = e.message; else aviso(e.message); if (bt) bt.disabled = false; }
+      return;
     }
     if (f.dataset.form === "devSenha") { aj().dev.senhaHash = await hash(f.nova.value); salvar(); f.reset(); aviso("Senha trocada."); }
   });
