@@ -3,11 +3,12 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 3;
+  const VERSAO = 4;
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const LETRAS = ["B", "I", "N", "G", "O"];
+  const ICO_ZAP = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>';
   const letra = (n) => LETRAS[Math.floor((n - 1) / 15)];
   const ERROS = {
     SALA_NAO_EXISTE: "Esse bingo não existe ou já foi apagado. Confira o código.", JOGO_ACABOU: "Esse bingo já terminou.", SALA_CHEIA: "A sala está cheia.",
@@ -66,6 +67,7 @@
       <button class="opcao" data-acao="irCriar"><span class="ic">🎱</span><b>Começar um bingo</b><span>Eu crio a sala e faço o sorteio neste aparelho.</span></button>
       <button class="opcao" data-acao="irEntrar"><span class="ic">🎟️</span><b>Entrar num bingo</b><span>Leia o QR Code com a câmera do celular ou digite o código da sala.</span></button>
     </div>
+    <div class="compartilhar" style="margin-top:14px"><button class="btn zap cheio" data-acao="mandarApp">${ICO_ZAP} Mandar o RMD Bingo para alguém</button></div>
     ${meus.length ? `<div class="card"><h3>Seus bingos abertos</h3>${meus.map((h) => `<a class="btn cheio" style="margin-top:10px" href="#sala/${h.codigo}">🎱 Sala ${esc(h.codigo)}${h.nome ? " · " + esc(h.nome) : ""}</a>`).join("")}</div>` : ""}
     <div class="rodape-rmd">RMD Bingo · sistema RMD · versão ${VERSAO}</div>`;
   }
@@ -137,12 +139,13 @@
     const corpo = $("#corpo"), barra = $("#barra"); if (!corpo) return;
     if (e.estado === "aberta") {
       corpo.innerHTML = `<h1 style="margin-top:6px">${esc(e.nome || "Bingo")}: chamem a turma!</h1>
+      <div class="compartilhar"><button class="btn zap grande" data-acao="compartilhar">${ICO_ZAP} Mandar o convite pelo WhatsApp</button><button class="btn" data-acao="copiarLink">🔗 Copiar o link</button></div>
       <div class="card qr-caixa"><div><div class="qr" id="qr"></div></div>
         <div><p class="suave" style="margin:0">Peça para cada pessoa apontar a <b>câmera do celular</b> para o QR Code. Ou entrar no app e digitar:</p>
           <div class="codigo-sala">${esc(e.codigo)}</div>
           <p class="mini suave">${e.padrao === "linha" ? "➖ Ganha quem completar uma linha" : "🟪 Ganha quem completar a cartela"} · até ${e.max} cartela(s) por pessoa</p>
           <div class="contador-num"><div><b>${e.jogadores}</b><span class="suave mini">pessoas</span></div><div><b>${e.escolhidas}</b><span class="suave mini">cartelas escolhidas de ${e.total_cartelas}</span></div></div>
-          <button class="btn cheio" style="margin-top:12px" data-acao="compartilhar">📤 Mandar o link pelo WhatsApp</button></div></div>
+          </div></div>
       <div class="card"><h3>Quem já entrou</h3><div class="jogadores">${H.jogs.length ? H.jogs.map((j) => `<div class="jogador"><span class="ava">${esc((j.nome || "?")[0].toUpperCase())}</span><div class="meio"><b>${esc(j.nome)}</b></div><span class="${j.cartelas ? "" : "suave"}">${j.cartelas ? "🎟️ " + j.cartelas + " cartela(s)" : "escolhendo…"}</span></div>`).join("") : '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div></div>`;
       barra.innerHTML = `<div class="barra-acoes"><div><button class="btn rosa grande" data-acao="comecar" ${e.escolhidas ? "" : "disabled"}>🔒 Fechar as cartelas e começar o sorteio</button></div></div>`;
       if (window.QRCode) new QRCode($("#qr"), { text: linkSala(e.codigo), width: 244, height: 244, correctLevel: QRCode.CorrectLevel.M });
@@ -255,6 +258,7 @@
     const minhas = J.cartelas.filter((c) => c.minha);
     if (e.estado === "aberta") {
       corpo.innerHTML = `<h1 style="margin-top:6px">Escolha as suas cartelas</h1>
+        <div class="compartilhar"><button class="btn zap" data-acao="compartilhar">${ICO_ZAP} Chamar mais gente pelo WhatsApp</button></div>
         <div class="faixa">🎟️ Você escolheu <b>${minhas.length}</b> de ${e.max}. Toque numa cartela para pegar ou devolver. ${e.padrao === "linha" ? "Ganha quem completar uma linha." : "Ganha quem completar a cartela."}</div>
         <div class="cartelas-grade">${J.cartelas.map((c) => `<div class="cartela ${c.minha ? "escolhida" : ""}" data-acao="escolher" data-num="${c.num}" role="button" aria-pressed="${c.minha}"><div class="num-cartela"><b>Cartela ${c.num}</b><span>${c.minha ? "✔ sua" : ""}</span></div>${grade(c.numeros, null, false)}</div>`).join("") || '<p class="suave">Nenhuma cartela livre.</p>'}</div>`;
       barra.innerHTML = `<div class="barra-acoes"><div><div class="btn cheio" style="cursor:default">${minhas.length ? "✔ Pronto! Espere o sorteio começar" : "Escolha pelo menos 1 cartela"}</div></div></div>`;
@@ -296,7 +300,13 @@
     else if (a === "irEntrar") location.hash = "#entrar";
     else if (a === "tema") { const c = cfg(); c.tema = b.dataset.t; salvarCfg(c); telaAjustes(); }
     else if (a === "salvarEmpresa") { const c = cfg(); c.empresa = $("#cfgEmpresa").value.trim(); c.voz = $("#cfgVoz").checked; c.telaCheia = $("#cfgTela").checked; salvarCfg(c); aviso("Salvo."); telaAjustes(); }
-    else if (a === "compartilhar") { const l = linkSala(H.cod), t = "Vem jogar bingo comigo! Entre pelo link: " + l; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); }
+    else if (a === "compartilhar") {
+      const cod = H.cod && /^#sala\//.test(location.hash) ? H.cod : J.cod, e = (/^#sala\//.test(location.hash) ? H.est : J.est) || {};
+      const t = "🎱 Vem jogar bingo comigo" + (e.nome ? " (" + e.nome + ")" : "") + "!\nToque no link, coloque o seu nome e escolha as suas cartelas:\n" + linkSala(cod) + "\n\nCódigo da sala: " + cod;
+      window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener");
+    }
+    else if (a === "copiarLink") { const l = linkSala(H.cod); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => aviso("Link copiado. Cole no WhatsApp, Instagram ou onde quiser."), () => prompt("Copie o link:", l)); }
+    else if (a === "mandarApp") { const t = "🎱 RMD Bingo: bingo no celular! Quem cria sorteia e os outros jogam com a cartela no próprio celular.\n" + location.origin + location.pathname; window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); }
     else if (a === "comecar") { if (confirm("Fechar a escolha de cartelas e começar o sorteio? Depois disso ninguém mais escolhe cartela.")) comandar("comecar"); }
     else if (a === "sortear") { b.disabled = true; await comandar("sortear"); }
     else if (a === "continuar") comandar("continuar");

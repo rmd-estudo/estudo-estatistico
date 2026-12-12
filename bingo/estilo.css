@@ -144,3 +144,9 @@ a { color: var(--ciano); }
 .cartela-jogo .grade5 .c.toca { cursor: pointer; user-select: none; }
 .cartela-jogo .grade5 .c.toca:active { transform: scale(.92); }
 html:fullscreen, html:-webkit-full-screen { background: var(--fundo); }
+
+/* 12/12/2026 — convite pelo WhatsApp */
+.compartilhar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.compartilhar .btn { flex: 1 1 200px; }
+.btn.zap { border: 0; color: #fff; background: linear-gradient(135deg, #25D366, #128C7E); box-shadow: 0 0 22px rgba(37, 211, 102, .45); }
+.btn.zap::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .4) 50%, transparent 70%); transform: translateX(-120%); animation: reflexo 3.4s infinite; }
