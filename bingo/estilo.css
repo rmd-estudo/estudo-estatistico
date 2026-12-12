@@ -150,3 +150,15 @@ html:fullscreen, html:-webkit-full-screen { background: var(--fundo); }
 .compartilhar .btn { flex: 1 1 200px; }
 .btn.zap { border: 0; color: #fff; background: linear-gradient(135deg, #25D366, #128C7E); box-shadow: 0 0 22px rgba(37, 211, 102, .45); }
 .btn.zap::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .4) 50%, transparent 70%); transform: translateX(-120%); animation: reflexo 3.4s infinite; }
+
+/* 12/12/2026 — número que acabou de sair (destaca, não marca) e chave do automático */
+.cartela-jogo .grade5 .c.saiu-agora { border: 3px solid var(--amarelo); color: var(--amarelo); box-shadow: 0 0 18px rgba(255, 216, 79, .7), inset 0 0 12px rgba(255, 216, 79, .25); animation: chama 1s ease-in-out infinite; }
+@keyframes chama { 50% { transform: scale(1.08); box-shadow: 0 0 28px rgba(255, 216, 79, .95), inset 0 0 14px rgba(255, 216, 79, .35); } }
+.auto-sw { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.auto-sw input { position: absolute; opacity: 0; pointer-events: none; }
+.auto-sw .trilho { width: 50px; height: 28px; border-radius: 99px; background: var(--fundo2); border: 1px solid var(--borda2); position: relative; flex: none; transition: .2s; }
+.auto-sw .trilho i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--suave); transition: .2s; }
+.auto-sw input:checked + .trilho { background: linear-gradient(135deg, #FF4FD8, #8B3DFF); border-color: transparent; box-shadow: 0 0 12px var(--brilho); }
+.auto-sw input:checked + .trilho i { left: 25px; background: #fff; }
+.auto-sw b { display: block; font-size: 14px; }
+.auto-sw small { display: block; font-size: 12px; color: var(--suave); }

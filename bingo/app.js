@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 4;
+  const VERSAO = 5;
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -215,7 +215,7 @@
   }
   const marcado = (n, s) => n === 0 || s.includes(n);
   // 12/12/2026: cada jogador escolhe "Marcar sozinho" ou "Eu marco" (toque no número)
-  const modoManual = () => ler("bingo_modo") === "manual";
+  const modoManual = () => ler("bingo_modo") !== "auto";
   function marcasManuais() { return ler("bingo_marcas_" + J.cod) || {}; }
   function marcasDe(c, s) {
     if (!modoManual()) return c.numeros.map((n) => marcado(n, s));
@@ -249,9 +249,9 @@
     return Math.min(...linhas.map((l) => l.filter((i) => !m[i]).length));
   }
   function grade(nums, s, grande, marcas, numCartela) {
-    const toque = marcas && modoManual();
+    const toque = marcas && modoManual(), agora = toque && s && s.length ? s[s.length - 1] : null;
     return `<div class="grade5">${LETRAS.map((L) => `<span class="cab">${L}</span>`).join("")}${nums.map((n, i) => n === 0 ? `<span class="c livre">${grande ? "★ LIVRE" : "★"}</span>`
-      : `<span class="c ${(marcas ? marcas[i] : s && s.includes(n)) ? "marcado" : ""} ${toque ? "toca" : ""}" ${toque ? `data-acao="marcarCel" data-cart="${numCartela}" data-i="${i}" role="button"` : ""}>${n}</span>`).join("")}</div>`;
+      : `<span class="c ${(marcas ? marcas[i] : s && s.includes(n)) ? "marcado" : ""} ${toque ? "toca" : ""} ${n === agora && !(marcas && marcas[i]) ? "saiu-agora" : ""}" ${toque ? `data-acao="marcarCel" data-cart="${numCartela}" data-i="${i}" role="button"` : ""}>${n}</span>`).join("")}</div>`;
   }
   function desenharJogo() {
     const e = J.est, corpo = $("#corpo"), barra = $("#barra"); if (!corpo) return;
@@ -272,10 +272,9 @@
       <div class="card" style="display:flex;align-items:center;gap:16px">
         <div class="bola-grande ${ult ? "nova" : "vazia"}" style="width:120px;height:120px;margin:0;flex:none"><div class="miolo" style="width:80px;height:80px">${ult ? `<span class="letra" style="font-size:18px">${letra(ult)}</span><span class="numero" style="font-size:38px">${ult}</span>` : "…"}</div></div>
         <div><b style="font-size:18px">${ult ? "Saiu " + letra(ult) + " " + ult : "Aguardando a primeira bola"}</b><p class="suave" style="margin:4px 0 0">${s.length} de 75 bolas</p><div class="ultimas" style="justify-content:flex-start">${s.slice(-5, -1).reverse().map((n) => `<span>${n}</span>`).join("")}</div></div></div>
-      ${minhas.length ? `<div class="card modo-marca"><b>Marcar a cartela:</b><div class="pilulas"><button class="pilula" data-acao="modo" data-m="auto" aria-pressed="${!modoManual()}">🤖 Marcar sozinho</button><button class="pilula" data-acao="modo" data-m="manual" aria-pressed="${modoManual()}">✋ Eu marco (toco no número)</button></div></div>` : ""}
       <div class="minhas">${minhas.map((c) => { const m = marcasDe(c, s), f = faltaM(m, e.padrao), ok = f === 0;
         return `<div class="cartela-jogo ${ok ? "ganhou" : f === 1 ? "quase" : ""}"><div class="num-cartela" style="display:flex;justify-content:space-between;margin-bottom:8px"><b>Cartela ${c.num}</b><span class="${f === 1 ? "" : "suave"}">${ok ? "🏆 Completou!" : f === 1 ? "⚡ Falta 1!" : "faltam " + f}</span></div>${grade(c.numeros, s, true, m, c.num)}
-          <div class="rodape-c"><span class="suave mini">${modoManual() ? "Toque no número para marcar ou desmarcar" : "Marca sozinha a cada bola"}</span><button class="btn ${ok ? "verde" : ""}" data-acao="gritar" data-num="${c.num}" ${ok && e.estado !== "fim" ? "" : "disabled"}>📣 BINGO!</button></div></div>`; }).join("")}</div>`;
+          <div class="rodape-c"><label class="auto-sw"><input type="checkbox" data-acao="modoAuto" ${modoManual() ? "" : "checked"}><span class="trilho"><i></i></span><span><b>Automático</b><small>${modoManual() ? "Desligado: toque no número que saiu" : "Ligado: marca sozinha"}</small></span></label><button class="btn ${ok ? "verde" : ""}" data-acao="gritar" data-num="${c.num}" ${ok && e.estado !== "fim" ? "" : "disabled"}>📣 BINGO!</button></div></div>`; }).join("")}</div>`;
     barra.innerHTML = "";
     const minhaGanhou = ganh.some((g) => minhas.some((c) => c.num === g.cartela));
     if (minhaGanhou && !J.festejou) { J.festejou = true; confete(); }
@@ -320,6 +319,7 @@
       finally { J.escolhendo = false; }
     }
     else if (a === "modo") { gravar("bingo_modo", b.dataset.m); desenharJogo(); }
+    else if (a === "modoAuto") { gravar("bingo_modo", b.checked ? "auto" : "manual"); desenharJogo(); }
     else if (a === "marcarCel") {
       const mm = marcasManuais(), k = b.dataset.cart, i = +b.dataset.i, lst = mm[k] || [];
       mm[k] = lst.includes(i) ? lst.filter((x) => x !== i) : lst.concat(i); gravar("bingo_marcas_" + J.cod, mm);
