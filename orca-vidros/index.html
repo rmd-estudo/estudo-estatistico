@@ -6,20 +6,25 @@
 <title>RMD Orça-Vidros</title>
 <meta name="description" content="Orçamento de vidraçaria com desenho técnico, medidas de corte, peso e roldanas.">
 <meta name="theme-color" content="#070F22">
+<script>
+  // 12/12/2026: o link do cliente (…/orca-vidros/?lic=CODIGO) abre primeiro a escolha "computador ou celular" para instalar
+  (function () { var m = location.search.match(/[?&]lic=([A-Za-z0-9]{4,16})/), app = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    if (m && !app && !/[?&]usar=1/.test(location.search)) location.replace("instalar.html?lic=" + m[1]); })();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/icone-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="estilo.css?v=23">
+<link rel="stylesheet" href="estilo.css?v=24">
 </head>
 <body>
 <div id="app" aria-live="polite"></div>
 <div id="impressao" aria-hidden="true"></div>
 <div id="aviso" role="status"></div>
-<script src="js/dados.js?v=23"></script>
-<script src="js/calc.js?v=23"></script>
-<script src="js/desenho.js?v=23"></script>
-<script src="js/app.js?v=23"></script>
+<script src="js/dados.js?v=24"></script>
+<script src="js/calc.js?v=24"></script>
+<script src="js/desenho.js?v=24"></script>
+<script src="js/app.js?v=24"></script>
 <script>
   // versão nova: o app se atualiza sozinho (recarrega uma vez quando a atualização chega)
   if ("serviceWorker" in navigator) {

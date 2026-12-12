@@ -80,7 +80,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "23";
+  const VERSAO = "24";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -1415,7 +1415,9 @@
     SESSAO_INVALIDA: "Entre de novo com o seu nome e senha.", LICENCA_PARADA: "O acesso da empresa está parado. Fale com a RMD.", LICENCA_INEXISTENTE: "Código da empresa não encontrado.",
     NOME_INVALIDO: "Digite um nome com pelo menos 2 letras.", NOME_REPETIDO: "Já existe alguém com esse nome na equipe.", JA_TEM_DONO: "Esta empresa já tem dono cadastrado. Entre com nome e senha.",
     SENHA_ATUAL_ERRADA: "A senha atual não confere.", SENHA_CURTA: "A senha nova precisa ter pelo menos 4 caracteres.", SO_DONO: "Só o dono da empresa pode fazer isso.",
-    NAO_PODE_SE_DESATIVAR: "Você não pode desativar a si mesmo."
+    NAO_PODE_SE_DESATIVAR: "Você não pode desativar a si mesmo.",
+    LIMITE_APARELHOS: "A empresa já está usando todos os aparelhos liberados. Cada celular ou computador conta como 1 acesso. Peça à RMD para liberar mais, ou saia da conta em outro aparelho.",
+    APARELHO_REMOVIDO: "Este aparelho foi tirado da conta da empresa. Entre de novo se ainda houver acesso livre.", ATUALIZE_APP: "Atualize o aplicativo (feche e abra de novo)."
   };
   async function eqRpc(nome, corpo) {
     let r;
@@ -1425,9 +1427,14 @@
     if (!r.ok) { const cod = ((j && j.message) || "").trim(); const x = new Error(ERROS_EQ[cod] || "Não deu certo agora. Tente de novo."); x.cod = cod; throw x; }
     return j;
   }
+  function eqAparelhoId() {
+    let id = null; try { id = localStorage.getItem("rmd_orcavidros_aparelho"); } catch (e) {}
+    if (!id || !/^[A-Za-z0-9-]{8,64}$/.test(id)) { id = (crypto.randomUUID ? crypto.randomUUID() : "ap-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12)); try { localStorage.setItem("rmd_orcavidros_aparelho", id); } catch (e) {} }
+    return id;
+  }
   function eqAparelho() { return (/Android/i.test(navigator.userAgent) ? "Android" : /iPhone|iPad/i.test(navigator.userAgent) ? "iPhone" : /Windows/i.test(navigator.userAgent) ? "Computador Windows" : "Computador") + (window.matchMedia("(display-mode: standalone)").matches ? " (app)" : ""); }
   function eqPerdeuSessao(e) {
-    if (["SESSAO_INVALIDA", "USUARIO_DESATIVADO", "LIMITE_ACESSOS"].includes(e.cod)) { EQ.msg = e.message; eqGravar(null); render(); return true; }
+    if (["SESSAO_INVALIDA", "USUARIO_DESATIVADO", "LIMITE_ACESSOS", "APARELHO_REMOVIDO"].includes(e.cod)) { EQ.msg = e.message; eqGravar(null); render(); return true; }
     if (e.cod === "LICENCA_PARADA" || e.cod === "LICENCA_INEXISTENTE") { licConferir(true); return true; }
     return false;
   }
@@ -1538,7 +1545,7 @@
   // telas: entrar, primeiro acesso, criar senha
   let eqStatus = null;
   async function eqCarregarStatus() {
-    try { eqStatus = await eqRpc("ov_status", { p_codigo: licLer().codigo }); eqStatus.codigo = licLer().codigo; }
+    try { eqStatus = await eqRpc("ov_status", { p_codigo: licLer().codigo, p_aparelho_id: eqAparelhoId() }); eqStatus.codigo = licLer().codigo; }
     catch (e) { if (!eqPerdeuSessao(e)) { eqStatus = { erro: e.message, codigo: licLer().codigo }; } }
     render();
   }
@@ -1547,6 +1554,12 @@
     if (!eqStatus || eqStatus.codigo !== cod) { eqCarregarStatus(); return `<section class="licenca"><div class="lic-ico">${I.vidro}</div><span class="rot">RMD Orça-Vidros</span><h1>Conferindo a empresa…</h1><div class="lic-girando" aria-hidden="true"></div></section>`; }
     if (eqStatus.erro) return `<section class="licenca"><div class="lic-ico">${I.vidro}</div><span class="rot">RMD Orça-Vidros</span><h1>Precisa de internet</h1><p class="suave">Na primeira vez em cada aparelho é preciso internet para entrar na conta da empresa. ${esc(eqStatus.erro)}</p><button class="btn forte cheio" data-acao="eqDeNovo">Tentar de novo</button></section>`;
     const primeiro = !eqStatus.tem_usuarios;
+    if (!eqStatus.este_aparelho && eqStatus.aparelhos >= eqStatus.acessos) return `<section class="licenca"><div class="lic-ico">${I.escudo}</div><span class="rot">RMD Orça-Vidros${eqStatus.cliente ? " · " + esc(eqStatus.cliente) : ""}</span>
+      <h1>Todos os acessos estão em uso</h1>
+      <p class="suave">Esta empresa está liberada para <b>${eqStatus.acessos} aparelho${eqStatus.acessos > 1 ? "s" : ""}</b> e ${eqStatus.acessos > 1 ? "todos já estão" : "ele já está"} em uso. Cada celular ou computador conta como 1 acesso.</p>
+      <p class="suave">Para usar aqui: peça à RMD para liberar mais acessos, ou saia da conta no outro aparelho (Ajustes › Sair deste aparelho).</p>
+      <a class="btn verde cheio grande" href="${zapRMD(`Olá! Quero liberar mais acessos no RMD Orça-Vidros (código ${cod}). Hoje tenho ${eqStatus.acessos}.`)}" target="_blank" rel="noopener">${I.zap}Pedir mais acessos à RMD</a>
+      <button class="btn cheio" data-acao="eqDeNovo">Já liberou: conferir de novo</button></section>`;
     return `<section class="licenca"><div class="lic-ico">${I.vidro}</div><span class="rot">RMD Orça-Vidros${eqStatus.cliente ? " · " + esc(eqStatus.cliente) : ""}</span>
       <h1>${primeiro ? "Primeiro acesso da empresa" : "Entrar na empresa"}</h1>
       <p class="suave">${primeiro ? "Você é o <b>dono</b> desta conta. Digite o seu nome; depois você cadastra a sua equipe em Ajustes." : "Cada pessoa da equipe entra com o próprio nome e senha. Os orçamentos ficam guardados na nuvem da empresa."}</p>
@@ -1588,11 +1601,15 @@
     if (!eqSessao() || !ehDono()) return "";
     if (!eqEquipe) { eqCarregarEquipe(); return `<section class="card bloco"><h2>Equipe e acessos</h2><p class="suave">Carregando…</p></section>`; }
     if (eqEquipe.erro) return `<section class="card bloco"><h2>Equipe e acessos</h2><p class="suave">${esc(eqEquipe.erro)}</p><button class="btn" data-acao="eqEquipeDeNovo">Tentar de novo</button></section>`;
-    const cheio = eqEquipe.usados >= eqEquipe.acessos;
+    const nAp = (eqEquipe.aparelhos || []).length, cheio = eqEquipe.usados >= eqEquipe.acessos;
     const quando = (iso) => iso ? "último acesso " + dataBr(iso) : "ainda não entrou";
     return `<section class="card bloco"><h2>Equipe e acessos</h2>
-      <div class="eq-cota"><b>${eqEquipe.usados}</b> de <b>${eqEquipe.acessos}</b> acessos em uso<div class="eq-barra"><i style="width:${Math.min(100, eqEquipe.usados / eqEquipe.acessos * 100)}%"></i></div></div>
-      <p class="mini suave">Cada pessoa entra com o próprio nome. A senha inicial é a padrão da RMD; no primeiro acesso a pessoa cria a dela. O número de acessos é liberado pela RMD.</p>
+      <div class="eq-cota">📱 <b>${nAp}</b> de <b>${eqEquipe.acessos}</b> aparelhos em uso<div class="eq-barra"><i style="width:${Math.min(100, nAp / eqEquipe.acessos * 100)}%"></i></div></div>
+      <p class="mini suave">Cada celular ou computador conta como 1 acesso (liberado pela RMD). Cada pessoa entra com o próprio nome; a senha inicial é a padrão da RMD e no primeiro acesso a pessoa cria a dela.</p>
+      <div class="rot" style="margin-top:12px">Aparelhos em uso</div>
+      ${(eqEquipe.aparelhos || []).map((a) => `<div class="eq-pessoa"><span class="eq-ava">${/Computador/i.test(a.descricao || "") ? "💻" : "📱"}</span><div class="meio"><b>${esc(a.descricao || "Aparelho")}${a.este ? " · este aqui" : ""}</b><span class="mini suave">${esc(a.pessoa || "")} · usado em ${dataBr(a.ultimo_uso)}</span></div>
+        ${a.este ? "" : `<div class="eq-acoes"><button class="btn eq-mini perigo" data-acao="eqTirarAparelho" data-id="${esc(a.id)}" data-nome="${esc((a.descricao || "aparelho") + " de " + (a.pessoa || ""))}">Tirar este aparelho</button></div>`}</div>`).join("") || '<p class="mini suave">Nenhum aparelho ainda.</p>'}
+      <div class="rot" style="margin-top:14px">Pessoas da equipe</div>
       ${eqEquipe.lista.map((p) => `<div class="eq-pessoa ${p.ativo ? "" : "off"}"><span class="eq-ava">${esc(iniciaisNome(p.nome))}</span><div class="meio"><b>${esc(p.nome)}</b><span class="mini suave">${p.papel === "dono" ? "Dono" : p.ativo ? "Equipe" : "Desativado"} · ${quando(p.ultimo_acesso)}</span></div>
         ${p.papel === "dono" ? "" : `<div class="eq-acoes"><button class="btn eq-mini" data-acao="eqZerar" data-id="${p.id}" data-nome="${esc(p.nome)}">Zerar senha</button><button class="btn eq-mini ${p.ativo ? "perigo" : "verde"}" data-acao="eqAtivar" data-id="${p.id}" data-v="${p.ativo ? "0" : "1"}" data-nome="${esc(p.nome)}">${p.ativo ? "Desativar" : "Reativar"}</button></div>`}</div>`).join("")}
       ${cheio ? `<p class="mini" style="color:var(--alerta);margin-top:10px">Todos os acessos estão em uso. Para cadastrar mais gente, fale com a RMD.</p><a class="btn cheio" href="${zapRMD(`Olá! Quero mais acessos no RMD Orça-Vidros (código ${eqSessao().codigo}). Hoje tenho ${eqEquipe.acessos}.`)}" target="_blank" rel="noopener">${I.zap}Pedir mais acessos à RMD</a>`
@@ -1701,11 +1718,15 @@
     async eqSair() {
       const p = eqPendentes();
       if (p) { await eqSincronizar(false); if (eqPendentes() && !confirm("Ainda há " + eqPendentes() + " alteração(ões) que não subiram para a nuvem (sem internet). Se sair agora, elas ficam só neste aparelho até alguém entrar de novo. Sair mesmo assim?")) return; }
-      else if (!confirm("Sair da conta neste aparelho?")) return;
+      else if (!confirm("Sair da conta neste aparelho? Isso libera 1 acesso para outro aparelho.")) return;
       const s = eqSessao(); if (s) eqRpc("ov_sair", { p_token: s.token }).catch(() => {});
       eqGravar(null); eqStatus = null; eqEquipe = null; location.hash = "#inicio"; render();
     },
     eqEquipeDeNovo() { eqEquipe = null; render(); },
+    async eqTirarAparelho(el) {
+      if (!confirm("Tirar " + el.dataset.nome + " da conta? Ele sai na hora e libera 1 acesso para outro aparelho.")) return;
+      try { await eqRpc("ov_aparelho_tirar", { p_token: eqSessao().token, p_id: el.dataset.id }); aviso("Aparelho tirado. 1 acesso livre."); eqEquipe = null; render(); } catch (e) { if (!eqPerdeuSessao(e)) aviso(e.message); }
+    },
     async eqZerar(el) {
       if (!confirm("Zerar a senha de " + el.dataset.nome + "? Ela volta para a senha inicial padrão e a pessoa cria uma nova no próximo acesso.")) return;
       try { await eqRpc("ov_equipe_mudar", { p_token: eqSessao().token, p_id: el.dataset.id, d: { zerar_senha: true } }); aviso("Senha de " + el.dataset.nome + " zerada."); eqEquipe = null; render(); } catch (e) { if (!eqPerdeuSessao(e)) aviso(e.message); }
@@ -1866,8 +1887,8 @@
     if (/^eq/.test(f.dataset.form)) {
       const er = f.querySelector("#eqErro"), bt = f.querySelector("button[type=submit]"); if (er) er.textContent = ""; if (bt) bt.disabled = true;
       try {
-        if (f.dataset.form === "eqPrimeiro") await eqEntrou(await eqRpc("ov_primeiro", { p_codigo: licLer().codigo, p_nome: f.nome.value, p_aparelho: eqAparelho() }));
-        else if (f.dataset.form === "eqEntrar") await eqEntrou(await eqRpc("ov_entrar", { p_codigo: licLer().codigo, p_nome: f.nome.value, p_senha: f.senha.value, p_aparelho: eqAparelho() }));
+        if (f.dataset.form === "eqPrimeiro") await eqEntrou(await eqRpc("ov_primeiro", { p_codigo: licLer().codigo, p_nome: f.nome.value, p_aparelho: eqAparelho(), p_aparelho_id: eqAparelhoId() }));
+        else if (f.dataset.form === "eqEntrar") await eqEntrou(await eqRpc("ov_entrar", { p_codigo: licLer().codigo, p_nome: f.nome.value, p_senha: f.senha.value, p_aparelho: eqAparelho(), p_aparelho_id: eqAparelhoId() }));
         else if (f.dataset.form === "eqSenha") {
           if (f.nova.value !== f.nova2.value) throw new Error("As duas senhas novas não são iguais.");
           await eqRpc("ov_senha", { p_token: eqSessao().token, p_atual: f.atual.value, p_nova: f.nova.value });
