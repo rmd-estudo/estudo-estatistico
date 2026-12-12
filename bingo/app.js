@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 5;
+  const VERSAO = 6;
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -148,14 +148,18 @@
           </div></div>
       <div class="card"><h3>Quem já entrou</h3><div class="jogadores">${H.jogs.length ? H.jogs.map((j) => `<div class="jogador"><span class="ava">${esc((j.nome || "?")[0].toUpperCase())}</span><div class="meio"><b>${esc(j.nome)}</b></div><span class="${j.cartelas ? "" : "suave"}">${j.cartelas ? "🎟️ " + j.cartelas + " cartela(s)" : "escolhendo…"}</span></div>`).join("") : '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div></div>`;
       barra.innerHTML = `<div class="barra-acoes"><div><button class="btn rosa grande" data-acao="comecar" ${e.escolhidas ? "" : "disabled"}>🔒 Fechar as cartelas e começar o sorteio</button></div></div>`;
-      if (window.QRCode) new QRCode($("#qr"), { text: linkSala(e.codigo), width: 244, height: 244, correctLevel: QRCode.CorrectLevel.M });
+      document.body.classList.add("tela-sala"); document.body.classList.remove("tela-palco");
+      const tq = Math.round(Math.max(244, Math.min(window.innerWidth >= 900 ? window.innerWidth * 0.36 : window.innerWidth - 90, window.innerHeight * 0.62, 640)));
+      $("#qr").style.width = $("#qr").style.height = (tq + 28) + "px";
+      if (window.QRCode) new QRCode($("#qr"), { text: linkSala(e.codigo), width: tq, height: tq, correctLevel: QRCode.CorrectLevel.M });
       return;
     }
     const s = e.sorteados || [], ult = s[s.length - 1];
     const ganh = e.ganhadores || [];
+    document.body.classList.add("tela-palco"); document.body.classList.remove("tela-sala");
     corpo.innerHTML = `${e.estado === "pausa" && ganh.length ? `<div class="ganhador"><div style="font-size:46px">🎉</div><h2>BINGO!</h2><p style="font-size:18px;margin:8px 0 0">${ganh.slice(H.viuGanh >= 0 ? 0 : 0).map((g) => `<b>${esc(g.nome)}</b> · cartela ${g.cartela} · com ${g.bolas} bolas`).join("<br>")}</p><p class="suave mini">A cartela foi conferida pelo sistema.</p></div>` : ""}
       ${e.estado === "fim" ? `<div class="faixa ok">🏁 Bingo encerrado. ${ganh.length ? "Ganhador(es): " + ganh.map((g) => esc(g.nome)).join(", ") : ""}</div>` : ""}
-      <div class="palco"><div class="card" style="text-align:center">
+      <div class="palco"><div class="card lado-bola" style="text-align:center">
         <div class="bola-grande ${ult ? "" : "vazia"} ${ult && ult !== H.ultimaBola ? "nova" : ""}" id="bolaG"><div class="miolo">${ult ? `<span class="letra">${letra(ult)}</span><span class="numero">${ult}</span>` : "Toque em<br>Sortear"}</div></div>
         <p class="suave" style="margin:6px 0 0">${s.length} de 75 bolas · ${e.escolhidas} cartelas no jogo</p>
         <div class="ultimas">${s.slice(-6, -1).reverse().map((n) => `<span>${letra(n)}${n}</span>`).join("")}</div>
@@ -334,7 +338,10 @@
   });
 
   // ---------------- rotas
+  // 12/12/2026: na tela de quem sorteia (tablet/computador) a bola e os números ocupam a tela toda
+  window.addEventListener("resize", () => { if (/^#sala\//.test(location.hash) && H.est && H.est.estado === "aberta") { clearTimeout(render.rz); render.rz = setTimeout(desenharSala, 250); } });
   function render() {
+    document.body.classList.remove("tela-palco", "tela-sala");
     clearInterval(H.tAuto); H.auto = false;
     const h = (location.hash || "#inicio").slice(1).split("/");
     if (h[0] === "criar") telaCriar();
