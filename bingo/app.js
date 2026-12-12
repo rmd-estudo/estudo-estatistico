@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 1;
+  const VERSAO = 2;
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -79,7 +79,7 @@
         const r = await rpc("bingo_criar", { p_nome: f.nome.value, p_padrao: $("#padrao [aria-pressed=true]").dataset.p, p_max: +f.max.value, p_qtd: +f.qtd.value });
         const lista = (ler("bingo_host_lista") || []).filter((h) => Date.now() - h.em < 3 * 86400000);
         lista.unshift({ codigo: r.codigo, host: r.host, nome: f.nome.value.trim(), em: Date.now() }); gravar("bingo_host_lista", lista.slice(0, 10));
-        location.hash = "#sala/" + r.codigo;
+        if (location.hash === "#sala/" + r.codigo) render(); else location.hash = "#sala/" + r.codigo;
       } catch (e) { $("#erro").textContent = e.message; bt.disabled = false; }
     });
   }
@@ -96,7 +96,8 @@
       try {
         const r = await rpc("bingo_entrar", { p_codigo: c, p_nome: f.nome.value });
         gravar("bingo_nome", f.nome.value.trim()); gravar("bingo_jog_" + r.sala, { token: r.token, nome: f.nome.value.trim() });
-        location.hash = "#jogar/" + r.sala;
+        // quem veio pelo QR Code já está em #jogar/CODIGO: o endereço não muda, então abre as cartelas na hora
+        if (location.hash === "#jogar/" + r.sala) render(); else location.hash = "#jogar/" + r.sala;
       } catch (e) { $("#erro").textContent = e.message; bt.disabled = false; }
     });
   }
