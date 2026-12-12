@@ -40,6 +40,21 @@
     if (mudou) try { localStorage.setItem(CHAVE, JSON.stringify(banco)); } catch (e) {}
   })();
   const aj = () => banco.ajustes;
+  // 12/12/2026: tabelas das fábricas da Rede Vidro. O orçamento pode usar o material de uma fábrica (o vidraceiro não vê a tabela:
+  // o app junta o preço da fábrica com a margem e a mão de obra dele e mostra só o resultado).
+  const FAB = { guarda: "rmd_ov_fab", lista: null, em: 0, emCurso: null };
+  (function fabLerGuardado() { try { const g = JSON.parse(decodeURIComponent(escape(atob(localStorage.getItem(FAB.guarda) || "")))); if (g && Array.isArray(g.l)) { FAB.lista = g.l; FAB.em = g.em || 0; } } catch (e) {} })();
+  const GRUPOS_FAB = ["vidro", "corAdicional", "kit", "puxador", "acessorio"];
+  function fabDe(cod) { return (FAB.lista || []).find((f) => f.codigo === cod) || null; }
+  function ajFab(f) {
+    const a = aj(); if (!f || !f.tabela) return a;
+    const P = Object.assign({}, a.precos);
+    GRUPOS_FAB.forEach((k) => { if (f.tabela[k]) P[k] = Object.assign({}, a.precos[k], f.tabela[k]); });
+    ["lapidacaoMetro", "bisoteMetro"].forEach((k) => { if (f.tabela[k] != null) P[k] = f.tabela[k]; });
+    return Object.assign({}, a, { precos: P });
+  }
+  function ajDe(o) { return o && o.precoFab && fabDe(o.precoFab) ? ajFab(fabDe(o.precoFab)) : aj(); }
+  function ajAqui() { return ajDe(orc((location.hash || "").split("/")[1])); }
   function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(banco)); } catch (e) { aviso("Não deu para salvar: memória do aparelho cheia."); } if (typeof eqAgendar === "function") eqAgendar(); }
   window.OV_APP = { ajustes: aj };
 
@@ -80,7 +95,7 @@
       <div class="marca">${logo}<div class="nomes"><b>${esc(e.nome || "Minha Vidraçaria")}</b><span>${esc(aj().dev.nomeApp || "Orça-Vidros")}${sub ? " · " + esc(sub) : ""}</span></div></div>
       ${voltar ? "" : `<a class="btn-ico" href="#ajustes" aria-label="Ajustes">${I.ajuste}</a>`}</header>`;
   }
-  const VERSAO = "24";
+  const VERSAO = "25";
   const rodapeRMD = '<div class="marca-rmd">RMD Orça-Vidros · sistema RMD · versão ' + VERSAO + '</div>';
 
   // ------------------------------------------------------------------ peça nova
@@ -91,7 +106,7 @@
     return { modeloId: m.id, ambiente: "", L: m.L, A: m.A, L2: m.L2 || 900, nFolhas: m.mm ? 4 : (m.folhas || m.divisoes || (m.padrao ? m.padrao.length : 1)), lado: "dir", qtd: 1, vidro, puxador: m.grupo === "mesa" || m.tipo === "espelho" ? { tipo: "nenhum", cm: 0 } : pux, ferragem: "preto", roldanaId: "auto", obs: "", forma: "retangular", borda: "lapidado", acessorios: (m.acess || []).map(([id, qtd]) => ({ id, qtd })) };
   }
   function mini(p, w, h) {   // desenho pequeno vira imagem pronta (alguns celulares tremiam e borravam a tela com o desenho vivo)
-    const c = C.calcular(p, aj()); w = w || 84; h = h || 66;
+    const c = C.calcular(p, ajAqui()); w = w || 84; h = h || 66;
     const svg = DES.desenhar(p, c, { w, h, mini: true, cotas: false }).replace('width="100%"', `width="${w}" height="${h}"`);
     return `<img class="mini-img" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" width="${w}" height="${h}" alt="" decoding="sync" draggable="false">`;
   }
@@ -161,6 +176,38 @@
   const REDE = { guarda: "ov_rede_avisos", lidos: "ov_rede_lidos", contados: "ov_rede_contados" };
   const TIPOS_AV = { promocao: ["Promoção", "🏷️"], aumento: ["Aumento de preço", "📈"], evento: ["Evento", "📅"], aviso: ["Aviso", "📢"] };
   const redeLigada = () => aj().dev.modulos.rede !== false;
+  async function fabCarregar(forcar) {
+    const l = licLer(); if (!redeLigada() || !l || !l.codigo) return;
+    if (!forcar && FAB.lista && Date.now() - FAB.em < 30 * 60000) return;
+    if (FAB.emCurso) return FAB.emCurso;
+    FAB.emCurso = (async () => {
+      try {
+        const r = await fetch(`${LIC.url}/rest/v1/rpc/rede_tabelas_orcavidros`, { method: "POST", cache: "no-store", headers: { apikey: LIC.chave, Authorization: "Bearer " + LIC.chave, "Content-Type": "application/json" }, body: JSON.stringify({ p_cod: l.codigo }) });
+        if (!r.ok) return;
+        const lista = await r.json(), mudou = JSON.stringify(lista) !== JSON.stringify(FAB.lista);
+        FAB.lista = lista; FAB.em = Date.now();
+        try { localStorage.setItem(FAB.guarda, btoa(unescape(encodeURIComponent(JSON.stringify({ l: lista, em: FAB.em }))))); } catch (e) {}
+        if (mudou && /^#(ver|orc)\//.test(location.hash) && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { render.mesma = location.hash; render(); }
+      } catch (e) { /* sem internet: usa as guardadas */ } finally { FAB.emCurso = null; }
+    })();
+    return FAB.emCurso;
+  }
+  function blocoFabricas(o) {
+    if (!redeLigada()) return "";
+    const fabs = (FAB.lista || []).filter((f) => f.tabela);
+    if (!fabs.length) return "";
+    const meu = C.totalOrcamento(o, aj()).total;
+    const linhas = fabs.map((f) => ({ f, total: C.totalOrcamento(o, ajFab(f)).total })).sort((a, b) => a.total - b.total);
+    const menor = linhas[0].total, atual = o.precoFab && fabDe(o.precoFab) ? o.precoFab : "";
+    const linha = (cod, nome, sub, total, barato) => `<div class="fab-linha ${atual === cod ? "usando" : ""}">
+      <div class="meio"><b>${esc(nome)}</b><span class="mini suave">${sub}</span>${barato ? '<span class="fab-selo">💰 mais barato</span>' : ""}</div>
+      <div class="fab-dir"><b class="fab-total">${R$(total)}</b>${atual === cod ? '<span class="fab-usando">✔ Em uso</span>' : `<button type="button" class="btn eq-mini forte" data-acao="usarFab" data-cod="${esc(cod)}">Usar</button>`}</div></div>`;
+    return `<section class="card bloco fab-card"><h2>🏭 Seu orçamento em cada fábrica</h2>
+      <p class="mini suave" style="margin:4px 0 10px">Total para o cliente com a <b>sua margem</b> e a <b>sua mão de obra</b>, usando o material de cada têmpera ou distribuidora da Rede Vidro. Escolha a fábrica: o orçamento passa a usar o preço dela${aj().dev.modulos.tempera ? " e o pedido de corte vai para ela" : ""}.</p>
+      ${linhas.map((x) => linha(x.f.codigo, x.f.nome, esc(TIPO_FAB[x.f.tipo] || "Fornecedor") + (x.f.cidade ? " · " + esc(x.f.cidade) : "") + (x.f.prazo_dias ? " · entrega em " + x.f.prazo_dias + " dia(s)" : ""), x.total, x.total === menor && linhas.length > 1)).join("")}
+      ${linha("", "📒 Meus preços", "a sua própria tabela de preços", meu, false)}
+    </section>`;
+  }
   const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const lerLista = (k) => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
   function redeAvisos() {
@@ -508,7 +555,7 @@
   function telaInicio() {
     const agora = new Date(), mes = agora.getMonth(), ano = agora.getFullYear();
     const doMes = banco.orcamentos.filter((o) => { const d = new Date(o.criado); return d.getMonth() === mes && d.getFullYear() === ano; });
-    const tot = (lista) => lista.reduce((s, o) => s + C.totalOrcamento(o, aj()).total, 0);
+    const tot = (lista) => lista.reduce((s, o) => s + C.totalOrcamento(o, ajDe(o)).total, 0);
     const aprov = doMes.filter((o) => o.status === "aprovado");
     const espera = banco.orcamentos.filter((o) => o.status === "enviado");
     const M = aj().dev.modulos;
@@ -552,7 +599,7 @@
   }
 
   function itemOrc(o) {
-    const t = C.totalOrcamento(o, aj()), p0 = o.pecas[0];
+    const t = C.totalOrcamento(o, ajDe(o)), p0 = o.pecas[0];
     return `<a class="item" href="#ver/${o.id}"><div class="mini-des ${p0 ? "" : "ico-serv"}">${p0 ? mini(p0, 64, 52) : (o.servicos || []).length ? I.chave : ""}</div><div class="meio"><b>${esc(o.cliente.nome || "Cliente sem nome")}</b><span>Nº ${o.num}${o.autor && o.autor.nome ? " · " + esc(o.autor.nome.split(" ")[0]) : ""} · ${o.pecas.length} peça(s)${(o.servicos || []).length ? " · " + o.servicos.length + " manutenção(ões)" : ""} · ${dataBr(o.criado)}</span></div><div class="val">${R$(t.total)}<br><span class="selo ${o.status}">${rotuloStatus(o.status)}</span></div></a>`;
   }
   const rotuloStatus = (s) => ({ rascunho: "Rascunho", enviado: "Enviado", aprovado: "Aprovado", recusado: "Recusado" }[s] || s);
@@ -571,7 +618,7 @@
     banco.orcamentos.forEach((o) => { const k = digitos(o.cliente.fone) || (o.cliente.nome || "").toLowerCase(); if (!k) return; (mapa[k] = mapa[k] || { c: o.cliente, l: [] }).l.push(o); });
     const lista = Object.values(mapa);
     return `${topo("Clientes", "#inicio")}<h1>Clientes</h1>
-    <div class="bloco">${lista.length ? lista.map((x) => { const tot = x.l.reduce((s, o) => s + C.totalOrcamento(o, aj()).total, 0); const tel = digitos(x.c.fone);
+    <div class="bloco">${lista.length ? lista.map((x) => { const tot = x.l.reduce((s, o) => s + C.totalOrcamento(o, ajDe(o)).total, 0); const tel = digitos(x.c.fone);
       return `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><div><b>${esc(x.c.nome || "Sem nome")}</b><div class="mini suave">${esc(x.c.fone || "")} ${x.c.bairro ? "· " + esc(x.c.bairro) : ""}</div><div class="mini suave">${x.l.length} orçamento(s) · ${R$(tot)}</div></div>${tel ? `<a class="btn verde" href="https://wa.me/55${tel}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(x.c.nome)}">${I.zap}</a>` : ""}</div>
       <div class="pilulas" style="margin-top:10px">${x.l.map((o) => `<a class="pilula" href="#ver/${o.id}">Nº ${o.num} · ${rotuloStatus(o.status)}</a>`).join("")}</div></div>`; }).join("") : '<p class="suave">Os clientes aparecem aqui quando você faz orçamentos.</p>'}</div>${rodapeRMD}`;
   }
@@ -579,7 +626,7 @@
   // -------- orçamento: cliente e lista de peças
   function telaOrc(id) {
     const o = orc(id); if (!o) return telaInicio();
-    const t = C.totalOrcamento(o, aj());
+    const t = C.totalOrcamento(o, ajDe(o));
     return `${topo("Orçamento nº " + o.num, "#inicio")}<h1>Orçamento nº ${o.num}</h1>
     <section class="card bloco" aria-labelledby="tc"><h2 id="tc" style="margin-bottom:10px">Cliente</h2>
       <div class="grade2"><label class="campo">Nome<input data-alvo="orc" data-campo="cliente.nome" value="${esc(o.cliente.nome)}" autocomplete="name"></label>
@@ -588,10 +635,10 @@
       <label class="campo">Bairro<input data-alvo="orc" data-campo="cliente.bairro" value="${esc(o.cliente.bairro)}"></label></div>
     </section>
     <div class="titulo-sec"><h2>Peças de vidro</h2><span class="suave peq">${num(t.m2, 2)} m² de vidro</span></div>
-    ${o.pecas.length ? o.pecas.map((p, i) => { const c = C.calcular(p, aj()); return `<a class="item" href="#peca/${o.id}/${i}"><div class="mini-des">${mini(p, 64, 52)}</div><div class="meio"><b>${esc(c.m.nome)}</b><span>${esc(p.ambiente || "")}${p.ambiente ? " · " : ""}${p.L} × ${p.A} mm · ${p.qtd} un · ${p.vidro.esp} mm</span></div><div class="val">${R$(c.precos.total)}</div></a>`; }).join("") : '<p class="suave">Nenhuma peça ainda.</p>'}
+    ${o.pecas.length ? o.pecas.map((p, i) => { const c = C.calcular(p, ajAqui()); return `<a class="item" href="#peca/${o.id}/${i}"><div class="mini-des">${mini(p, 64, 52)}</div><div class="meio"><b>${esc(c.m.nome)}</b><span>${esc(p.ambiente || "")}${p.ambiente ? " · " : ""}${p.L} × ${p.A} mm · ${p.qtd} un · ${p.vidro.esp} mm</span></div><div class="val">${R$(c.precos.total)}</div></a>`; }).join("") : '<p class="suave">Nenhuma peça ainda.</p>'}
     <div class="bloco"><button class="btn forte cheio" data-acao="addPeca">${I.mais}Adicionar peça (vidro)</button></div>
     <div class="titulo-sec"><h2>Manutenção</h2><span class="suave peq">${(o.servicos || []).length ? "" : "troca de roldana, puxador, kit…"}</span></div>
-    ${(o.servicos || []).map((sv, i) => { const cs = C.precoServico(sv, aj()); return `<a class="item" href="#serv/${o.id}/${i}"><div class="mini-des ico-serv">${I.chave}</div><div class="meio"><b>Manutenção · ${esc(nomeOnde(sv.onde))}</b><span>${esc(sv.ambiente || "")}${sv.ambiente ? " · " : ""}${resumoServ(sv)}</span></div><div class="val">${R$(cs.total)}</div></a>`; }).join("")}
+    ${(o.servicos || []).map((sv, i) => { const cs = C.precoServico(sv, ajAqui()); return `<a class="item" href="#serv/${o.id}/${i}"><div class="mini-des ico-serv">${I.chave}</div><div class="meio"><b>Manutenção · ${esc(nomeOnde(sv.onde))}</b><span>${esc(sv.ambiente || "")}${sv.ambiente ? " · " : ""}${resumoServ(sv)}</span></div><div class="val">${R$(cs.total)}</div></a>`; }).join("")}
     <div class="bloco"><button class="btn vidro-btn cheio" data-acao="addServ">${I.chave}Adicionar manutenção</button></div>
     <details class="fold bloco" ${(o.extras || []).length ? "open" : ""}><summary>Desconto, frete, itens a mais e observações</summary><div>
       <div class="grade2"><label class="campo">Desconto (%)<input data-alvo="orc" data-campo="descontoPct" data-num="1" inputmode="decimal" value="${o.descontoPct || 0}"></label>
@@ -652,11 +699,11 @@
     <section class="card bloco"><label class="campo">Observação para a têmpera (furos, recortes)<input data-alvo="peca" data-campo="obs" value="${esc(p.obs)}" placeholder="Ex.: recorte para tomada a 1,10 m do piso"></label></section>
     <div id="painel" class="bloco">${painelTecnico(p)}</div>
     <div class="linha-btns bloco"><button class="btn" data-acao="dupPeca">${I.copiar}Duplicar peça</button><button class="btn perigo" data-acao="delPeca">${I.lixo}Excluir peça</button></div>
-    <div class="rodape-fixo"><div><div class="tot"><b id="totPeca">${R$(C.calcular(p, aj()).precos.total)}</b><span>esta peça</span></div><button type="button" class="btn forte" data-acao="salvarPeca">Salvar peça</button></div></div>`;
+    <div class="rodape-fixo"><div><div class="tot"><b id="totPeca">${R$(C.calcular(p, ajAqui()).precos.total)}</b><span>esta peça</span></div><button type="button" class="btn forte" data-acao="salvarPeca">Salvar peça</button></div></div>`;
   }
 
   function painelTecnico(p) {
-    const c = C.calcular(p, aj());
+    const c = C.calcular(p, ajAqui());
     if (c.vazio) return `<div class="caixa-alerta">${esc(c.alertas[0])}</div>`;
     const cortes = c.cortes.map((k) => `<tr><td>${k.qtd} × ${esc(k.rotulo.replace(/^(Frente|Lateral) · /, ""))}</td><td>${k.w} × ${k.h} mm</td></tr>`).join("");
     const exemplo = aj().precos.exemplo ? '<div class="faixa-exemplo">Preços de exemplo. Coloque os seus em Tabela de preços.</div>' : "";
@@ -674,7 +721,7 @@
   function atualizarPainel() {
     if (!ctxPeca) return;
     const el = $("#painel"); if (el) el.innerHTML = painelTecnico(ctxPeca.p);
-    const t = $("#totPeca"); if (t) t.textContent = R$(C.calcular(ctxPeca.p, aj()).precos.total);
+    const t = $("#totPeca"); if (t) t.textContent = R$(C.calcular(ctxPeca.p, ajAqui()).precos.total);
   }
 
   // -------- logo: corta a sobra do fundo, guarda em boa resolução e lembra o formato e a cor do fundo
@@ -786,10 +833,10 @@
   }
   function atualizarTotais() {
     const o = orc(location.hash.split("/")[1]); if (!o) return;
-    const t = C.totalOrcamento(o, aj());
+    const t = C.totalOrcamento(o, ajDe(o));
     const e1 = $("#totOrc"); if (e1) e1.textContent = R$(t.total);
-    if (ctxPeca && $("#totPeca")) { const v = C.calcular(ctxPeca.p, aj()).precos.total; $("#totPeca").textContent = R$(v); const tt = $("#totTab"); if (tt) tt.textContent = R$(v); }
-    if (ctxServ && $("#totServ")) { const v = C.precoServico(ctxServ.s, aj()).total; $("#totServ").textContent = R$(v); const tt = $("#totTab"); if (tt) tt.textContent = R$(v); }
+    if (ctxPeca && $("#totPeca")) { const v = C.calcular(ctxPeca.p, ajAqui()).precos.total; $("#totPeca").textContent = R$(v); const tt = $("#totTab"); if (tt) tt.textContent = R$(v); }
+    if (ctxServ && $("#totServ")) { const v = C.precoServico(ctxServ.s, ajAqui()).total; $("#totServ").textContent = R$(v); const tt = $("#totTab"); if (tt) tt.textContent = R$(v); }
   }
 
   // -------- acessórios (contador − / +)
@@ -818,7 +865,7 @@
   function telaServ(id, idx) {
     const o = orc(id); if (!o || !(o.servicos || [])[idx]) return telaOrc(id);
     const s = o.servicos[idx]; ctxServ = { o, s, idx };
-    const P = aj().precos, mk = 1 + (+P.margem || 0) / 100, c = C.precoServico(s, aj());
+    const P = aj().precos, mk = 1 + (+P.margem || 0) / 100, c = C.precoServico(s, ajAqui());
     const servs = D.SERVICOS.filter((x) => x.para.includes(s.onde) || s.itens[x.id]);
     const pecs = D.ACESSORIOS.filter((x) => x.para.includes(s.onde) || s.pecas[x.id]);
     const outrasPecs = D.ACESSORIOS.filter((x) => !pecs.includes(x));
@@ -843,14 +890,15 @@
 
   // -------- só para o dono: cobrado, custo, imposto e lucro de cada coisa (o cliente não vê)
   function blocoDono(t) {
-    const r = C.resumoDono(t, aj()), imp = t.impostos, pc = (v) => num(v, v % 1 ? 1 : 0) + "%";
+    const r = C.resumoDono(t, ajAqui()), imp = t.impostos, pc = (v) => num(v, v % 1 ? 1 : 0) + "%";
+    const oAq = orc((location.hash || "").split("/")[1]), oculto = !!(oAq && oAq.precoFab && fabDe(oAq.precoFab));
     const card = (l) => `<div class="dono-item"><div class="dono-tit"><b>${esc(l.nome)}</b><span class="dono-lucro ${l.lucro < 0 ? "neg" : ""}">${R$(l.lucro)} <small>${pc(Math.round(l.lucroPct * 10) / 10)}</small></span></div>
-      <div class="dono-grade"><span>Cobrado<b>${R$(l.cobrado)}</b></span><span>Custo<b>${R$(l.custo)}</b></span><span>Imposto ${pc(l.pct)}<b>${R$(l.imposto)}</b></span><span>Lucro<b>${R$(l.lucro)}</b></span></div></div>`;
+      <div class="dono-grade"><span>Cobrado<b>${R$(l.cobrado)}</b></span><span>Custo<b>${oculto ? "🔒 fábrica" : R$(l.custo)}</b></span><span>Imposto ${pc(l.pct)}<b>${R$(l.imposto)}</b></span><span>Lucro<b>${R$(l.lucro)}</b></span></div></div>`;
     return `<details class="fold so-voce bloco" open><summary>🔒 Só para você: custo, impostos e lucro</summary><div>
       <p class="mini suave" style="margin:0 0 10px">Cada coisa que foi cobrada neste orçamento: o que custou, o imposto que vai pagar e o que fica de verdade. O cliente não vê.${t.desc ? " Já com o desconto." : ""}</p>
       ${r.linhas.map(card).join("")}
       <div class="dono-total"><div class="dono-tit"><b>Total do orçamento</b><span class="dono-lucro ${r.tot.lucro < 0 ? "neg" : ""}">${R$(r.tot.lucro)} <small>${pc(Math.round(r.tot.lucroPct * 10) / 10)}</small></span></div>
-        <div class="dono-grade"><span>Cobrado<b>${R$(r.tot.cobrado)}</b></span><span>Custo<b>${R$(r.tot.custo)}</b></span><span>Impostos<b>${R$(r.tot.imposto)}</b></span><span>Lucro real<b>${R$(r.tot.lucro)}</b></span></div></div>
+        <div class="dono-grade"><span>Cobrado<b>${R$(r.tot.cobrado)}</b></span><span>Custo<b>${oculto ? "🔒 fábrica" : R$(r.tot.custo)}</b></span><span>Impostos<b>${R$(r.tot.imposto)}</b></span><span>Lucro real<b>${R$(r.tot.lucro)}</b></span></div></div>
       ${r.tot.imposto ? `<div class="dono-separar"><b>💰 Separe para os impostos: ${R$(r.tot.imposto)}</b><span>Material (${esc(nomeRegime(imp.regime))} ${pc(imp.pm)}): ${R$(r.impMaterial)} · Serviço e mão de obra (${pc(imp.ps)}): ${R$(r.impServico)}</span>${imp.modo === "somar" ? "<span>Este imposto foi somado ao preço do cliente: não sai do seu lucro.</span>" : ""}</div>` : `<div class="dono-separar"><span>${imp.regime === "mei" ? "MEI: o imposto é o valor fixo do mês (DAS); não sai deste orçamento." : 'Sem imposto configurado. Ajuste em <a href="#ajustes">Ajustes → Impostos</a>.'}</span></div>`}
       <p class="mini suave" style="margin-top:8px">Lucro do material = preço − custo − imposto. A mão de obra é toda sua (menos o imposto do serviço).</p>
     </div></details>`;
@@ -898,7 +946,7 @@
   const recebido = (o) => (o.pagamentos || []).reduce((t, x) => t + (+x.valor || 0), 0);
   function telaOS(id) {
     const o = orc(id); if (!o) return telaInicio();
-    const os = garantirOS(o), t = C.totalOrcamento(o, aj());
+    const os = garantirOS(o), t = C.totalOrcamento(o, ajDe(o));
     return `${topo("Ordem de serviço", "#ver/" + o.id)}
     <h1>Ordem de serviço nº ${os.num}</h1><p class="suave">Orçamento nº ${o.num} · ${esc(o.cliente.nome || "Cliente sem nome")}</p>
     ${os.concluida ? `<div class="caixa-ok bloco">✔ Serviço concluído em ${dataBr(os.concluida)}</div>` : ""}
@@ -917,7 +965,7 @@
   }
   function telaRecibo(id) {
     const o = orc(id); if (!o) return telaInicio();
-    const t = C.totalOrcamento(o, aj()), rec = recebido(o), falta = Math.max(0, t.total - rec);
+    const t = C.totalOrcamento(o, ajDe(o)), rec = recebido(o), falta = Math.max(0, t.total - rec);
     const n = aj().novoRecibo || {};
     return `${topo("Recibos", "#ver/" + o.id)}
     <h1>Recibo de pagamento</h1><p class="suave">Orçamento nº ${o.num} · ${esc(o.cliente.nome || "Cliente sem nome")}</p>
@@ -943,7 +991,7 @@
     return [r, c].filter(Boolean).join(" e ") || "zero real";
   }
   function pdfOS(o) {
-    const os = garantirOS(o), t = C.totalOrcamento(o, aj()), cd = aj().condicoes;
+    const os = garantirOS(o), t = C.totalOrcamento(o, ajDe(o)), cd = aj().condicoes;
     const quando = os.data ? `${dataBr(os.data + "T12:00")}${os.hora ? " às " + os.hora : ""}` : "a combinar";
     let h = `<div class="pdf">${cabPdf("ORDEM DE SERVIÇO", o, os.num, os.criada)}<div class="cli"><div><b>Cliente:</b> ${esc(o.cliente.nome || "")}</div><div><b>WhatsApp:</b> ${esc(o.cliente.fone || "")}</div><div><b>Endereço:</b> ${esc(o.cliente.endereco || "")}</div><div><b>Bairro:</b> ${esc(o.cliente.bairro || "")}</div><div><b>Data do serviço:</b> ${quando}</div><div><b>Responsável:</b> ${esc(os.responsavel || "")}</div><div><b>Orçamento:</b> nº ${o.num}</div><div><b>Situação:</b> ${os.concluida ? "concluído em " + dataBr(os.concluida) : "a executar"}</div></div>`;
     t.pecas.forEach(({ p, c }, i) => {
@@ -960,7 +1008,7 @@
     return h;
   }
   function textoOS(o) {
-    const os = garantirOS(o), t = C.totalOrcamento(o, aj()), e = aj().empresa;
+    const os = garantirOS(o), t = C.totalOrcamento(o, ajDe(o)), e = aj().empresa;
     return [`*Ordem de serviço nº ${os.num}* · ${e.nome}`, `Cliente: ${o.cliente.nome || ""}`, o.cliente.endereco ? `Endereço: ${o.cliente.endereco}${o.cliente.bairro ? ", " + o.cliente.bairro : ""}` : "", `Data: ${os.data ? dataBr(os.data + "T12:00") + (os.hora ? " às " + os.hora : "") : "a combinar"}`, os.responsavel ? `Responsável: ${os.responsavel}` : "", "", "Serviços:"]
       .concat(t.pecas.map(({ p, c }) => `• Instalar ${c.m.nome.toLowerCase()} ${medidaTxt(p, c)}${p.qtd > 1 ? " (" + p.qtd + " un)" : ""}`))
       .concat(t.servicos.map(({ s, c }) => `• Manutenção ${nomeOnde(s.onde).toLowerCase()}: ${c.itens.map((x) => x.nome.toLowerCase()).join(", ")}`))
@@ -968,7 +1016,7 @@
       .concat(["", `*Valor total: ${R$(t.total)}*`, "", "Por favor, confirme respondendo esta mensagem para autorizar o serviço."]).filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
   }
   function pdfRecibo(o, pg) {
-    const e = aj().empresa, t = C.totalOrcamento(o, aj()), rec = (o.pagamentos || []).filter((x) => x.num <= pg.num).reduce((s, x) => s + (+x.valor || 0), 0);
+    const e = aj().empresa, t = C.totalOrcamento(o, ajDe(o)), rec = (o.pagamentos || []).filter((x) => x.num <= pg.num).reduce((s, x) => s + (+x.valor || 0), 0);
     return `<div class="pdf">${cabPdf("RECIBO", o, pg.num, pg.data + "T12:00")}
       <div class="recibo-valor">${R$(pg.valor)}</div>
       <p class="recibo-txt">Recebi(emos) de <b>${esc(o.cliente.nome || "____________________")}</b> a importância de <b>${R$(pg.valor)}</b> (${esc(extenso(pg.valor))}), referente a ${esc(pg.ref || "pagamento do orçamento nº " + o.num)}, paga em <b>${esc(pg.forma)}</b>.</p>
@@ -981,14 +1029,14 @@
   }
   function dataExtenso(iso) { const d = new Date(iso + "T12:00"); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; }
   function textoRecibo(o, pg) {
-    const e = aj().empresa, t = C.totalOrcamento(o, aj()), rec = (o.pagamentos || []).filter((x) => x.num <= pg.num).reduce((s, x) => s + (+x.valor || 0), 0);
+    const e = aj().empresa, t = C.totalOrcamento(o, ajDe(o)), rec = (o.pagamentos || []).filter((x) => x.num <= pg.num).reduce((s, x) => s + (+x.valor || 0), 0);
     return [`*Recibo nº ${pg.num}* · ${e.nome}${e.doc ? " (CNPJ/CPF " + e.doc + ")" : ""}`, "", `Recebemos de ${o.cliente.nome || "cliente"} o valor de *${R$(pg.valor)}* (${extenso(pg.valor)}), referente a ${pg.ref || "pagamento do orçamento nº " + o.num}, pago em ${pg.forma}, no dia ${dataBr(pg.data + "T12:00")}.`, (() => { const tr = tribRecibo(t, pg.valor); return !tr ? "" : tr.mei ? "Empresa MEI: impostos pagos em valor fixo mensal (DAS)." : `Tributos ${tr.somar ? "incluídos" : "aproximados"} neste valor: ${R$(tr.valor)} (Lei 12.741/2012).`; })(), "", `Saldo: ${R$(Math.max(0, t.total - rec))}`, "", "Obrigado pela preferência!"].filter((x, i, a) => x !== "" || a[i - 1] !== "").join("\n");
   }
 
   // -------- orçamento pronto (o que o cliente vê) e pedido da têmpera
   function telaVer(id) {
     const o = orc(id); if (!o) return telaInicio();
-    const t = C.totalOrcamento(o, aj()), M = aj().dev.modulos;
+    const t = C.totalOrcamento(o, ajDe(o)), M = aj().dev.modulos;
     return `${topo("Orçamento nº " + o.num, "#orc/" + o.id)}
     <h1>${esc(o.cliente.nome || "Cliente sem nome")}</h1><p class="suave">Nº ${o.num} · ${dataBr(o.criado)} · válido por ${aj().condicoes.validade} dias${o.autor && o.autor.nome ? ` · feito por <b>${esc(o.autor.nome)}</b>` : ""}${o.alteradoPor && o.autor && o.alteradoPor !== o.autor.nome ? ` · alterado por ${esc(o.alteradoPor)}` : ""}</p>
     <div class="pilulas">${["rascunho", "enviado", "aprovado", "recusado"].map((s) => `<button type="button" class="pilula" data-acao="status" data-valor="${s}" aria-pressed="${o.status === s}">${rotuloStatus(s)}</button>`).join("")}</div>
@@ -996,6 +1044,7 @@
       <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px"><div><b>${i + 1}. ${esc(c.m.nome)}</b><div class="mini suave">${esc(p.ambiente || "")} ${medidaTxt(p, c)} · ${p.qtd} un · ${descVidro(p)}</div></div><b>${R$(c.precos.total)}</b></div></div>`).join("")}
     ${t.servicos.map(({ s, c }) => `<div class="card bloco"><div style="display:flex;justify-content:space-between;gap:10px"><b>${I.chave} Manutenção · ${esc(nomeOnde(s.onde))}${s.ambiente ? " · " + esc(s.ambiente) : ""}</b><b>${R$(c.total)}</b></div><ul class="lista-serv">${c.itens.map((x) => `<li><span>${esc(x.nome)}${x.det ? ` <span class="mini suave">${esc(x.det)}</span>` : ""}</span><span>${R$(x.valor)}</span></li>`).join("")}</ul></div>`).join("")}
     <div class="card bloco"><table class="tabela"><tr><td>Subtotal</td><td>${R$(t.sub)}</td></tr>${t.desc ? `<tr><td>Desconto (${o.descontoPct}%)</td><td>− ${R$(t.desc)}</td></tr>` : ""}${t.frete ? `<tr><td>Frete / deslocamento</td><td>${R$(t.frete)}</td></tr>` : ""}${t.impostos.modo === "somar" ? linhaImpostoHtml(t, "tabela") : ""}<tr class="total"><td>Total</td><td>${R$(t.total)}</td></tr>${t.impostos.modo !== "somar" ? linhaImpostoHtml(t, "tabela") : ""}</table></div>
+    ${blocoFabricas(o)}
     ${t.sub && ehDono() ? blocoDono(t) : ""}
     <div class="linha-btns bloco"><button class="btn forte" data-acao="pdf">${I.pdf}Gerar PDF</button><button class="btn verde" data-acao="zapCliente">${I.zap}Enviar no WhatsApp</button><button class="btn" data-acao="imprimirCliente">${I.imprimir}Imprimir</button></div>
     <div class="linha-btns bloco"><a class="btn vidro-btn ${o.status === "aprovado" ? "destaque" : ""}" href="#os/${o.id}">${I.os}Ordem de serviço${o.os ? " nº " + o.os.num : ""}</a><a class="btn vidro-btn" href="#recibo/${o.id}">${I.recibo}Recibo${(o.pagamentos || []).length ? " (" + o.pagamentos.length + ")" : ""}</a></div>
@@ -1008,7 +1057,7 @@
   function linhasTempera(o) {
     const linhas = [];
     o.pecas.forEach((p, i) => {
-      const c = C.calcular(p, aj()); if (c.vazio) return;
+      const c = C.calcular(p, ajAqui()); if (c.vazio) return;
       const pux = D.PUXADORES.find((x) => x.id === p.puxador.tipo);
       const tam = pux && pux.tamanhos ? pux.tamanhos.find((t) => t.cm === +p.puxador.cm) : null;
       c.cortes.forEach((k) => {
@@ -1045,7 +1094,7 @@
       .concat(["", `Total: ${num(L.reduce((s, x) => s + x.area, 0), 2)} m²`, "Medidas em milímetros (largura × altura)."]).join("\n");
   }
   function textoCliente(o, comPdf) {
-    const t = C.totalOrcamento(o, aj()), e = aj().empresa, cd = aj().condicoes;
+    const t = C.totalOrcamento(o, ajDe(o)), e = aj().empresa, cd = aj().condicoes;
     return [`Olá${o.cliente.nome ? ", " + o.cliente.nome.split(" ")[0] : ""}! Segue o orçamento nº ${o.num} da ${e.nome}:`, ""]
       .concat(t.pecas.map(({ p, c }, i) => `${i + 1}. ${c.m.nome}${p.ambiente ? " (" + p.ambiente + ")" : ""}: ${medidaTxt(p, c)}, ${descVidro(p)}${p.qtd > 1 ? ", " + p.qtd + " un" : ""} · ${R$(c.precos.total)}`))
       .concat(t.servicos.length ? [""].concat(t.servicos.map(({ s, c }, i) => `🔧 Manutenção ${nomeOnde(s.onde).toLowerCase()}${s.ambiente ? " (" + s.ambiente + ")" : ""}: ${c.itens.map((x) => x.nome.toLowerCase()).join(", ")} · ${R$(c.total)}`)) : [])
@@ -1073,7 +1122,7 @@
     return `<div class="cab"><div class="emp">${e.logo ? `<img src="${esc(e.logo)}" alt="" class="${logoLarga(e) ? "larga" : ""}" style="${e.logoFundo ? "background:" + e.logoFundo + ";border-radius:6px" : ""}">` : ""}<div><h1>${esc(e.nome)}</h1><div style="font-size:10pt;color:#4A5878">${[e.endereco, e.cidade].filter(Boolean).map(esc).join(" · ")}</div><div style="font-size:9.5pt;color:#4A5878">${[e.doc ? "CNPJ/CPF " + e.doc : "", e.fone ? "WhatsApp " + e.fone : "", e.email, e.instagram ? "@" + e.instagram.replace(/^@/, "") : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div><div class="num">${esc(titulo)}<b>Nº ${numero || o.num}</b>${dataBr(dataIso || o.criado)}${o.autor && o.autor.nome ? `<div style="font-size:9pt;color:#4A5878;margin-top:2px">Atendimento: ${esc(o.autor.nome)}</div>` : ""}</div></div>`;
   }
   function pdfOrcamento(o) {
-    const t = C.totalOrcamento(o, aj()), cd = aj().condicoes;
+    const t = C.totalOrcamento(o, ajDe(o)), cd = aj().condicoes;
     let h = `<div class="pdf">${cabPdf("ORÇAMENTO", o)}<div class="cli"><div><b>Cliente:</b> ${esc(o.cliente.nome || "")}</div><div><b>WhatsApp:</b> ${esc(o.cliente.fone || "")}</div><div><b>Endereço:</b> ${esc(o.cliente.endereco || "")}</div><div><b>Bairro:</b> ${esc(o.cliente.bairro || "")}</div></div>`;
     t.pecas.forEach(({ p, c }, i) => {
       const pux = D.PUXADORES.find((x) => x.id === p.puxador.tipo), fer = D.FERRAGEM.find((x) => x.id === p.ferragem);
@@ -1097,7 +1146,7 @@
     return (`<div class="pdf">${cabPdf("PEDIDO DE CORTE", o)}<p style="font-size:10pt">Medidas em milímetros (largura × altura). Ref. cliente: ${esc(o.cliente.nome || "")}</p>
     <table><tr><th>Qtd</th><th>Medida (mm)</th><th>Vidro</th><th>Peça</th><th>Furos / observações</th></tr>${L.map((x) => `<tr><td>${x.qtd}</td><td><b>${x.w} × ${x.h}</b></td><td>${esc(x.vidro)}</td><td>${x.peca}. ${esc(x.rot)}</td><td>${esc(x.obs)}</td></tr>`).join("")}</table>
     <div class="totais"><div class="grande"><span>Total</span><span>${num(L.reduce((s, x) => s + x.area, 0), 2)} m²</span></div><div><span>Peso</span><span>${num(L.reduce((s, x) => s + x.peso, 0), 1)} kg</span></div></div>
-    ${o.pecas.map((p, i) => { const c = C.calcular(p, aj()); return `<div class="peca"><div>${DES.desenhar(p, c, { w: 300, h: 240, tema: "papel" })}</div><div><h3>${i + 1}. ${esc(c.m.nome)}</h3><div style="font-size:9pt">${c.formulas.map(esc).join("<br>")}</div></div></div>`; }).join("")}
+    ${o.pecas.map((p, i) => { const c = C.calcular(p, ajAqui()); return `<div class="peca"><div>${DES.desenhar(p, c, { w: 300, h: 240, tema: "papel" })}</div><div><h3>${i + 1}. ${esc(c.m.nome)}</h3><div style="font-size:9pt">${c.formulas.map(esc).join("<br>")}</div></div></div>`; }).join("")}
     <div class="rodape">Feito com RMD Orça-Vidros · sistema RMD</div></div>`);
   }
 
@@ -1203,7 +1252,7 @@
     catch (e) { aviso("Não deu para gerar o PDF agora. Tente de novo com internet."); }
   }
   function textoCurto(o) {
-    const t = C.totalOrcamento(o, aj()), e = aj().empresa;
+    const t = C.totalOrcamento(o, ajDe(o)), e = aj().empresa;
     return `Olá${o.cliente.nome ? ", " + o.cliente.nome.split(" ")[0] : ""}! Segue o orçamento nº ${o.num} da ${e.nome}, com o desenho de cada peça. Total: ${R$(t.total)}.`;
   }
 
@@ -1657,6 +1706,7 @@
     const rod = app.querySelector(".rodape-fixo"); if (rod) document.body.appendChild(rod);
     caber();
     if ($("#tempo")) buscarTempo();
+    if (/^(ver|orc)$/.test(h[0])) fabCarregar(false);
     if ($("#palco")) { carrossel(); redeBuscar(false); } else clearTimeout(carr.t);
     if (h[0] === "avisos" && redeLigada()) redeBuscar(false);
     if (h[0] === "conversa" && redeLigada()) { document.body.classList.add("em-conversa"); chatPoll(h[1]); } else { document.body.classList.remove("em-conversa"); chatParar(); }
@@ -1713,6 +1763,13 @@
   }
 
   const ACOES = {
+    usarFab(el) {
+      const o = orc(location.hash.split("/")[1]); if (!o) return;
+      const cod = el.dataset.cod || "";
+      if (cod) { o.precoFab = cod; if (aj().dev.modulos.tempera) o.redeFab = cod; aviso("Orçamento com o preço da " + ((fabDe(cod) || {}).nome || "fábrica") + "."); }
+      else { delete o.precoFab; aviso("Orçamento com os seus preços."); }
+      salvar(); render();
+    },
     eqDeNovo() { eqStatus = null; EQ.msg = ""; render(); },
     eqSincAgora() { aviso("Sincronizando…"); eqSincronizar(false).then(() => aviso(EQ.estado === "ok" ? "Tudo certo na nuvem da empresa." : EQ.estado === "offline" ? "Sem internet: fica guardado aqui e sobe quando voltar." : "Não deu para sincronizar agora.")); },
     async eqSair() {
@@ -1837,7 +1894,7 @@
     const el = ev.target; if (!el.dataset || !el.dataset.alvo) return;
     let v = el.value; if (el.dataset.num) { v = el.value === "" ? null : parseFloat(String(el.value).replace(",", ".")); if (v !== null && isNaN(v)) return; }
     const alvo = el.dataset.alvo;
-    if (alvo === "orc") { const o = orc(location.hash.split("/")[1]); setCaminho(o, el.dataset.campo, v); salvar(); const t = $("#totOrc"); if (t) t.textContent = R$(C.totalOrcamento(o, aj()).total); }
+    if (alvo === "orc") { const o = orc(location.hash.split("/")[1]); setCaminho(o, el.dataset.campo, v); salvar(); const t = $("#totOrc"); if (t) t.textContent = R$(C.totalOrcamento(o, ajDe(o)).total); }
     else if (alvo === "peca" && ctxPeca) { setCaminho(ctxPeca.p, el.dataset.campo, v == null ? 0 : v); salvar(); atualizarPainel(); }
     else if (alvo === "aj") { setCaminho(aj(), el.dataset.campo, v); salvar(); if (/^empresa\.nome|^dev\.nomeApp/.test(el.dataset.campo)) { const b = $(".topo .nomes b"); if (b) b.textContent = aj().empresa.nome; } }
     else if (alvo === "os") { const o = orc(location.hash.split("/")[1]); setCaminho(garantirOS(o), el.dataset.campo, v); salvar(); }

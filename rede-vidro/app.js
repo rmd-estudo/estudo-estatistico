@@ -1,7 +1,7 @@
 /* RMD Rede Vidro · Portal da fábrica / distribuidora */
 (function () {
   "use strict";
-  const VERSAO = 5;
+  const VERSAO = 6;
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
   const ZAP_RMD = "5579988653766";
   const GUARDA = "rede_sessao";
@@ -35,6 +35,7 @@
     relatorios: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>',
     enviar: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>',
+    tabela: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg>',
     empresa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     menu: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
     sair: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
@@ -108,7 +109,7 @@
       ${S.menu ? '<div class="veu" data-acao="menu"></div>' : ""}
       <nav class="menu ${S.menu ? "aberto" : ""}" aria-label="Menu">
         <div class="marca"><img src="icones/icone-192.png" alt=""><div><b>RMD <span>Rede Vidro</span></b><small>${esc(!S.ator || S.ator.papel === "dono" ? "Responsável pela empresa" : S.ator.nome + " · " + (S.ator.papel === "supervisor" ? "supervisor" : "atendente"))}</small></div></div>
-        ${item("painel", "Painel")}${item("chat", "Atendimento")}${item("pedidos", "Pedidos de produção")}${chefe() ? item("avisos", "Avisos e promoções") + item("equipe", "Equipe e filas") + item("respostas", "Respostas e robô") + item("relatorios", "Relatórios") : ""}${item("empresa", dono() ? "Minha empresa" : "Minha senha e tema")}
+        ${item("painel", "Painel")}${item("chat", "Atendimento")}${item("pedidos", "Pedidos de produção")}${chefe() ? item("avisos", "Avisos e promoções") + item("equipe", "Equipe e filas") + item("respostas", "Respostas e robô") + item("relatorios", "Relatórios") + item("tabela", "Tabela de preços") : ""}${item("empresa", dono() ? "Minha empresa" : "Minha senha e tema")}
         <button class="item-menu" data-acao="sair">${IC.sair}<span>Sair</span></button>
         <div class="rodape"><span class="versao">Versão ${VERSAO}</span></div>
       </nav>
@@ -560,6 +561,51 @@
     });
   }
 
+  /* ---------- tabela de preços (12/12/2026) ----------
+     Os vidraceiros do Orça-Vidros NÃO veem esta tabela: o aplicativo deles usa estes preços para calcular o orçamento
+     com a margem e a mão de obra de cada vidraceiro e mostra só o total do orçamento nesta empresa. */
+  const fmtV = (v) => v == null || v === "" ? "" : String(v).replace(".", ",");
+  async function telaTabela() {
+    casca(carregando());
+    try { S.tab = await comToken("rede_tabela_ler"); } catch (e) { if (e.message !== "__sessao") casca(`<div class="cartao"><p class="dica">${esc(e.message)}</p></div>`); return; }
+    if (S.tela !== "tabela") return;
+    const D = window.OV_DADOS, base = (D && D.AJUSTES_INICIAIS.precos) || {}, t = S.tab.tabela || {}, sug = !S.tab.tabela, pode = S.tab.pode_editar;
+    const val = (g, k) => { const v = g ? (t[g] || {})[k] : t[k]; return v != null ? v : (g ? (base[g] || {})[k] : base[k]); };
+    const campo = (g, k, rot, suf) => `<label class="campo tab-campo"><span>${esc(rot)}</span><span class="tab-in"><input data-g="${g || ""}" data-k="${esc(k)}" inputmode="decimal" value="${fmtV(val(g, k))}" ${pode ? "" : "disabled"}><small>${suf}</small></span></label>`;
+    const sec = (tit, ajuda, html, aberto) => `<details class="cartao tab-sec" ${aberto ? "open" : ""}><summary><h2 style="margin:0">${tit}</h2></summary><p class="dica" style="margin:8px 0 12px">${ajuda}</p><div class="tab-grade">${html}</div></details>`;
+    const vidros = (D ? D.VIDROS : []).map((v) => v.esp.map((e) => campo("vidro", v.id + "-" + e, v.nome + " " + e + " mm", "R$/m²")).join("")).join("");
+    const cores = (D ? D.CORES : []).map((c) => campo("corAdicional", c.id, c.nome, "% a mais")).join("");
+    const kits = {}; (D ? D.MODELOS : []).forEach((m) => { (kits[m.kit] = kits[m.kit] || []).push(m.nome); });
+    const kitsH = Object.keys(kits).filter((k) => k !== "kitNenhum").map((k) => campo("kit", k, kits[k].slice(0, 2).join(" / ") + (kits[k].length > 2 ? "…" : ""), "R$ o conjunto")).join("");
+    const pux = (D ? D.PUXADORES : []).filter((p) => p.id !== "nenhum").map((p) => campo("puxador", p.id, p.nome, "R$ un")).join("");
+    const acs = (D ? D.ACESSORIOS : []).map((a) => campo("acessorio", a.id, a.nome, "R$ / " + a.un)).join("");
+    casca(`<div class="cartao" style="margin-bottom:16px"><h2>💲 Tabela de preços para os vidraceiros</h2>
+      <p class="dica">Coloque o preço que <b>a sua empresa cobra do vidraceiro</b>. Quando um vidraceiro faz um orçamento no RMD Orça-Vidros, o aplicativo calcula com estes preços, soma a margem e a mão de obra dele e mostra o total do orçamento na sua empresa ao lado das outras. <b>O vidraceiro não vê esta tabela</b>, só o resultado.</p>
+      ${sug ? '<div class="faixa info" style="margin-top:12px"><span>Estes são valores sugeridos (médias de Aracaju). Ajuste para os seus e salve: só depois de salvar a sua empresa aparece para os vidraceiros.</span></div>' : `<p class="dica" style="margin-top:10px">✔ Tabela no ar desde ${horaBR(S.tab.tabela_em)}.</p>`}
+      ${pode ? "" : '<p class="dica" style="margin-top:10px">Só o responsável pela empresa muda a tabela.</p>'}</div>
+      <form id="fTab" style="display:flex;flex-direction:column;gap:14px">
+      ${sec("🪟 Vidros", "Preço do m² de cada vidro (incolor). Inclui o corte e a têmpera quando for temperado.", vidros, true)}
+      ${sec("🎨 Cor do vidro", "Quanto a mais no m² por cor (em %).", cores)}
+      ${sec("🔩 Kits e ferragens", "Preço do conjunto de perfis e acessórios de cada modelo.", kitsH)}
+      ${sec("✋ Puxadores", "Preço de cada puxador.", pux)}
+      ${sec("🧰 Acessórios e peças", "Preço de cada acessório e peça de reposição.", acs)}
+      ${sec("📐 Acabamento de borda", "Preço por metro de borda.", campo("", "lapidacaoMetro", "Lapidação", "R$/m") + campo("", "bisoteMetro", "Bisotê", "R$/m"))}
+      ${pode ? '<div class="tab-salvar"><button class="btn forte">Salvar a tabela</button></div>' : ""}
+      </form>`);
+    const f = $("#fTab");
+    if (pode) f.addEventListener("submit", async (ev) => {
+      ev.preventDefault(); const b = f.querySelector(".tab-salvar .btn"); b.disabled = true;
+      const nova = {};
+      f.querySelectorAll("input[data-k]").forEach((i) => {
+        const v = i.value.trim() === "" ? null : Number(i.value.replace(/\./g, "").replace(",", "."));
+        if (v == null || !isFinite(v) || v < 0) return;
+        if (i.dataset.g) { (nova[i.dataset.g] = nova[i.dataset.g] || {})[i.dataset.k] = v; } else nova[i.dataset.k] = v;
+      });
+      try { await comToken("rede_tabela_salvar", { p_tabela: nova }); toast("Tabela salva. Já vale para os orçamentos dos vidraceiros."); telaTabela(); }
+      catch (e) { b.disabled = false; if (e.message !== "__sessao") toast(e.message); }
+    });
+  }
+
   /* ---------- janela de confirmação ---------- */
   function confirmar(titulo, texto, botao) {
     return new Promise((ok) => {
@@ -602,11 +648,11 @@
   function render() {
     if (!S.token) return telaEntrada();
     const h = (location.hash || "#painel").slice(1);
-    S.tela = ["painel", "avisos", "pedidos", "chat", "equipe", "respostas", "relatorios", "empresa"].includes(h) ? h : "painel";
-    if (!chefe() && ["avisos", "equipe", "respostas", "relatorios"].includes(S.tela)) S.tela = "chat";
+    S.tela = ["painel", "avisos", "pedidos", "chat", "equipe", "respostas", "relatorios", "empresa", "tabela"].includes(h) ? h : "painel";
+    if (!chefe() && ["avisos", "equipe", "respostas", "relatorios", "tabela"].includes(S.tela)) S.tela = "chat";
     if (S.tela !== "avisos") S.form = null;
     if (S.tela !== "chat") { clearInterval(S.tChat); clearInterval(S.tLista); }
-    ({ painel: telaPainel, avisos: telaAvisos, pedidos: telaPedidos, chat: telaChat, equipe: telaEquipe, respostas: telaRespostas, relatorios: telaRelatorios, empresa: telaEmpresa })[S.tela]();
+    ({ painel: telaPainel, avisos: telaAvisos, pedidos: telaPedidos, chat: telaChat, equipe: telaEquipe, respostas: telaRespostas, relatorios: telaRelatorios, empresa: telaEmpresa, tabela: telaTabela })[S.tela]();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", () => { S.menu = false; render(); });

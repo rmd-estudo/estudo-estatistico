@@ -265,3 +265,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .abas { flex-direction: row; flex-wrap: wrap; }
 }
 .conv-btns { flex-basis: 100%; }
+
+/* 12/12/2026 — tabela de preços */
+.tab-sec summary { cursor: pointer; list-style: none; display: flex; align-items: center; }
+.tab-sec summary::-webkit-details-marker { display: none; }
+.tab-sec summary::after { content: "▾"; margin-left: auto; color: var(--suave); }
+.tab-sec[open] summary::after { content: "▴"; }
+.tab-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 14px; }
+.tab-campo { margin-bottom: 8px; }
+.tab-in { display: flex; align-items: center; gap: 8px; }
+.tab-in input { flex: 1; min-width: 0; }
+.tab-in small { color: var(--suave); font-weight: 500; white-space: nowrap; }
+.tab-salvar { position: sticky; bottom: 12px; z-index: 3; display: flex; justify-content: flex-end; }
+.tab-salvar .btn { min-width: 220px; box-shadow: 0 0 26px rgba(94, 231, 255, .45); }
