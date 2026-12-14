@@ -1,6 +1,6 @@
 // Gerado automaticamente pelo computador. Não edite à mão.
-window.DADOS_GERADO = "14/12/2026 01:07";
-window.DADOS_AVISO = "Tudo em dia. Último concurso da CAIXA: 3097.";
+window.DADOS_GERADO = "14/12/2026 02:07";
+window.DADOS_AVISO = "1 sorteio(s) novo(s) adicionado(s). Último: concurso 3098.";
 window.DADOS_BASE = [
 [1,"1996-03-11",4,5,30,33,41,52],
 [2,"1996-03-18",9,37,39,41,43,49],
@@ -3098,5 +3098,6 @@ window.DADOS_BASE = [
 [3094,"2026-12-03",1,9,17,22,28,53],
 [3095,"2026-12-06",33,36,44,46,47,60],
 [3096,"2026-12-08",28,30,36,44,53,59],
-[3097,"2026-12-10",8,12,33,37,39,60]
+[3097,"2026-12-10",8,12,33,37,39,60],
+[3098,"2026-12-13",14,16,25,33,34,35]
 ];
