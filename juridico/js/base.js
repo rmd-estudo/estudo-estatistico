@@ -8,7 +8,7 @@
     url: "https://cxzzutbijljjteapowuv.supabase.co",
     chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy",
     zapRMD: "5579988653766",
-    versao: "1.0.0",
+    versao: "1.1.0",
     portal: location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "") + "cliente.html",
   };
   const $ = (A.$ = (s, r) => (r || document).querySelector(s));
@@ -40,6 +40,8 @@
     olho: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     escudo: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
     balanca: '<path d="M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6zM8 21h8"/>',
+    grafico: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    livro: '<path d="M4 4h7a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-7a3 3 0 00-3 3"/><path d="M20 4v14h-6"/>',
   };
   A.ico = (n, cor) => `<svg viewBox="0 0 24 24" fill="none" stroke="${cor || "currentColor"}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ""}</svg>`;
 
@@ -246,9 +248,10 @@
     ["radar", "Radar do dia"], ["processos", "Processos"], ["intimacoes", "Intimações (DJEN)"], ["prazos", "Prazos"], ["agenda", "Agenda"],
     ["tarefas", "Tarefas"], ["clientes", "Clientes e contatos"], ["atendimento", "Atendimento e triagem"], ["pecas", "Peças com IA"],
     ["calculos", "Cálculos"], ["documentos", "Documentos"], ["financeiro", "Financeiro"], ["gravacoes", "Gravações"], ["assistente", "Assistente IA"],
+    ["horas", "Controle de horas"], ["relatorios", "Relatórios"], ["datajud", "Andamentos automáticos (DataJud)"],
   ];
   // tipos de dado que cada módulo protege (permissão por pessoa = a nuvem nem manda esses dados)
-  A.TIPOS_MODULO = { financeiro: ["financeiro"], gravacoes: ["gravacao"], documentos: ["documento"], pecas: ["peca"] };
+  A.TIPOS_MODULO = { financeiro: ["financeiro"], gravacoes: ["gravacao"], documentos: ["documento"], pecas: ["peca"], horas: ["hora"] };
   A.modAtivo = function (m) {
     const dev = (A.aj().dev || {}).modulos || {};
     if (dev[m] === false) return false;
@@ -272,6 +275,7 @@
     ["prazos", "#prazos", "prazo", "Prazos"], ["agenda", "#agenda", "agenda", "Agenda"], ["tarefas", "#tarefas", "tarefa", "Tarefas"],
     ["clientes", "#clientes", "cliente", "Clientes e contatos"], ["atendimento", "#atendimento", "zap", "Atendimento e triagem"], ["pecas", "#pecas", "peca", "Peças com IA"],
     ["calculos", "#calculos", "calculo", "Cálculos"], ["documentos", "#documentos", "doc", "Documentos"], ["financeiro", "#financeiro", "dinheiro", "Financeiro"],
+    ["horas", "#horas", "prazo", "Controle de horas"], ["relatorios", "#relatorios", "grafico", "Relatórios"],
     ["gravacoes", "#gravacoes", "microfone", "Gravações"], ["assistente", "#assistente", "ia", "Assistente IA"],
   ];
   A.contadores = function () {
@@ -350,6 +354,7 @@
   function telaParada() {
     return `<div class="entrada"><div class="cartao" style="text-align:center"><div class="logo" style="margin:0 auto 12px;width:56px;height:56px">${A.ico("balanca", "var(--sobre-acento)")}</div>
       <h1>${esc(A.nomeApp())} parado</h1><p class="suave">O teste grátis terminou ou a licença deste escritório está bloqueada. Seus dados continuam guardados. Para liberar, fale com a RMD.</p>
+      <p class="mini suave">Planos: Solo R$ 129,90 (2 aparelhos) · Escritório R$ 219,90 (5) · Banca R$ 389,90 (10) por mês.</p>
       <div class="linha-btns" style="justify-content:center"><button class="btn zap" data-acao="zapRMD">Falar com a RMD no WhatsApp</button><button class="btn" data-acao="conferirLic">Já paguei: conferir de novo</button></div></div></div>`;
   }
   A.ACOES.zapRMD = () => A.zap(CFG.zapRMD, "Olá! Quero liberar o " + A.nomeApp() + " (código " + A.lic() + ").");
@@ -528,6 +533,8 @@
     </div><div class="estreita">
       <div class="cartao"><h2>Cópia de segurança</h2><p class="mini suave">Tudo já fica guardado na nuvem e no aparelho. Se quiser, baixe uma cópia completa (JSON) ou importe clientes de uma planilha (CSV).</p>
         <div class="linha-btns"><button class="btn" data-acao="backup">Baixar cópia</button>${dono ? '<label class="btn">Restaurar cópia<input type="file" accept=".json" data-acao-arquivo="restaurar" hidden></label><label class="btn">Importar planilha CSV<input type="file" accept=".csv,text/csv" data-acao-arquivo="csv" hidden></label>' : ""}</div></div>
+      <div class="cartao"><h2>Avisos neste aparelho</h2><p class="mini suave">Uma vez por dia o aparelho avisa os prazos que vencem hoje ou amanhã, as audiências do dia e as intimações novas.</p>${localStorage.getItem("rmd_jur_avisos") === "1" && window.Notification && Notification.permission === "granted" ? '<p class="ok mini">Avisos ligados.</p>' : '<button class="btn contorno" data-acao="ligarAvisos">Ligar avisos</button>'}</div>
+      <div class="cartao"><h2>Valor da hora</h2><form data-form="valorHora" style="display:flex;gap:8px"><input class="caixa" name="v" inputmode="decimal" value="${a.valorHora ? String(a.valorHora).replace(".", ",") : ""}" placeholder="R$ por hora" ${dono ? "" : "disabled"}>${dono ? '<button class="btn">Salvar</button>' : ""}</form><p class="mini fraco">Usado no Controle de horas.</p></div>
       <div class="cartao"><h2>${A.ico("escudo")} Privacidade (LGPD)</h2><p class="mini suave">Processos marcados como "segredo de justiça" nunca aparecem no portal do cliente nem vão para a inteligência artificial. Cada cliente pode receber a cópia dos dados dele (botão na ficha do cliente).</p></div>
       <div class="cartao"><h2>Conta</h2><div class="linha-btns"><a class="btn" href="#equipe">Equipe</a><a class="btn" href="#senha">Trocar senha</a><button class="btn perigo" data-acao="sair">Sair</button></div></div>
       <a class="cartao" href="#dev" style="text-decoration:none;color:inherit;display:block"><h2>Desenvolvedor RMD</h2><p class="mini suave">Área técnica da RMD (com senha).</p></a>
@@ -536,6 +543,7 @@
   };
   A.ACOES.tema = (b) => { if (S.usuario && S.usuario.papel === "dono") A.salvarAjustes({ tema: b.dataset.t }); else { localStorage.setItem("rmd_jur_tema", b.dataset.t); document.body.dataset.tema = b.dataset.t; } A.render(); };
   A.FORMS.empresa = (f, d) => { const e = Object.assign({}, A.aj().empresa || {}, d); A.salvarAjustes({ empresa: e }); A.aviso("Salvo."); A.render(); };
+  A.FORMS.valorHora = (f, d) => { A.salvarAjustes({ valorHora: N.lerDinheiro(d.v) }); A.aviso("Salvo."); };
   A.FORMS.addOab = (f, d) => {
     const e = Object.assign({}, A.aj().empresa || {});
     e.oabs = (e.oabs || []).concat([{ numero: N.soDigitos(d.numero), uf: String(d.uf).toUpperCase(), nome: d.nome }]);

@@ -215,10 +215,10 @@
   A.TELAS.pecas = function (sub, procId) {
     if (sub === "nova") return telaNovaPeca(procId);
     const l = A.lista("peca").sort((a, b) => String(b.atualizado).localeCompare(String(a.atualizado)));
-    return A.topo("Peças com IA", null, `<a class="btn forte" href="#pecas/nova">+ Nova peça</a>`) +
+    return A.topo("Peças com IA", null, `<a class="btn" href="#modelos">Meus modelos</a><a class="btn forte" href="#pecas/nova">+ Nova peça</a>`) +
       `<div class="colunas"><div class="larga"><div class="lista">${l.map((x) => `<a class="item" href="#peca/${x.id}"><div class="meio"><b>${esc(x.titulo)}</b><div class="mini">${esc([x.modelo, A.procTitulo(A.doc("processo", x.processoId)), A.nomeCliente(x.clienteId), N.dataBr(String(x.atualizado).slice(0, 10))].filter(Boolean).join(" · "))}${x.paraAssinar ? (x.assinatura ? ' · <span class="ok">assinado</span>' : " · aguardando assinatura") : ""}</div></div></a>`).join("") || '<div class="vazio">Nenhuma peça. Crie com IA ou use um modelo pronto.</div>'}</div></div>
       <aside class="estreita"><section class="cartao"><h2>Modelos prontos (sem IA)</h2><p class="mini suave">Preenchidos com os dados do cliente e do escritório.</p><div class="linha-btns">${A.MODELOS.map((m) => `<button class="btn peq" data-acao="modeloEscolher" data-m="${m.id}">${esc(m.nome)}</button>`).join("")}</div></section>
-      <section class="cartao"><h2>${A.ico("escudo")} Conferência de citações</h2><p class="mini suave">Toda lei ou jurisprudência citada pela IA vem marcada [CONFERIR]. A peça só fica "pronta" quando você confere todas.</p></section></aside></div>`;
+      ${A.blocoJuris("")}<section class="cartao"><h2>${A.ico("escudo")} Conferência de citações</h2><p class="mini suave">Toda lei ou jurisprudência citada pela IA vem marcada [CONFERIR]. A peça só fica "pronta" quando você confere todas.</p></section></aside></div>`;
   };
   A.ACOES.modeloEscolher = (b) => {
     A.janela(`<h2>Para qual cliente?</h2><select class="caixa" id="mCli">${A.opcoesCliente()}</select><button class="btn forte cheio" style="margin-top:10px" id="mOk">Criar</button>`, (f) => {
@@ -247,7 +247,7 @@
     if (!x) return A.topo("Peça não encontrada", "#pecas");
     const conferir = (String(x.texto || "").match(/\[CONFERIR\]/g) || []).length, preencher = (String(x.texto || "").match(/\[PREENCHER[^\]]*\]|\[[A-ZÇÃÕÉÊÍÓÚ ]{3,}\]/g) || []).length;
     const an = x.analise;
-    return A.topo(x.titulo, x.processoId ? "#processo/" + x.processoId + "/arquivos" : "#pecas", `<button class="btn" data-acao="imprimirPeca" data-id="${x.id}">Imprimir / PDF</button><button class="btn" data-acao="copiarPeca" data-id="${x.id}">Copiar</button>`) +
+    return A.topo(x.titulo, x.processoId ? "#processo/" + x.processoId + "/arquivos" : "#pecas", `<button class="btn" data-acao="salvarComoModelo" data-id="${x.id}">Salvar como modelo</button><button class="btn" data-acao="imprimirPeca" data-id="${x.id}">Imprimir / PDF</button><button class="btn" data-acao="copiarPeca" data-id="${x.id}">Copiar</button>`) +
       `<div class="colunas"><div class="larga"><section class="cartao">
         <input class="caixa" data-campo-peca="titulo" data-id="${x.id}" value="${esc(x.titulo)}" style="font-weight:600;margin-bottom:10px">
         <textarea class="caixa peca-texto" id="pecaTexto" data-campo-peca="texto" data-id="${x.id}" ${x.assinatura ? "readonly" : ""}>${esc(x.texto || "")}</textarea>
@@ -260,6 +260,7 @@
         <section class="cartao"><h2>Ligações</h2><label class="campo">Processo<select class="caixa" data-campo-peca="processoId" data-id="${x.id}">${A.opcoesProcesso(x.processoId)}</select></label><label class="campo">Cliente<select class="caixa" data-campo-peca="clienteId" data-id="${x.id}">${A.opcoesCliente(x.clienteId)}</select></label></section>
         <section class="cartao"><h2>Assinatura do cliente</h2><p class="mini suave">Assinatura eletrônica simples (Lei 14.063/2020): o cliente lê no portal, confirma nome e CPF, e o sistema guarda data, hora e a impressão digital (SHA-256) do texto.</p>
           ${x.assinatura ? '<p class="ok">Assinado.</p>' : x.paraAssinar ? `<p class="aviso-t mini">Aguardando o cliente assinar no portal.</p><button class="btn peq" data-acao="paraAssinar" data-id="${x.id}">Cancelar pedido</button>` : `<button class="btn contorno" data-acao="paraAssinar" data-id="${x.id}" ${x.clienteId ? "" : "disabled"}>Pedir assinatura no portal</button>${x.clienteId ? "" : '<p class="mini fraco">Ligue a peça a um cliente.</p>'}`}</section>
+        ${A.blocoJuris("")}
         <button class="btn peq perigo" data-acao="apagarPeca" data-id="${x.id}">Apagar peça</button>
       </aside></div>`;
   };
@@ -518,7 +519,7 @@
     const conv = A.S.conversa || [];
     return A.topo("Assistente IA") + `<div class="colunas"><div class="larga"><section class="cartao"><div class="conversa" id="convIA">${conv.map((m) => `<div class="balao ${m.eu ? "meu" : "dele ia"}">${esc(m.t)}</div>`).join("") || '<p class="suave">Pergunte sobre um caso, peça uma tese, um roteiro de audiência, perguntas para testemunha, um e-mail ao cliente… Escolha um processo para a IA usar o contexto dele.</p>'}</div>
       <form data-form="perguntaIA" style="margin-top:12px"><label class="campo">Usar o contexto do processo<select class="caixa" name="processoId">${A.opcoesProcesso(A.S.ctxIA)}</select></label><textarea class="caixa" name="texto" required placeholder="Sua pergunta"></textarea><div class="linha-btns" style="margin-top:8px"><button class="btn forte">${A.ico("ia")} Perguntar</button>${conv.length ? '<button type="button" class="btn" data-acao="limparIA">Nova conversa</button>' : ""}</div></form>
-      <p class="mini fraco">Respostas da IA podem ter erros, principalmente em leis e julgados: sempre confira na fonte oficial. Processos em segredo de justiça nunca são enviados.</p></section></div></div>`;
+      <p class="mini fraco">Respostas da IA podem ter erros, principalmente em leis e julgados: sempre confira na fonte oficial. Processos em segredo de justiça nunca são enviados.</p></section></div><aside class="estreita">${A.blocoJuris("")}</aside></div>`;
   };
   A.FORMS.perguntaIA = (f, d) => A.ocupado(f.querySelector("button"), async () => {
     A.S.ctxIA = d.processoId; const p = A.doc("processo", d.processoId);
