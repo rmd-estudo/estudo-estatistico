@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const CFG = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = "1.0.0";
+  const VERSAO = "1.1.0";
   const $app = document.getElementById("app");
   const E = { tela: "painel", dados: null, carregando: false, filtro: "pendentes", erro: "" };
 
@@ -45,6 +45,7 @@
   const NOMES = {
     senha_errada: "Senha errada", forca_bruta: "Ataque de força bruta bloqueado", ip_bloqueado: "Endereço bloqueado tentou de novo",
     aparelho_novo: "Entrada de aparelho novo", fora_horario: "Entrada fora do horário", site_fora: "Site fora do ar", site_volta: "Site voltou",
+    acesso_negado: "Acesso negado (código ou chave errada)", conta_nova: "Conta nova criada", erro_sistema: "Erro em um sistema",
   };
   const NIVEL = { critico: "CRÍTICO", atencao: "ATENÇÃO", info: "INFO" };
   const ICO = {
@@ -178,7 +179,7 @@
   const chk = (ok, bom, ruim) => `<div class="item"><span>${esc(ok ? bom : ruim)}</span><b class="${ok ? "ok-t" : "av-t"}">${ok ? "✓" : "!"}</b></div>`;
   function tabelaSistemas(d) {
     const linhas = d.por_sistema.map((s) => `<tr><td>${esc(s.app)}</td><td class="${s.senhas >= 10 ? "av-t" : ""}">${s.senhas}</td><td>${s.bloqueios}</td><td>${s.aparelhos}</td><td class="${s.criticos ? "er-t" : "ok-t"}">${s.criticos ? "C" : s.senhas >= 10 ? "B" : "A"}</td></tr>`).join("");
-    return `<section class="cartao"><h2>Por sistema (7 dias)</h2>${linhas ? `<div class="tabela"><table><thead><tr><th>Sistema</th><th>Senhas erradas</th><th>Bloqueios</th><th>Aparelhos novos</th><th>Nota</th></tr></thead><tbody>${linhas}</tbody></table></div>` : `<div class="vazio">Ligados ao Sentinela: RMD Jurídico e Orça-Vidros. Ainda sem tentativas nos últimos 7 dias.</div>`}</section>`;
+    return `<section class="cartao"><h2>Por sistema (7 dias)</h2>${linhas ? `<div class="tabela"><table><thead><tr><th>Sistema</th><th>Senhas erradas</th><th>Bloqueios</th><th>Aparelhos novos</th><th>Nota</th></tr></thead><tbody>${linhas}</tbody></table></div>` : `<div class="vazio">Todos os sistemas da RMD estão ligados ao Sentinela. Nenhuma tentativa nos últimos 7 dias.</div>`}</section>`;
   }
   function telaAlertas(d) {
     const f = E.filtro;
@@ -203,9 +204,12 @@
     return `${tabelaSistemas(d)}
     <section class="cartao"><h2>Sites e nuvem</h2><div class="tabela"><table><thead><tr><th>Site</th><th>Situação</th><th>Resposta</th><th>Verificado</th></tr></thead><tbody>${sites}</tbody></table></div></section>
     <section class="cartao"><h2>Sistemas ligados ao Sentinela</h2><div class="lista">
-      ${regraLinha("RMD Jurídico: senhas erradas, força bruta, aparelho novo, horário", true)}
-      ${regraLinha("Orça-Vidros: senhas erradas, força bruta, aparelho novo, horário", true)}
-      ${regraLinha("Erros de todos os sistemas (registro central)", true)}
+      ${regraLinha("RMD Jurídico, Orça-Vidros e Rede Vidro: senha errada, força bruta com bloqueio, aparelho novo, horário", true)}
+      ${regraLinha("AudioLab, NeuroTrilha, Obra 360 e cópias do Atendimento/Church: código ou chave errada, com bloqueio", true)}
+      ${regraLinha("Contas de e-mail (BETA/ALFA, Aterrisse, Pede Sul, NeuroTrilha, PontoFace): aparelho novo, horário, conta nova", true)}
+      ${regraLinha("RMD Vendas Auto: senha errada e trava do painel", true)}
+      ${regraLinha("Erros de todos os sistemas (Aterrisse, Pede Sul, NeuroTrilha e registro central)", true)}
+      ${regraLinha("Sites, aplicativos e funções da nuvem no ar (a cada 5 minutos)", true)}
     </div></section>`;
   }
   function telaDev(d) {

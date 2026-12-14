@@ -1,5 +1,5 @@
 /* RMD Sentinela: sempre busca a versão nova com internet; sem internet, usa a cópia guardada. Recebe os avisos (push). */
-const CACHE = "rmd-sentinela-1";
+const CACHE = "rmd-sentinela-2";
 const ARQ = ["./", "index.html", "estilo.css", "app.js", "manifest.webmanifest", "icones/icone-192.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQ).catch(() => {}))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ns) => Promise.all(ns.filter((n) => n.startsWith("rmd-sentinela-") && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())); });
