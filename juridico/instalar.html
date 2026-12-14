@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Instalar o RMD Jurídico</title>
+<meta name="description" content="Instale o RMD Jurídico no computador ou no celular: processos, intimações, prazos, peças com IA e portal do cliente.">
+<meta name="theme-color" content="#070B16">
+<meta property="og:title" content="RMD Jurídico — instalar no computador ou no celular">
+<meta property="og:description" content="Gestão completa para escritórios de advocacia.">
+<meta property="og:image" content="https://rmd-estudo.github.io/estudo-estatistico/juridico/icones/icone-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root { --fundo: #070B16; --card: #0E1B38; --borda: #1F3463; --borda2: #2B4A86; --texto: #E8F1FF; --suave: #9DB0D0; --acento: #5EE7FF; --ok: #34E89E; --alerta: #FFB547; --brilho: rgba(94, 231, 255, .40); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #12224A 0%, var(--fundo) 60%); color: var(--texto); font-family: Inter, system-ui, sans-serif; min-height: 100vh; }
+  main { max-width: 640px; margin: 0 auto; padding: 30px 18px 48px; text-align: center; }
+  .icone { width: 96px; height: 96px; border-radius: 24px; box-shadow: 0 0 40px var(--brilho); }
+  .selo { font-size: 12px; letter-spacing: .14em; color: var(--acento); margin: 16px 0 6px; font-weight: 700; }
+  h1 { font-family: "Space Grotesk", Inter, sans-serif; font-size: 28px; margin: 0 0 8px; }
+  h2 { font-family: "Space Grotesk", Inter, sans-serif; font-size: 20px; margin: 0 0 10px; }
+  p { color: var(--suave); line-height: 1.55; margin: 0 0 12px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border-radius: 16px; border: 1px solid var(--borda2); background: var(--card); color: var(--texto); font: 700 17px Inter, sans-serif; text-decoration: none; cursor: pointer; margin-top: 12px; position: relative; overflow: hidden; transition: transform .15s, box-shadow .2s; }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 0 24px var(--brilho); }
+  .btn.forte { background: linear-gradient(135deg, #5FE3FF, #7B6CFF); color: #04122B; border: 0; box-shadow: 0 0 30px var(--brilho); }
+  .btn.forte::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-100%); animation: brilho 3s infinite; }
+  @keyframes brilho { 60%, 100% { transform: translateX(100%); } }
+  .btn.verde { background: linear-gradient(135deg, #34E89E, #13B97A); color: #04122B; border: 0; }
+  .escolha { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 18px; }
+  @media (min-width: 560px) { .escolha { grid-template-columns: 1fr 1fr; } }
+  .op { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 14px; border-radius: 20px; border: 2px solid var(--borda2); background: rgba(14, 27, 56, .9); color: var(--texto); font: inherit; cursor: pointer; transition: transform .15s, box-shadow .2s, border-color .2s; }
+  .op:hover, .op.sug { border-color: var(--acento); box-shadow: 0 0 26px var(--brilho); }
+  .op:hover { transform: translateY(-2px); }
+  .op .ic { font-size: 46px; line-height: 1; }
+  .op b { font: 700 19px "Space Grotesk", Inter, sans-serif; }
+  .op span { font-size: 13px; color: var(--suave); }
+  .op em { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #04122B; background: var(--acento); border-radius: 99px; padding: 3px 10px; }
+  .card { background: rgba(14, 27, 56, .9); border: 1px solid var(--borda); border-radius: 20px; padding: 18px; margin-top: 18px; text-align: left; }
+  ol { margin: 0; padding-left: 20px; color: var(--texto); line-height: 1.7; }
+  ol b { color: var(--acento); }
+  .vaga { border-radius: 14px; padding: 12px 14px; margin-top: 14px; font-size: 14px; text-align: left; border: 1px solid var(--borda); }
+  .vaga.ok { border-color: rgba(52, 232, 158, .6); color: var(--ok); }
+  .vaga.cheio { border-color: rgba(255, 181, 71, .7); color: var(--alerta); }
+  .qr { background: #fff; border-radius: 16px; padding: 12px; width: 216px; margin: 12px auto 4px; }
+  .link { word-break: break-all; font-size: 13px; color: var(--acento); }
+  .voltar { background: none; border: 0; color: var(--acento); font: 600 15px Inter, sans-serif; cursor: pointer; margin-top: 14px; }
+  .esconde { display: none !important; }
+  footer { margin-top: 28px; font-size: 12px; color: var(--suave); }
+  @media (prefers-reduced-motion: reduce) { .btn.forte::after { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <img class="icone" src="icones/icone-512.png" alt="">
+  <div class="selo">RMD JURÍDICO</div>
+  <h1>Onde você vai usar?</h1>
+  <p>Processos, intimações do DJEN, prazos, peças com IA e portal do cliente. Escolha o aparelho e o sistema certo é instalado.</p>
+  <div id="vaga" class="vaga esconde"></div>
+
+  <div id="ja" class="card esconde" style="text-align:center"><b style="color:var(--ok)">✔ O RMD Jurídico já está instalado neste aparelho.</b><a class="btn verde" id="abrirJa" href="index.html">Abrir o RMD JurídicoVidros</a></div>
+
+  <section id="passo1">
+    <div class="escolha">
+      <button type="button" class="op" data-alvo="pc"><span class="ic">💻</span><b>No computador</b><span>Windows · Edge ou Chrome · no escritório</span><em class="esconde">ESTE APARELHO</em></button>
+      <button type="button" class="op" data-alvo="cel"><span class="ic">📱</span><b>No celular</b><span>Android ou iPhone · no fórum e na rua</span><em class="esconde">ESTE APARELHO</em></button>
+    </div>
+    <p style="margin-top:14px;font-size:13px">Cada aparelho (celular ou computador) conta como 1 acesso do seu escritório.</p>
+  </section>
+
+  <section id="passo2" class="esconde">
+    <div class="card">
+      <h2 id="p2tit"></h2>
+      <div id="p2corpo"></div>
+    </div>
+    <button type="button" class="voltar" id="voltar">← Escolher outro aparelho</button>
+  </section>
+
+  <footer>RMD Tecnologia · Aracaju, Sergipe · WhatsApp (79) 98865-3766</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  (function () {
+    var BANCO = "https://cxzzutbijljjteapowuv.supabase.co", CHAVE = "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy";
+    var ua = navigator.userAgent || "";
+    var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    var android = /Android/i.test(ua), celular = ios || android, edge = /Edg\//.test(ua);
+    var instalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    var $ = function (s) { return document.querySelector(s); };
+
+    // o código do cliente vem no link: fica guardado e o app já abre liberado
+    var cod = "", mLic = location.search.match(/[?&]lic=([A-Za-z0-9]{4,16})/);
+    if (mLic) {
+      cod = mLic[1].toUpperCase();
+      try { localStorage.setItem("rmd_jur_lic", cod); } catch (e) {}
+    }
+    var linkEste = location.origin + location.pathname + (cod ? "?lic=" + cod : "");
+    var abrir = "index.html" + (cod ? "?lic=" + cod : "");
+    $("#abrirJa").href = abrir;
+    if (instalado) { $("#ja").classList.remove("esconde"); $("#passo1").classList.add("esconde"); }
+
+    // aparelho sugerido
+    var este = celular ? "cel" : "pc";
+    var sug = document.querySelector('.op[data-alvo="' + este + '"]'); sug.classList.add("sug"); sug.querySelector("em").classList.remove("esconde");
+
+    // quantos acessos a empresa ainda tem (cada aparelho = 1 acesso)
+    function aparelhoId() { try { return localStorage.getItem("rmd_jur_aparelho") || ""; } catch (e) { return ""; } }
+    if (cod) {
+      fetch(BANCO + "/rest/v1/rpc/jur_status", { method: "POST", headers: { apikey: CHAVE, Authorization: "Bearer " + CHAVE, "Content-Type": "application/json" }, body: JSON.stringify({ p_codigo: cod, p_aparelho_id: aparelhoId() }) })
+        .then(function (r) { return r.ok ? r.json() : r.json().then(function (j) { throw new Error(j && j.message); }); })
+        .then(function (s) {
+          var v = $("#vaga"), livres = Math.max(0, s.acessos - s.aparelhos);
+          v.classList.remove("esconde");
+          if (s.este_aparelho) { v.className = "vaga ok"; v.textContent = "✔ Este aparelho já está liberado na conta" + (s.cliente ? " de " + s.cliente : "") + "."; }
+          else if (livres > 0) { v.className = "vaga ok"; v.textContent = "✔ Acesso" + (s.cliente ? " de " + s.cliente : "") + ": " + livres + " de " + s.acessos + " aparelho(s) livre(s) para instalar."; }
+          else { v.className = "vaga cheio"; v.innerHTML = "⚠️ " + (s.cliente ? s.cliente + ": " : "") + "todos os " + s.acessos + " acesso(s) já estão em uso em outro aparelho. Para usar aqui, peça à RMD para liberar mais um acesso (ou saia da conta no outro aparelho). <a style='color:var(--acento)' target='_blank' rel='noopener' href='https://wa.me/5579988653766?text=" + encodeURIComponent("Olá! Quero liberar mais um acesso no RMD RMD Jurídico (código " + cod + ").") + "'>Pedir à RMD</a>"; }
+        })
+        .catch(function (e) {
+          var v = $("#vaga"); v.classList.remove("esconde"); v.className = "vaga cheio";
+          v.textContent = /LICENCA_PARADA/.test(String(e && e.message)) ? "⚠️ O acesso desta empresa está parado. Fale com a RMD." : /INEXISTENTE/.test(String(e && e.message)) ? "⚠️ Código de acesso não encontrado. Confira o link com a RMD." : "";
+          if (!v.textContent) v.classList.add("esconde");
+        });
+    }
+
+    // instalação (Edge, Chrome e Android mostram o pedido de instalar)
+    var pedido = null;
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); pedido = e; var b = $("#btInstalar"); if (b) b.classList.remove("esconde"); });
+    window.addEventListener("appinstalled", function () { $("#passo2").classList.add("esconde"); $("#passo1").classList.add("esconde"); $("#ja").classList.remove("esconde"); });
+
+    function li(arr) { return "<ol>" + arr.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ol>"; }
+    function mostrar(alvo) {
+      $("#passo1").classList.add("esconde"); $("#passo2").classList.remove("esconde");
+      var h = "";
+      if (alvo === este) {
+        $("#p2tit").textContent = alvo === "pc" ? "💻 Instalar neste computador" : "📱 Instalar neste celular";
+        h += '<button type="button" id="btInstalar" class="btn forte' + (pedido ? "" : " esconde") + '">⬇  Instalar agora</button>';
+        if (alvo === "pc") h += li([
+          "Clique em <b>Instalar agora</b> (se o botão aparecer).",
+          "Se não aparecer: clique no ícone <b>Instalar</b> na barra de endereço (o monitor com a setinha) " + (edge ? "ou em <b>⋯ › Aplicativos › Instalar este site como aplicativo</b>." : "ou em <b>⋮ › Transmitir, salvar e compartilhar › Instalar página como app</b>."),
+          "Pronto: o RMD Jurídico ganha <b>ícone na Área de Trabalho e no Menu Iniciar</b> e abre na própria janela, com impressão direto na impressora."
+        ]);
+        else if (ios) h += li(["Abra este link no <b>Safari</b>.", "Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).", "Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>."]);
+        else h += li(["Toque em <b>Instalar agora</b> (se o botão aparecer).", "Se não aparecer: no <b>Chrome</b>, toque nos <b>três pontinhos ⋮</b> e em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).", "Confirme em <b>Instalar</b>: o ícone do RMD Jurídico aparece na tela do celular."]);
+        h += '<a class="btn" href="' + abrir + '">Usar agora sem instalar</a>';
+      } else {
+        // escolheu o outro tipo de aparelho: leva o MESMO link para lá
+        $("#p2tit").textContent = alvo === "pc" ? "💻 Para instalar no computador" : "📱 Para instalar no celular";
+        h += "<p>Abra <b>este mesmo link</b> no " + (alvo === "pc" ? "computador (no Edge ou no Chrome)" : "celular") + ". Lá ele mostra o passo a passo e já leva o seu código de acesso.</p>";
+        if (alvo === "cel") h += '<p style="text-align:center;margin:0">Aponte a câmera do celular para o código:</p><div class="qr" id="qr"></div>';
+        h += '<p class="link" style="text-align:center">' + linkEste + "</p>";
+        h += '<button type="button" class="btn forte" id="btCopiar">📋 Copiar o link</button>';
+        h += '<a class="btn verde" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent("RMD Jurídico: " + linkEste) + '">💬 Mandar o link para mim no WhatsApp</a>';
+      }
+      $("#p2corpo").innerHTML = h;
+      var bi = $("#btInstalar"); if (bi) bi.addEventListener("click", function () { if (!pedido) return; pedido.prompt(); pedido.userChoice.then(function () { pedido = null; bi.classList.add("esconde"); }); });
+      var bc = $("#btCopiar"); if (bc) bc.addEventListener("click", function () { (navigator.clipboard ? navigator.clipboard.writeText(linkEste) : Promise.reject()).then(function () { bc.textContent = "✔ Link copiado"; }, function () { prompt("Copie o link:", linkEste); }); });
+      var qr = $("#qr"); if (qr && !window.QRCode) qr.remove(); if (qr && window.QRCode) new QRCode(qr, { text: linkEste, width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M });
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll(".op").forEach(function (b) { b.addEventListener("click", function () { mostrar(b.dataset.alvo); }); });
+    $("#voltar").addEventListener("click", function () { $("#passo2").classList.add("esconde"); $("#passo1").classList.remove("esconde"); });
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(function () {});
+  })();
+</script>
+</body>
+</html>

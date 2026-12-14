@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Portal do cliente</title>
+<meta name="theme-color" content="#070B16">
+<link rel="icon" type="image/png" href="icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=1">
+<style>
+  .portal { max-width: 760px; margin: 0 auto; padding: 18px 16px 60px; }
+  .portal-cab { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--cartao); border: 1px solid var(--borda); margin-bottom: 16px; }
+  .portal-cab b { font-family: "Space Grotesk", sans-serif; font-size: 18px; }
+  .portal .cartao h2 { margin-top: 0; }
+  .texto-doc { white-space: pre-wrap; max-height: 360px; overflow: auto; background: var(--fundo2); border: 1px solid var(--borda); border-radius: 12px; padding: 12px; font-size: 13px; line-height: 1.55; }
+</style>
+</head>
+<body data-tema="escuro">
+<div class="portal" id="portal"><div class="cartao" style="text-align:center"><span class="carregando"></span> Abrindo o seu portal…</div></div>
+<script src="js/nucleo.js?v=1"></script>
+<script>
+(function () {
+  "use strict";
+  const N = window.RJ;
+  const URL_S = "https://cxzzutbijljjteapowuv.supabase.co", CHAVE = "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy";
+  const token = (location.hash || "").replace(/^#/, "").trim().toLowerCase();
+  const raiz = document.getElementById("portal");
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ERROS = { LINK_INVALIDO: "Este link não é válido ou foi desligado pelo escritório. Peça um link novo.", LICENCA_PARADA: "O portal está temporariamente indisponível. Fale com o escritório.", TEXTO_MUDOU: "O documento foi alterado pelo escritório. Recarregue a página e leia de novo.", CPF_INVALIDO: "CPF inválido.", JA_ASSINADO: "Este documento já foi assinado.", MUITAS_MENSAGENS: "Muitas mensagens em pouco tempo. Tente daqui a pouco.", NOME_INVALIDO: "Digite o seu nome completo." };
+  async function rpc(nome, args) {
+    let r;
+    try { r = await fetch(URL_S + "/rest/v1/rpc/" + nome, { method: "POST", headers: { apikey: CHAVE, Authorization: "Bearer " + CHAVE, "Content-Type": "application/json" }, body: JSON.stringify(args) }); }
+    catch (e) { throw new Error("Sem internet agora."); }
+    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { /* */ }
+    if (!r.ok) { const cod = j && j.message ? String(j.message).trim() : "ERRO"; throw new Error(ERROS[cod] || "Não deu certo (" + cod + ")."); }
+    return j;
+  }
+  let D = null, aviso = "";
+  const zapEsc = (txt) => { let t = N.soDigitos((D.escritorio || {}).fone); if (t && t.length <= 11) t = "55" + t; return "https://wa.me/" + t + "?text=" + encodeURIComponent(txt || ""); };
+  async function carregar() {
+    if (!/^[a-f0-9]{32,64}$/.test(token)) { raiz.innerHTML = `<div class="cartao"><h1>Link incompleto</h1><p class="suave">Abra o link exatamente como o escritório enviou.</p></div>`; return; }
+    try { D = await rpc("jur_portal", { p_token: token }); }
+    catch (e) { raiz.innerHTML = `<div class="cartao"><h1>Portal do cliente</h1><p class="suave">${esc(e.message)}</p></div>`; return; }
+    document.body.dataset.tema = (D.escritorio || {}).tema || "escuro";
+    document.title = (D.escritorio || {}).nome + " · Portal do cliente";
+    desenhar();
+  }
+  function desenhar() {
+    const e = D.escritorio || {}, hoje = N.hoje();
+    const pend = (D.assinar || []).filter((a) => !a.assinatura);
+    const parc = (D.parcelas || []).filter((p) => !p.pago);
+    raiz.innerHTML = `<div class="portal-cab"><div class="logo" style="width:44px;height:44px"><svg viewBox="0 0 24 24" fill="none" stroke="var(--sobre-acento)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6zM8 21h8"/></svg></div><div><b>${esc(e.nome)}</b><div class="mini suave">Portal do cliente · ${esc((D.cliente || {}).nome || "")}</div></div></div>
+    ${aviso ? `<div class="cartao" style="border-color:var(--acento)">${esc(aviso)}</div>` : ""}
+    ${pend.length ? `<section class="cartao" style="border-color:var(--aviso)"><h2>Para você assinar (${pend.length})</h2>${pend.map((a) => `<button class="item" data-assinar="${esc(a.tipo)}|${esc(a.id)}" style="width:100%;text-align:left;cursor:pointer"><div class="meio"><b>${esc(a.titulo)}</b><div class="mini">Toque para ler e assinar</div></div><span class="fraco">›</span></button>`).join("")}</section>` : ""}
+    <section class="cartao"><h2>Seus processos</h2>${(D.processos || []).map((p) => { const et = Number(p.etapa || 0); return `<div style="padding:12px 0;border-bottom:1px solid var(--borda)"><b>${esc(p.titulo || "Processo")}</b><div class="mini suave">${esc(p.numero || "")}${p.tribunal ? " · " + esc(p.tribunal) : ""}</div>
+      ${p.sigilo ? '<p class="mini">Processo em segredo de justiça: fale com o escritório para saber das novidades.</p>' : `<div class="barra-etapas">${N.ETAPAS.map((x, i) => `<i class="${i < et ? "feito" : i === et ? "agora" : ""}"></i>`).join("")}</div><div class="mini suave">Fase: <b>${esc(p.fase && p.fase !== "Em andamento" ? p.fase : N.ETAPAS[et] || "")}</b></div>
+      ${(p.novidades || []).slice().reverse().slice(0, 5).map((n) => `<div style="margin-top:10px"><div class="mini fraco">${N.dataBr(n.data)}</div><div style="white-space:pre-wrap">${esc(n.texto)}</div></div>`).join("") || '<p class="mini suave">Ainda sem novidades publicadas.</p>'}`}</div>`; }).join("") || '<p class="suave">Nenhum processo ligado ao seu nome ainda.</p>'}</section>
+    ${(D.agenda || []).length ? `<section class="cartao"><h2>Próximos compromissos</h2>${D.agenda.map((a) => `<div style="margin-bottom:10px"><b style="color:var(--acento)">${N.dataBr(a.inicio)} às ${N.horaDe(a.inicio)}</b> · ${esc(a.titulo)}${a.local ? `<div class="mini suave">${esc(a.local)}</div>` : ""}${a.link ? `<a class="btn peq" href="${esc(a.link)}" target="_blank" rel="noopener">Entrar na sala on-line</a>` : ""}</div>`).join("")}</section>` : ""}
+    ${(D.parcelas || []).length ? `<section class="cartao"><h2>Pagamentos</h2><div class="lista">${D.parcelas.map((p) => `<div class="item"><div class="quando"><b style="color:${p.pago ? "var(--ok)" : p.vencimento < hoje ? "var(--perigo)" : "inherit"}">${p.pago ? "PAGO" : N.dataCurta(p.vencimento)}</b></div><div class="meio"><b>${esc(p.descricao)}</b><div class="mini">${N.dinheiro(p.valor)}${!p.pago && p.vencimento < hoje ? " · vencida" : ""}</div></div></div>`).join("")}</div>
+      ${parc.length && e.pix ? `<p class="mini suave" style="margin-top:10px">Chave Pix do escritório:</p><div class="linha-btns"><code style="padding:8px 10px;border-radius:10px;background:var(--fundo2);border:1px solid var(--borda)">${esc(e.pix)}</code><button class="btn peq" id="copPix">Copiar chave</button></div>` : ""}</section>` : ""}
+    <section class="cartao"><h2>Mandar documento</h2><p class="mini suave">Foto ou PDF (RG, comprovante, contrato…). Até 20 MB.</p><input class="caixa" id="docTitulo" placeholder="O que é o documento? (ex.: comprovante de residência)"><label class="btn contorno" style="margin-top:8px">Escolher arquivo<input type="file" id="docArq" hidden accept="image/*,application/pdf,.doc,.docx"></label><p id="docMsg" class="mini"></p></section>
+    <section class="cartao"><h2>Fale com o escritório</h2><div class="conversa">${(D.mensagens || []).map((m) => `<div class="balao ${m.de === "cliente" ? "meu" : "dele"}">${esc(m.texto)}<div class="mini fraco">${m.de === "cliente" ? "Você" : esc(e.nome)} · ${new Date(m.em).toLocaleString("pt-BR")}</div></div>`).join("") || '<p class="mini suave">Escreva sua dúvida. O escritório responde por aqui.</p>'}</div>
+      <form id="fMsg" style="display:flex;gap:8px;margin-top:10px"><input class="caixa" name="t" required maxlength="2000" placeholder="Sua mensagem"><button class="btn forte">Enviar</button></form>
+      ${e.fone ? `<a class="btn zap" style="margin-top:10px" target="_blank" rel="noopener" href="${zapEsc("Olá! Sou " + ((D.cliente || {}).nome || "") + ".")}">Chamar no WhatsApp</a>` : ""}</section>
+    <p class="mini fraco" style="text-align:center">Este link é pessoal: não compartilhe. Feito com RMD Jurídico.</p>`;
+    ligar();
+  }
+  function ligar() {
+    const cp = document.getElementById("copPix"); if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(D.escritorio.pix); cp.textContent = "Copiada!"; } catch (e) { prompt("Copie:", D.escritorio.pix); } };
+    document.getElementById("fMsg").onsubmit = async (ev) => {
+      ev.preventDefault(); const b = ev.target.querySelector("button"); b.disabled = true;
+      try { await rpc("jur_portal_mensagem", { p_token: token, p_texto: ev.target.t.value }); aviso = "Mensagem enviada. O escritório responde por aqui."; await carregar(); } catch (e) { alert(e.message); b.disabled = false; }
+    };
+    document.getElementById("docArq").onchange = async (ev) => {
+      const arq = ev.target.files[0]; if (!arq) return; const msg = document.getElementById("docMsg");
+      if (arq.size > 20 * 1048576) { msg.textContent = "Arquivo grande demais (máximo 20 MB)."; return; }
+      msg.innerHTML = '<span class="carregando"></span> Enviando…';
+      try {
+        const b64 = await new Promise((ok, er) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = er; r.readAsDataURL(arq); });
+        const r = await fetch(URL_S + "/functions/v1/juridico", { method: "POST", headers: { apikey: CHAVE, "Content-Type": "application/json" }, body: JSON.stringify({ acao: "portal_arquivo", portal: token, titulo: document.getElementById("docTitulo").value || arq.name, nome: arq.name, mime: arq.type || "application/octet-stream", base64: b64 }) });
+        const j = await r.json(); if (!r.ok || j.erro) throw new Error(j.erro || "Não deu certo.");
+        msg.innerHTML = '<span class="ok">Documento enviado ao escritório. Obrigado!</span>'; document.getElementById("docTitulo").value = "";
+      } catch (e) { msg.textContent = e.message || "Não deu certo."; }
+    };
+    raiz.querySelectorAll("[data-assinar]").forEach((b) => { b.onclick = () => abrirAssinatura(b.dataset.assinar.split("|")); });
+  }
+  async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join(""); }
+  function abrirAssinatura(chave) {
+    const a = (D.assinar || []).find((x) => x.tipo === chave[0] && x.id === chave[1]); if (!a) return;
+    raiz.innerHTML = `<div class="portal-cab"><b>${esc(D.escritorio.nome)}</b></div><section class="cartao"><h2>${esc(a.titulo)}</h2><p class="mini suave">Leia o documento inteiro antes de assinar.</p><div class="texto-doc">${esc(a.texto)}</div>
+      <form id="fAss" style="margin-top:14px"><label class="campo">Seu nome completo<input name="nome" required minlength="5" value="${esc((D.cliente || {}).nome || "")}" autocomplete="name"></label><label class="campo">Seu CPF<input name="cpf" required inputmode="numeric" autocomplete="off"></label>
+      <label class="marcar"><input type="checkbox" name="ok" required> Li o documento e concordo com o seu conteúdo. Esta é a minha assinatura eletrônica (Lei 14.063/2020).</label><p id="assMsg" class="mini perigo-t"></p>
+      <div class="linha-btns"><button class="btn forte">Assinar</button><button type="button" class="btn" id="assVoltar">Voltar</button></div></form>
+      <p class="mini fraco" style="margin-top:10px">Serão registrados: seu nome, CPF, a data e hora, o aparelho e a impressão digital (SHA-256) deste texto.</p></section>`;
+    document.getElementById("assVoltar").onclick = desenhar;
+    document.getElementById("fAss").onsubmit = async (ev) => {
+      ev.preventDefault(); const f = ev.target, m = document.getElementById("assMsg");
+      if (!N.cpfValido(N.soDigitos(f.cpf.value))) { m.textContent = "CPF inválido: confira os números."; return; }
+      f.querySelector("button").disabled = true;
+      try {
+        await rpc("jur_portal_assinar", { p_token: token, p_tipo: a.tipo, p_id: a.id, p_nome: f.nome.value, p_cpf: f.cpf.value, p_hash: await sha256(a.texto || ""), p_aparelho: navigator.userAgent.slice(0, 150) });
+        aviso = "Documento assinado com sucesso. Obrigado!"; await carregar(); window.scrollTo(0, 0);
+      } catch (e) { m.textContent = e.message; f.querySelector("button").disabled = false; }
+    };
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", () => location.reload());
+  carregar();
+})();
+</script>
+</body>
+</html>
