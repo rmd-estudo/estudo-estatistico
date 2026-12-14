@@ -198,3 +198,4 @@ h2 svg[aria-hidden="true"] { width: 20px; height: 20px; margin-right: 6px; color
 .busca-topo span:first-of-type { overflow: hidden; text-overflow: ellipsis; }
 .voltar { display: inline-flex; align-items: center; gap: 4px; }
 .lateral { overflow-y: auto; scrollbar-width: thin; }
+textarea.peca-texto { min-height: 62vh; width: 100%; resize: vertical; font-family: "Times New Roman", Georgia, serif; font-size: 15px; line-height: 1.6; }

@@ -87,7 +87,7 @@
     const cumpridos = pz.filter((z) => z.feito), noPrazo = cumpridos.filter((z) => (z.feitoEm || "").slice(0, 10) <= z.vencimento).length;
     const porResp = {}; pz.filter((z) => !z.feito).forEach((z) => { porResp[z.responsavel || "—"] = (porResp[z.responsavel || "—"] || 0) + 1; });
     const origens = {}; cli.forEach((c) => { if (c.origem) origens[c.origem] = (origens[c.origem] || 0) + 1; });
-    const barra = (v, cor) => `<div style="height:${Math.max(2, Math.round((v / max) * 120))}px;background:${cor};border-radius:6px 6px 2px 2px" title="${N.dinheiro(v)}"></div>`;
+    const barra = (v, cor) => `<div style="flex:1;height:${Math.max(2, Math.round((v / max) * 120))}px;background:${cor};border-radius:6px 6px 2px 2px" title="${N.dinheiro(v)}"></div>`;
     const tabela = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td style="text-align:right"><b>${v}</b></td></tr>`).join("") || '<tr><td class="suave">—</td></tr>';
     return A.topo("Relatórios", null, `<button class="btn" data-acao="imprimirRel">Imprimir / PDF</button>`) +
       `<div class="linha-btns" style="margin-bottom:12px"><button class="btn peq" data-acao="anoRel" data-d="-1">‹</button><b>${ano}</b><button class="btn peq" data-acao="anoRel" data-d="1">›</button></div>
