@@ -8,7 +8,7 @@
     url: "https://cxzzutbijljjteapowuv.supabase.co",
     chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy",
     zapRMD: "5579988653766",
-    versao: "1.1.1",
+    versao: "1.1.2",
     portal: location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "") + "cliente.html",
   };
   const $ = (A.$ = (s, r) => (r || document).querySelector(s));

@@ -124,6 +124,7 @@
   });
   // consulta no DataJud e junta os andamentos novos (com relevância e prazo sugerido)
   A.consultarDataJud = async function (p, primeira) {
+    if (p.demo) { p.ultimaConsulta = A.agora(); return { novos: 0 }; } // processo de demonstração: não consulta o tribunal
     const r = await A.nuvem("datajud", { numero: p.numero });
     if (r.erro) throw new Error(r.erro);
     p.ultimaConsulta = A.agora();
@@ -151,7 +152,7 @@
     return { novos };
   };
   A.ACOES.consultarTodos = (b) => A.ocupado(b, async () => {
-    const l = A.lista("processo").filter((p) => p.numero && p.status !== "arquivado");
+    const l = A.lista("processo").filter((p) => p.numero && !p.demo && p.status !== "arquivado");
     let n = 0, i = 0;
     for (const p of l) { i++; b.innerHTML = `<span class="carregando"></span> ${i}/${l.length}`; try { n += (await A.consultarDataJud(p)).novos; } catch (e) { /* segue */ } await new Promise((ok) => setTimeout(ok, 1200)); }
     A.aviso(n + " andamento(s) novo(s) encontrados."); A.render();
@@ -444,7 +445,7 @@
     // DataJud: processos não consultados há 24 h (até 12 por vez, devagar)
     if (A.avisarDia) A.avisarDia();
     if (!A.modAtivo("datajud")) return;
-    const velhos = A.lista("processo").filter((p) => p.numero && p.status !== "arquivado" && (!p.ultimaConsulta || Date.now() - new Date(p.ultimaConsulta).getTime() > 24 * 3600000)).slice(0, 12);
+    const velhos = A.lista("processo").filter((p) => p.numero && !p.demo && p.status !== "arquivado" && (!p.ultimaConsulta || Date.now() - new Date(p.ultimaConsulta).getTime() > 24 * 3600000)).slice(0, 12);
     let novos = 0;
     for (const p of velhos) { try { novos += (await A.consultarDataJud(p, !(p.movimentos || []).length)).novos; } catch (e) { break; } await new Promise((ok) => setTimeout(ok, 2500)); }
     if (novos) { A.aviso(novos + " andamento(s) novo(s) no DataJud."); if (!A.editando()) A.render(); }
