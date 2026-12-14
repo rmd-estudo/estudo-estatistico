@@ -1517,7 +1517,7 @@
     try { r = await fetch(`${LIC.url}/rest/v1/rpc/${nome}`, { method: "POST", cache: "no-store", headers: { apikey: LIC.chave, Authorization: "Bearer " + LIC.chave, "Content-Type": "application/json" }, body: JSON.stringify(corpo || {}) }); }
     catch (e) { const x = new Error("Sem internet agora."); x.cod = "SEM_INTERNET"; throw x; }
     const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
-    if (!r.ok) { const cod = ((j && j.message) || "").trim(); const x = new Error(ERROS_EQ[cod] || "Não deu certo agora. Tente de novo."); x.cod = cod; throw x; }
+    if (!r.ok || (j && typeof j === "object" && !Array.isArray(j) && j.erro && Object.keys(j).length === 1)) { const cod = (!r.ok ? ((j && j.message) || "") : String(j.erro)).trim(); const x = new Error(ERROS_EQ[cod] || "Não deu certo agora. Tente de novo."); x.cod = cod; throw x; }
     return j;
   }
   function eqAparelhoId() {
@@ -1992,7 +1992,7 @@
       const er = f.querySelector("#eqErro"), bt = f.querySelector("button[type=submit]"); if (er) er.textContent = ""; if (bt) bt.disabled = true;
       try {
         if (f.dataset.form === "eqPrimeiro") await eqEntrou(await eqRpc("ov_primeiro", { p_codigo: licLer().codigo, p_nome: f.nome.value, p_aparelho: eqAparelho(), p_aparelho_id: eqAparelhoId() }));
-        else if (f.dataset.form === "eqEntrar") await eqEntrou(await eqRpc("ov_entrar", { p_codigo: licLer().codigo, p_nome: f.nome.value, p_senha: f.senha.value, p_aparelho: eqAparelho(), p_aparelho_id: eqAparelhoId() }));
+        else if (f.dataset.form === "eqEntrar") await eqEntrou(await eqRpc("ov_entrar2", { p_codigo: licLer().codigo, p_nome: f.nome.value, p_senha: f.senha.value, p_aparelho: eqAparelho(), p_aparelho_id: eqAparelhoId() }));
         else if (f.dataset.form === "eqSenha") {
           if (f.nova.value !== f.nova2.value) throw new Error("As duas senhas novas não são iguais.");
           await eqRpc("ov_senha", { p_token: eqSessao().token, p_atual: f.atual.value, p_nova: f.nova.value });

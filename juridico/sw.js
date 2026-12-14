@@ -1,6 +1,6 @@
 // RMD Jurídico — funciona sem internet (as telas abrem e os dados ficam no aparelho; sincroniza quando voltar)
-const CACHE = "rmd-juridico-4";
-const ARQ = ["./", "index.html", "estilo.css?v=4", "js/nucleo.js?v=4", "js/base.js?v=4", "js/telas1.js?v=4", "js/telas2.js?v=4", "js/telas3.js?v=4", "manifest.webmanifest?v=4", "icones/icone-192.png", "icones/icone-512.png"];
+const CACHE = "rmd-juridico-5";
+const ARQ = ["./", "index.html", "estilo.css?v=5", "js/nucleo.js?v=5", "js/base.js?v=5", "js/telas1.js?v=5", "js/telas2.js?v=5", "js/telas3.js?v=5", "manifest.webmanifest?v=5", "icones/icone-192.png", "icones/icone-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQ)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n.startsWith("rmd-juridico-") && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {

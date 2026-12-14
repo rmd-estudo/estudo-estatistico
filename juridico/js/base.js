@@ -168,8 +168,8 @@
     } catch (e) { const er = new Error("Sem internet agora."); er.rede = true; throw er; }
     const t = await r.text();
     let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { /* texto */ }
-    if (!r.ok) {
-      const cod = j && j.message ? String(j.message).trim() : "ERRO";
+    if (!r.ok || (j && typeof j === "object" && !Array.isArray(j) && j.erro && Object.keys(j).length === 1)) {
+      const cod = !r.ok ? (j && j.message ? String(j.message).trim() : "ERRO") : String(j.erro);
       const er = new Error(ERROS[cod] || cod); er.cod = cod;
       if (["SESSAO_INVALIDA", "APARELHO_REMOVIDO", "USUARIO_DESATIVADO", "LICENCA_PARADA", "LIMITE_ACESSOS"].indexOf(cod) >= 0) A.sessaoCaiu(cod);
       throw er;
@@ -416,7 +416,7 @@
     A.render();
   }
   A.FORMS.primeiro = (f, d) => A.ocupado(f.querySelector("button"), async () => aposEntrar(await A.rpc("jur_primeiro", { p_codigo: A.lic(), p_nome: d.nome, p_aparelho: descAparelho(), p_aparelho_id: A.aparelhoId() })));
-  A.FORMS.entrar = (f, d) => A.ocupado(f.querySelector("button"), async () => aposEntrar(await A.rpc("jur_entrar", { p_codigo: A.lic(), p_nome: d.nome, p_senha: d.senha, p_aparelho: descAparelho(), p_aparelho_id: A.aparelhoId() })));
+  A.FORMS.entrar = (f, d) => A.ocupado(f.querySelector("button"), async () => aposEntrar(await A.rpc("jur_entrar2", { p_codigo: A.lic(), p_nome: d.nome, p_senha: d.senha, p_aparelho: descAparelho(), p_aparelho_id: A.aparelhoId() })));
 
   function telaTrocarSenha(obrigatoria) {
     return `<div class="entrada"><div class="cartao"><h1>Crie a sua senha</h1><p class="suave">${obrigatoria ? "Por segurança, troque a senha inicial antes de começar." : ""}</p>
