@@ -1,5 +1,5 @@
 // Gerado automaticamente pelo computador. Não edite à mão.
-window.DADOS_GERADO = "28/12/2026 14:26";
+window.DADOS_GERADO = "29/12/2026 07:52";
 window.DADOS_AVISO = "Tudo em dia. Último concurso da CAIXA: 3099.";
 window.DADOS_BASE = [
 [1,"1996-03-11",4,5,30,33,41,52],
