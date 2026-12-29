@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 8;
+  const VERSAO = 9;
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -82,6 +82,8 @@
       <p class="suave mini" style="margin:8px 0 0">Para ver a barra do navegador de novo, toque no botão ⤡ no alto ou use o voltar do celular. Instalando o bingo (menu do navegador › Instalar app), ele já abre como aplicativo.</p></div>
     <div class="card"><h3>Som</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgVoz" ${c.voz === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Falar a bola sorteada (no aparelho que sorteia)</label>
       <label style="display:flex;gap:12px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="cfgEfeitos" ${c.efeitos === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Suspense com rufar de tambor antes de cada bola</label></div>
+    <div class="card"><h3>Brincadeiras</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgZoeira" ${c.brincadeiras === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Falar e mostrar brincadeiras com o nome de quem está jogando (no aparelho que sorteia)</label></div>
+    <button class="btn rosa cheio" style="margin-top:14px" data-acao="salvarEmpresa">Salvar os ajustes</button>
     <div class="rodape-rmd">RMD Bingo · versão ${VERSAO}</div>`;
   }
   function telaCriar() {
@@ -131,8 +133,8 @@
     const h = hostDe(cod);
     if (!h) { location.hash = "#jogar/" + cod; return; }
     H.cod = cod; H.host = h.host; H.est = null; H.viuGanh = -1;
-    app.innerHTML = `${topo("Você sorteia · sala " + cod, "#inicio")}<div id="corpo"><p class="suave">Carregando…</p></div><div id="barra"></div>`;
-    await atualizarSala(true);
+    app.innerHTML = `${topo("Você sorteia · sala " + cod, "#inicio")}<div id="zoeira" class="zoeira esconde" aria-live="off"></div><div id="corpo"><p class="suave">Carregando…</p></div><div id="barra"></div>`;
+    await atualizarSala(true); brincar();
   }
   function linkSala(cod) { return location.origin + location.pathname + "?sala=" + cod; }
   function desenharSala() {
@@ -171,7 +173,7 @@
       : `<button class="btn rosa grande" data-acao="novaRodada">🔄 Nova rodada (cartelas novas)</button>`}</div></div>`;
     $("#auto").addEventListener("change", (ev) => { H.auto = ev.target.checked; ligarAuto(); });
     if (H.nVistos === null) H.nVistos = s.length;
-    if (s.length > H.nVistos && ult) { H.nVistos = s.length; anunciar(ult); } else if (s.length < H.nVistos) H.nVistos = s.length;
+    if (s.length > H.nVistos && ult) { H.nVistos = s.length; anunciar(ult, s.length); } else if (s.length < H.nVistos) H.nVistos = s.length;
     H.ultimaBola = ult || null;
     if (H.estadoAnt === "aberta" && e.estado === "jogando") tocar("comecou", "Atenção, pessoal! Vai começar o bingo! Boa sorte!");
     H.estadoAnt = e.estado;
@@ -194,7 +196,8 @@
   }
   function ligarAuto() {
     clearInterval(H.tAuto);
-    if (H.auto) H.tAuto = setInterval(() => { if (H.est && H.est.estado === "jogando") comandar("sortear"); }, 8000);
+    H.proxAuto = Date.now() + 8000;
+    if (H.auto) H.tAuto = setInterval(() => { if (Date.now() < H.proxAuto || falandoAgora() || H.suspense) return; H.proxAuto = Date.now() + 8000; if (H.est && H.est.estado === "jogando") comandar("sortear"); }, 250);
   }
   async function comandar(acao) {
     if (acao === "sortear" && cfg().efeitos !== false) { if (H.suspense) return; return sortearComSuspense(); }
@@ -306,24 +309,114 @@
     if (minhaGanhou && !J.festejou) { J.festejou = true; confete(); }
   }
 
+  // ---------------- brincadeiras com o nome dos jogadores (29/12/2026)
+  // Só no aparelho que sorteia (ligado no alto-falante): fala depois do número, com a mesma voz Kore, e mostra a frase na tela.
+  const Z = { cod: null, nomes: [], conhecidos: null, chave: "", buscando: false, passo: null, pronta: null, sacos: {}, falando: 0, ultima: 0, ganh: null, semVozAte: 0 };
+  const TEMPO_FRASE = 9000, A_CADA = 3; // no sorteio: uma brincadeira a cada 3 bolas
+  // tira sem repetir até acabar a lista
+  function tirar(tipo, lista) {
+    let saco = (Z.sacos[tipo] || []).filter((x) => lista.includes(x));
+    if (!saco.length) { saco = lista.slice(); for (let i = saco.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [saco[i], saco[k]] = [saco[k], saco[i]]; } }
+    const x = saco.pop(); Z.sacos[tipo] = saco; return x;
+  }
+  const igual = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  function criarFrase(est) {
+    const B = window.BRINCADEIRAS; if (!B || !Z.nomes.length) return null;
+    const ganh = est.ganhadores || [], festa = ganh.length && est.estado === "pausa";
+    const resto = Z.nomes.filter((n) => !ganh.some((g) => igual(g.nome, n)));
+    const n = festa ? ganh[ganh.length - 1].nome.trim() : resto.length ? tirar("nome", resto) : null; if (!n) return null;
+    const outros = resto.filter((x) => !igual(x, n)), tipo = festa ? "ganhou" : est.estado === "aberta" ? "espera" : "jogo";
+    const frase = tirar(tipo + (outros.length ? 2 : 1), outros.length ? B[tipo].concat(B[tipo + "Dupla"]) : B[tipo]);
+    return { frase, n, m: outros.length && frase.includes("{m}") ? outros[Math.floor(Math.random() * outros.length)] : "" };
+  }
+  function mostrarFrase(f, cara) {
+    const caixa = $("#zoeira"); if (!caixa || !f) return;
+    caixa.innerHTML = `<span class="carinha" aria-hidden="true">${cara}</span><p>${esc(f.frase).replace(/\{([nm])\}/g, (_, k) => `<b>${esc(f[k])}</b>`)}</p>`;
+    caixa.classList.remove("esconde");
+  }
+  // pede a fala pronta para a nuvem (voz Gemini Kore)
+  function gravarFala(f) {
+    f.texto = f.frase.replace(/\{([nm])\}/g, (_, k) => f[k]); f.estado = "esperando";
+    if (cfg().voz === false || Date.now() < Z.semVozAte) { f.estado = "sem"; return f; }
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 50000);
+    f.fim = fetch(API.url + "/functions/v1/bingo-voz", { method: "POST", signal: ctl.signal, headers: { apikey: API.chave, "Content-Type": "application/json" }, body: JSON.stringify({ codigo: H.cod, host: H.host, texto: f.texto }) })
+      .then((r) => { if (!r.ok) throw new Error("voz " + r.status); return r.blob(); })
+      .then((b) => { f.url = URL.createObjectURL(b); f.estado = "pronta"; })
+      .catch(() => { f.estado = "sem"; Z.semVozAte = Date.now() + 60000; }).finally(() => clearTimeout(t));
+    return f;
+  }
+  const falandoAgora = () => Date.now() < Z.falando;
+  function falarFrase(f, cara) {
+    mostrarFrase(f, cara); if (cfg().voz === false) return;
+    const acabou = () => { Z.falando = 0; if (f.url) { URL.revokeObjectURL(f.url); f.url = null; } H.proxAuto = Math.max(H.proxAuto || 0, Date.now() + 1200); };
+    Z.falando = Date.now() + 14000;
+    if (f.estado !== "pronta") { if (!falarTexto(f.texto, acabou)) acabou(); return; } // sem a voz da nuvem: voz do aparelho
+    const a = new Audio(f.url); vozCache.atual = a; a.onended = a.onpause = a.onerror = acabou; a.play().catch(acabou);
+  }
+  // chamada quando a voz termina de falar o número
+  function brincarDepoisDaBola(quantas) {
+    const e = H.est; if (cfg().brincadeiras === false || !e || e.estado !== "jogando" || H.suspense || (e.sorteados || []).length !== quantas) return;
+    if (quantas - Z.ultima < A_CADA && quantas !== 2) return;
+    const f = Z.pronta; if (!f || f.estado === "esperando") return; // ainda gravando: fica para a próxima bola
+    Z.pronta = null; Z.ultima = quantas; falarFrase(f, "😜");
+  }
+  async function brincarGanhador(est) {
+    const f = criarFrase(est); if (!f) return;
+    gravarFala(f); await new Promise((r) => setTimeout(r, 4500));
+    if (!H.est || H.cod !== est.codigo || H.est.estado !== "pausa") return;
+    mostrarFrase(f, "🎉"); await f.fim; // o texto aparece logo; a voz entra quando ficar pronta
+    if (H.est && H.cod === est.codigo && H.est.estado === "pausa") falarFrase(f, "🎉");
+  }
+  async function buscarNomes(est) {
+    const chave = est.codigo + "|" + est.estado + "|" + est.jogadores;
+    if (Z.buscando || chave === Z.chave) return;
+    Z.buscando = true;
+    try {
+      const l = await rpc("bingo_jogadores", { p_codigo: H.cod, p_host: H.host });
+      if (Z.cod !== est.codigo) return;
+      const nomes = [];
+      l.filter((j) => est.estado === "aberta" || j.cartelas > 0).forEach((j) => { const n = j.nome.trim(); if (n && !nomes.some((x) => igual(x, n))) nomes.push(n); });
+      const novo = est.estado === "aberta" && Z.conhecidos ? nomes.filter((n) => !Z.conhecidos.includes(n)).pop() : null;
+      Z.conhecidos = nomes; Z.nomes = nomes; Z.chave = chave;
+      if (novo && window.BRINCADEIRAS) { Z.passo = est.estado + Math.floor(Date.now() / TEMPO_FRASE); mostrarFrase({ frase: window.BRINCADEIRAS.espera[0], n: novo, m: "" }, "👋"); }
+    } catch (e) { /* sem internet: tenta de novo na próxima volta */ } finally { Z.buscando = false; }
+  }
+  async function brincar() {
+    const caixa = $("#zoeira"), est = H.est; if (!caixa) return;
+    if (cfg().brincadeiras === false || !est) { caixa.classList.add("esconde"); return; }
+    if (Z.cod !== est.codigo) Object.assign(Z, { cod: est.codigo, nomes: [], conhecidos: null, chave: "", passo: null, pronta: null, sacos: {}, ultima: (est.sorteados || []).length, ganh: (est.ganhadores || []).length, falando: 0 });
+    await buscarNomes(est); if (!caixa.isConnected) return;
+    const qtd = (est.sorteados || []).length, g = (est.ganhadores || []).length;
+    if (qtd < Z.ultima) Z.ultima = 0;
+    if (g > Z.ganh) { Z.pronta = null; brincarGanhador(est); } Z.ganh = g;
+    if (est.estado === "jogando") { // deixa a próxima fala gravada antes da hora
+      if (!Z.pronta && Z.nomes.length) { const f = criarFrase(est); if (f) Z.pronta = gravarFala(f); }
+      return;
+    }
+    Z.pronta = null;
+    if (est.estado !== "aberta") return;
+    const passo = est.estado + Math.floor(Date.now() / TEMPO_FRASE); if (passo === Z.passo) return; Z.passo = passo;
+    const f = criarFrase(est); if (f) mostrarFrase(f, "👋"); else caixa.classList.add("esconde");
+  }
+
   // ---------------- voz e festa
-  function falarTexto(t) {
-    if (cfg().voz === false || !window.speechSynthesis) return;
-    try { const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; u.rate = .95; const v = speechSynthesis.getVoices().find((x) => /pt-BR|pt_BR/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  function falarTexto(t, depois) {
+    if (cfg().voz === false || !window.speechSynthesis) return false;
+    try { const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; u.rate = .95; const v = speechSynthesis.getVoices().find((x) => /pt-BR|pt_BR/i.test(x.lang)); if (v) u.voice = v; if (depois) u.onend = u.onerror = depois; speechSynthesis.cancel(); speechSynthesis.speak(u); return true; } catch (e) { return false; }
   }
   function falar(n) { falarTexto(letra(n) + ", " + n); }
   // vozes gravadas (Gemini, voz Kore) com frases de bingo; sem o arquivo, usa a voz do aparelho
   const VOZ_V = 1, vozCache = {};
   function idVoz(n) { return "n" + String(n).padStart(2, "0"); }
   function preCarregarVozes() { if (cfg().voz === false || vozCache._ok) return; vozCache._ok = 1; const lista = ["comecou", "bingo"]; for (let n = 1; n <= 75; n++) lista.push(idVoz(n)); lista.forEach((id, i) => setTimeout(() => fetch("voz/" + id + ".mp3?v=" + VOZ_V).catch(() => {}), i * 60)); }
-  function tocar(id, alternativa) {
-    if (cfg().voz === false) return;
+  function tocar(id, alternativa, depois) {
+    if (cfg().voz === false) { if (depois) depois(); return; }
     try { if (window.speechSynthesis) speechSynthesis.cancel(); if (vozCache.atual) vozCache.atual.pause(); } catch (e) {}
     const a = new Audio("voz/" + id + ".mp3?v=" + VOZ_V); vozCache.atual = a; let caiu = false;
-    const plano = () => { if (caiu) return; caiu = true; if (alternativa) falarTexto(alternativa); };
-    a.onerror = plano; a.play().catch(plano);
+    const plano = () => { if (caiu) return; caiu = true; if (alternativa) falarTexto(alternativa, depois); };
+    a.onerror = plano; if (depois) a.onended = depois; a.play().catch(plano);
   }
-  function anunciar(n) { setTimeout(() => tocar(idVoz(n), letra(n) + ", " + n), 250); }
+  function anunciar(n, quantas) { setTimeout(() => tocar(idVoz(n), letra(n) + ", " + n, () => setTimeout(() => brincarDepoisDaBola(quantas), 350)), 250); }
   // efeitos sonoros (feitos na hora, sem arquivo)
   let ctxSom = null;
   function som() { if (cfg().efeitos === false) return null; try { ctxSom = ctxSom || new (window.AudioContext || window.webkitAudioContext)(); if (ctxSom.state === "suspended") ctxSom.resume(); return ctxSom; } catch (e) { return null; } }
@@ -363,7 +456,7 @@
     if (a === "irCriar") location.hash = "#criar";
     else if (a === "irEntrar") location.hash = "#entrar";
     else if (a === "tema") { const c = cfg(); c.tema = b.dataset.t; salvarCfg(c); telaAjustes(); }
-    else if (a === "salvarEmpresa") { const c = cfg(); c.empresa = $("#cfgEmpresa").value.trim(); c.voz = $("#cfgVoz").checked; c.efeitos = $("#cfgEfeitos").checked; c.telaCheia = $("#cfgTela").checked; salvarCfg(c); aviso("Salvo."); telaAjustes(); }
+    else if (a === "salvarEmpresa") { const c = cfg(); c.empresa = $("#cfgEmpresa").value.trim(); c.voz = $("#cfgVoz").checked; c.efeitos = $("#cfgEfeitos").checked; c.telaCheia = $("#cfgTela").checked; c.brincadeiras = $("#cfgZoeira").checked; salvarCfg(c); aviso("Salvo."); telaAjustes(); }
     else if (a === "compartilhar") {
       const cod = H.cod && /^#sala\//.test(location.hash) ? H.cod : J.cod, e = (/^#sala\//.test(location.hash) ? H.est : J.est) || {};
       const t = "🎱 Vem jogar bingo comigo" + (e.nome ? " (" + e.nome + ")" : "") + "!\nToque no link, coloque o seu nome e escolha as suas cartelas:\n" + linkSala(cod) + "\n\nCódigo da sala: " + cod;
@@ -419,6 +512,6 @@
   if (m) { history.replaceState(null, "", location.pathname + "#jogar/" + m[1].toUpperCase()); }
   render();
   // atualiza a sala/jogo a cada 1,5 s com a tela aberta
-  setInterval(() => { if (document.hidden) return; if (/^#sala\//.test(location.hash)) atualizarSala(false); else if (/^#jogar\//.test(location.hash)) atualizarJogo(false); }, 1500);
+  setInterval(() => { if (document.hidden) return; if (/^#sala\//.test(location.hash)) { atualizarSala(false); brincar(); } else if (/^#jogar\//.test(location.hash)) atualizarJogo(false); }, 1500);
   if (window.speechSynthesis) speechSynthesis.getVoices();
 })();
