@@ -1,0 +1,17 @@
+{
+  "name": "RMD Muralhas de Jericó",
+  "short_name": "Muralhas de Jericó",
+  "id": "/estudo-estatistico/jerico/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#3B1F6B",
+  "theme_color": "#3B1F6B",
+  "description": "A turma inteira completa versículos para derrubar o muro em sete voltas.",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-mascaravel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
