@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>RMD Batalha Naval 3D</title>
+<meta name="description" content="Batalha naval em 3D para jogar sozinho, em dupla ou com a turma toda.">
+<meta name="theme-color" content="#0A86C9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Batalha Naval">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/apple-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Titulo;src:url(titulo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Texto;src:url(texto.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#19b5e8;color:#0b2a55;font:700 18px/1.25 Texto,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#mar{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.titulo{font-family:Titulo,Impact,sans-serif;font-weight:400;color:#fff;letter-spacing:.02em;text-shadow:0 .05em 0 #0b2a55,.045em .045em 0 #0b2a55,-.045em .045em 0 #0b2a55,.045em -.045em 0 #0b2a55,-.045em -.045em 0 #0b2a55,0 .13em 0 #0b2a55}
+.gordo{font-family:Titulo,Impact,sans-serif;font-weight:400;border-radius:22px;border:4px solid #0b2a55;box-shadow:inset 0 5px 0 rgba(255,255,255,.55),inset 0 -8px 0 rgba(0,0,0,.18),0 6px 0 #0b2a55;transition:transform .08s,box-shadow .08s}
+.gordo:active{transform:translateY(5px);box-shadow:inset 0 5px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(0,0,0,.18),0 1px 0 #0b2a55}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="mar" tabindex="0" aria-label="Mar em 3D. Use as setas para mirar e Enter para atirar."></canvas>
+
+<style>
+.tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(26px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));pointer-events:none}
+.tela>*{pointer-events:auto}
+#menu h1{margin:0;font-size:clamp(58px,17vw,104px);line-height:.88;text-align:center;transform:rotate(-3deg);animation:pula .7s cubic-bezier(.2,1.6,.4,1)}
+#menu h1 span{display:block;color:#ffe04a}
+@keyframes pula{from{transform:rotate(-3deg) scale(.4)}}
+#menu .vilao{margin:14px 0 0;background:#fff;border:4px solid #0b2a55;border-radius:18px;padding:7px 16px;font-size:18px;text-align:center}
+#menu .baixo{margin-top:auto;width:min(420px,100%);display:grid;gap:12px}
+.escolha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;margin:0;padding:0}
+.escolha legend{padding:0 0 5px;font-family:Titulo,Impact,sans-serif;font-weight:400;color:#fff;font-size:20px;text-shadow:0 2px 0 #0b2a55,2px 0 0 #0b2a55,-2px 0 0 #0b2a55,0 -2px 0 #0b2a55}
+.escolha button{min-height:50px;border-radius:16px;border:4px solid #0b2a55;background:#fff;font-size:18px;padding:0 4px}
+.escolha button[aria-pressed=true]{background:#ffe04a;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14)}
+#jogar,#iniciar{min-height:80px;font-size:42px;color:#fff;background:#ff4d3d;text-shadow:0 3px 0 #0b2a55;letter-spacing:.04em}
+@media (min-width:760px) and (max-height:820px){#menu h1{font-size:84px}#menu h1 span{display:inline;margin-left:.25em}}
+@media (max-height:640px){#menu h1{font-size:52px}#menu .vilao{font-size:15px;margin-top:8px}#jogar{min-height:62px;font-size:32px}.escolha button{min-height:44px}}
+#bsolo,#bamigos{min-height:72px;font-size:clamp(25px,8vw,32px);color:#fff;text-shadow:0 3px 0 #0b2a55}#bsolo{background:#ff4d3d}#bamigos{background:#8d4bff}.menor{min-height:52px;font-size:20px;background:#fff}#voltar{background:#ffe04a}
+.folha{justify-content:center;overflow-y:auto;touch-action:pan-y;background:rgba(6,40,90,.45);pointer-events:auto}
+.folha .papel{width:min(520px,100%);margin:auto;background:#fff;border:5px solid #0b2a55;border-radius:28px;padding:18px;display:grid;gap:13px;box-shadow:0 9px 0 #0b2a55}
+.papel header{display:flex;align-items:center;gap:12px}.papel header button{flex:none;width:48px;height:48px;border-radius:50%;border:4px solid #0b2a55;background:#ffe04a;display:grid;place-items:center}
+.papel h2{margin:0;font:400 29px/1 Titulo,Impact,sans-serif;color:#0b2a55}.papel p{margin:0}
+.papel .escolha legend{color:#0b2a55;text-shadow:none}.papel .escolha button{background:#eaf6ff}.papel .escolha button[aria-pressed=true]{background:#ffe04a}
+.papel label{display:grid;gap:4px}.papel input{font:inherit;font-size:22px;height:58px;border:4px solid #0b2a55;border-radius:16px;padding:0 14px;background:#eaf6ff;color:#0b2a55;user-select:text;-webkit-user-select:text;width:100%}#codigo{text-transform:uppercase;letter-spacing:.2em}
+.papel .gordo{min-height:64px;font-size:25px}.papel .vai{background:#ff4d3d;color:#fff;text-shadow:0 3px 0 #0b2a55}.papel .gordo:disabled{background:#aab9ca;color:#fff}
+#cartoes{display:grid;gap:11px}#cartoes button{text-align:left;border:4px solid #0b2a55;border-radius:20px;padding:12px 16px;display:grid;gap:2px;background:#eaf6ff;box-shadow:0 5px 0 #0b2a55}#cartoes button:active{transform:translateY(4px);box-shadow:0 1px 0 #0b2a55}#cartoes b{font:400 23px/1.1 Titulo,Impact,sans-serif}#cartoes span{font-size:17px}#cartoes button:nth-child(1){background:#bdeeff}#cartoes button:nth-child(2){background:#ffd9d3}#cartoes button:nth-child(3){background:#e3d2ff}
+#ajuda ol{margin:0;padding:0;list-style:none;display:grid;gap:11px}#ajuda li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center}#ajuda li i{font:400 22px/44px Titulo,Impact,sans-serif;text-align:center;width:44px;height:44px;border-radius:50%;background:#ff4d3d;color:#fff}
+.convite{display:grid;grid-template-columns:minmax(110px,42%) minmax(0,1fr);gap:14px;align-items:center}.convite .qr svg{display:block;width:100%;height:auto}.convite div{display:grid;gap:6px}.convite span{font-size:16px}.convite strong{font:400 clamp(30px,9vw,42px)/1 Titulo,Impact,sans-serif;letter-spacing:.06em}
+#sala .miolo{display:grid;gap:13px}#chamar,#mudar{min-height:48px;border-radius:15px;border:4px solid #0b2a55;background:#ffe04a;font-size:18px;padding:0 8px}
+#sala ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:7px}#sala li{background:#eaf6ff;border-radius:12px;padding:5px 12px;overflow-wrap:anywhere}#sala li.eu{background:#ffe04a}#sala li.vazio{background:none;padding:0}
+.times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.times>div{border:4px solid var(--c);border-radius:18px;padding:10px;min-height:92px}.times b{display:block;color:var(--c);margin-bottom:6px;filter:brightness(.8)}
+#iniciar{background:#ff4d3d;color:#fff;text-shadow:0 3px 0 #0b2a55}
+@media (min-width:900px){#sala .papel{width:min(860px,100%)}#sala .convite{grid-template-columns:320px minmax(0,1fr)}.convite strong{font-size:80px}.convite span,#sala li{font-size:24px}}
+#recado{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:9;margin:0;background:#0b2a55;color:#fff;border-radius:18px;padding:12px 18px;text-align:center;width:max-content;max-width:calc(100% - 32px)}
+</style>
+<section class="tela" id="menu">
+  <h1 class="titulo">Batalha <span>Naval</span></h1>
+  <p class="vilao">O Capitão Polvo escondeu a frota dele nas nuvens!</p>
+  <div class="baixo">
+    <button class="gordo menor" id="voltar" hidden></button>
+    <button class="gordo" id="bsolo">Jogar sozinho</button>
+    <button class="gordo" id="bamigos">Jogar com amigos</button>
+    <fieldset class="escolha" id="ceus"><legend>Mar</legend><button data-v="dia" aria-pressed="true">Dia</button><button data-v="tarde" aria-pressed="false">Tarde</button><button data-v="noite" aria-pressed="false">Noite</button></fieldset>
+    <button class="gordo menor" id="bajuda">Como se joga</button>
+  </div>
+</section>
+
+<section class="tela folha" id="solo" hidden><div class="papel"><header><button data-ir="menu" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#0b2a55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 11l8 8"/></svg></button><h2>Jogar sozinho</h2></header>
+  <p>Afunde a frota do Capitão Polvo antes que ele afunde a sua.</p>
+  <fieldset class="escolha" id="niveis"><legend>Nível</legend><button data-v="0" aria-pressed="true">Fácil</button><button data-v="1" aria-pressed="false">Médio</button><button data-v="2" aria-pressed="false">Difícil</button></fieldset>
+  <button class="gordo vai" id="jogar">Jogar</button></div></section>
+<section class="tela folha" id="amigos" hidden><div class="papel"><header><button data-ir="menu" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#0b2a55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 11l8 8"/></svg></button><h2>Jogar com amigos</h2></header>
+  <div id="cartoes"></div><button class="gordo menor" id="bcodigo">Já tenho um código</button></div></section>
+<section class="tela folha" id="criar" hidden><div class="papel"><header><button data-ir="amigos" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#0b2a55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 11l8 8"/></svg></button><h2>Duelo</h2></header>
+  <form id="fcriar" style="display:grid;gap:13px"><label>Seu nome<input id="nome" maxlength="24" autocomplete="nickname"></label><button class="gordo vai" type="submit">Criar e jogar aqui</button></form>
+  <p>Tem uma TV ou um computador? Abra o jogo nele e toque no botão abaixo. Ele mostra a batalha, e cada um joga no seu celular.</p><button class="gordo menor" id="soutv">Este aparelho é a TV</button></div></section>
+<section class="tela folha" id="entrar" hidden><div class="papel"><header><button data-ir="menu" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#0b2a55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 11l8 8"/></svg></button><h2>Entrar na sala</h2></header>
+  <form id="fentrar" style="display:grid;gap:13px"><label id="lcodigo">Código da sala<input id="codigo" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Seu nome<input id="nome2" maxlength="24" autocomplete="nickname"></label><button class="gordo vai" type="submit">Entrar</button></form></div></section>
+<section class="tela folha" id="sala" hidden><div class="papel"><header><button id="sairsala" aria-label="Sair da sala"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#0b2a55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 11l8 8"/></svg></button><h2>Sala</h2></header><div class="miolo"></div></div></section>
+<section class="tela folha" id="ajuda" hidden><div class="papel"><header><button data-ir="menu" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#0b2a55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 11l8 8"/></svg></button><h2>Como se joga</h2></header>
+  <ol><li><i>1</i>Arrume os seus quatro navios. Arraste para mudar de lugar e toque para girar.</li><li><i>2</i>A frota do outro lado está escondida nas nuvens. Toque numa nuvem para atirar.</li><li><i>3</i>Acertou? Atire de novo. Caiu na água? A vez passa.</li><li><i>4</i>O golfinho mostra onde tem navio perto. A rajada solta três mísseis.</li><li><i>5</i>Cada navio que você afunda vale mais um poder.</li><li><i>6</i>Quem afundar a frota inteira vence!</li></ol></div></section>
+<p id="recado" role="alert" hidden></p>
+
+<style>
+#placar{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 0;pointer-events:none}
+#placar button{pointer-events:auto;width:48px;height:48px;border-radius:50%;border:4px solid #0b2a55;background:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 0 #0b2a55}
+.frota{flex:1;display:flex;justify-content:center;align-items:center;gap:7px;height:48px;border-radius:24px;border:4px solid #0b2a55;background:#fff;padding:0 8px;box-shadow:0 4px 0 #0b2a55}
+.frota{flex-direction:column;gap:0}.frota b{font-size:14px;line-height:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frota span{display:flex;gap:7px;align-items:center}.frota svg{height:19px;width:auto;flex:0 1 auto}.frota b+span svg{height:15px}
+.frota .foi{opacity:.28}
+#fala{display:flex;align-items:center;gap:9px;position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);background:#fff;border:4px solid #0b2a55;border-radius:18px;padding:7px 16px;font-size:18px;text-align:center;width:max-content;max-width:calc(100% - 24px);pointer-events:none}
+#grito{position:fixed;left:0;right:0;top:38%;text-align:center;font-size:clamp(56px,19vw,130px);line-height:.95;pointer-events:none;opacity:0;padding:0 10px}
+#grito.vai{animation:grito 1.05s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes grito{0%{opacity:0;transform:scale(.2) rotate(-10deg)}22%{opacity:1;transform:scale(1.12) rotate(-5deg)}34%,72%{opacity:1;transform:scale(1) rotate(-4deg)}100%{opacity:0;transform:scale(1.15) translateY(-50px) rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){#grito.vai{opacity:1}}
+#poderes{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:14px;padding:0 14px max(18px,env(safe-area-inset-bottom));pointer-events:none}
+#poderes button{pointer-events:auto;position:relative;flex:0 1 180px;min-height:72px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;color:#fff;text-shadow:0 2px 0 #0b2a55;padding:4px 10px}
+#fala b{font-weight:700}#tempo{flex:none;min-width:38px;height:34px;border-radius:17px;background:#0b2a55;color:#fff;font-size:18px;line-height:34px;text-align:center;padding:0 7px}#tempo.corre{background:#e0261a}
+#alvos{position:fixed;left:0;right:0;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 88px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px;pointer-events:none}#alvos button{pointer-events:auto;min-height:44px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:22px;border:4px solid #0b2a55;background:#fff;color:var(--c);padding:0 14px;font-size:17px;filter:none}#alvos button[aria-pressed=true]{background:var(--c);color:#fff}
+#arruma{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:14px;padding:0 14px max(18px,env(safe-area-inset-bottom));pointer-events:none}#arruma button{pointer-events:auto;flex:0 1 200px;min-height:72px;font-size:24px}#misturar{background:#ffe04a}#pronto{background:#ff4d3d;color:#fff;text-shadow:0 3px 0 #0b2a55}#arruma button:disabled{background:#8fa3b8}
+#golfinho{background:#12a7c4}#rajada{background:#ff8a1f}
+#poderes button[aria-pressed=true]{background:#ffe04a;color:#0b2a55;text-shadow:none}
+#poderes button:disabled{background:#8fa3b8;cursor:default}
+#poderes i{position:absolute;right:-7px;top:-12px;min-width:32px;height:32px;border-radius:16px;background:#fff;color:#0b2a55;border:4px solid #0b2a55;font-style:normal;font-size:16px;line-height:25px;text-shadow:none;text-align:center}
+#poderes svg{flex:none}
+.frota{max-width:430px;margin:0 auto}
+@media (min-aspect-ratio:1/1){#fala{left:14px;transform:none;max-width:min(300px,30vw);text-align:left}#poderes{left:auto;right:18px;bottom:18px;flex-direction:column;padding:0;width:190px;gap:18px}#poderes button{flex:none}#arruma{left:auto;right:18px;bottom:18px;flex-direction:column;padding:0;width:200px;gap:18px}#arruma button{flex:none}#alvos{left:auto;right:18px;bottom:200px;width:200px;flex-direction:column;padding:0}#alvos button{max-width:none}}
+</style>
+<section id="jogo" hidden>
+  <div id="placar">
+    <button id="sair" aria-label="Voltar ao começo"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#0b2a55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 11l8 8"/></svg></button>
+    <div class="frota" id="frota" role="img" aria-label="Navios"></div>
+    <button id="som" aria-label="Som" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b2a55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#0b2a55"/><path class="on" d="M17 8.5q3 3.5 0 7M20 6q5 6 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6" hidden/></svg></button>
+  </div>
+  <div id="fala"><b role="status"></b><span id="tempo" hidden></span></div>
+  <div id="alvos" hidden></div>
+  <div id="arruma" hidden><button class="gordo" id="misturar">Misturar</button><button class="gordo" id="pronto">Pronto!</button></div>
+  <div id="grito" class="titulo" aria-hidden="true"></div>
+  <div id="poderes">
+    <button class="gordo" id="golfinho" aria-pressed="false"><svg width="38" height="30" viewBox="0 0 38 30" aria-hidden="true"><path d="M2 20C6 9 16 4 25 8c2-4 5-5 7-5-1 3-1 5 0 8 3 3 4 6 4 9-3-1-6-1-9 0-6 3-13 1-16-1-2 2-5 6-9 6 1-2 1-4 0-5z" fill="#fff" stroke="#0b2a55" stroke-width="2.5" stroke-linejoin="round"/><circle cx="29" cy="14" r="1.6" fill="#0b2a55"/></svg>Golfinho<i></i></button>
+    <button class="gordo" id="rajada" aria-pressed="false"><svg width="36" height="34" viewBox="0 0 36 34" aria-hidden="true" fill="#fff" stroke="#0b2a55" stroke-width="2.2" stroke-linejoin="round"><path id="m" d="M3 30V14q0-8 4-12 4 4 4 12v16z"/><path d="M14 26V10q0-6 4-9 4 3 4 9v16z"/><path d="M25 30V14q0-8 4-12 4 4 4 12v16z"/></svg>Rajada<i></i></button>
+  </div>
+</section>
+
+<style>
+#fim h2{margin:0;font-size:clamp(56px,17vw,110px);line-height:.95;text-align:center;transform:rotate(-3deg)}
+#fim .caixa{margin-top:auto;width:min(420px,100%);display:grid;gap:14px;text-align:center}
+#estrelas{display:flex;justify-content:center;gap:6px}
+#fim p{margin:0;background:#fff;border:4px solid #0b2a55;border-radius:18px;padding:10px 16px;font-size:19px}
+#denovo{min-height:74px;font-size:32px;color:#fff;background:#ff4d3d;text-shadow:0 3px 0 #0b2a55}
+#trocar{min-height:54px;font-size:20px;background:#fff}
+#erro{position:fixed;inset:auto 16px 40%;background:#fff;border:4px solid #0b2a55;border-radius:18px;padding:18px;text-align:center}
+</style>
+<section class="tela" id="fim" hidden>
+  <h2 class="titulo"></h2>
+  <div class="caixa"><div id="estrelas" role="img"></div><p></p><button class="gordo" id="denovo">Jogar de novo</button><button class="gordo" id="trocar">Trocar nível ou mar</button></div>
+</section>
+<p id="erro" hidden>Este aparelho não conseguiu abrir o jogo em 3D. Tente em outro celular ou atualize o navegador.</p>
+<script src="qrcode.js"></script>
+<script type="module" src="jogo.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  var tinha = !!navigator.serviceWorker.controller, foi = false;
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) { r.update(); }).catch(function () {});
+  navigator.serviceWorker.addEventListener("controllerchange", function () { if (tinha && !foi && document.querySelector("#jogo").hidden) { foi = true; location.reload(); } });
+}
+</script>
+</body>
+</html>

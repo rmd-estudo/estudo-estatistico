@@ -1,0 +1,17 @@
+{
+  "name": "RMD Batalha Naval 3D",
+  "short_name": "Batalha Naval",
+  "id": "/estudo-estatistico/naval/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#19B5E8",
+  "theme_color": "#0A86C9",
+  "description": "Batalha naval em 3D para jogar sozinho, em dupla ou com a turma toda.",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-mascaravel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
