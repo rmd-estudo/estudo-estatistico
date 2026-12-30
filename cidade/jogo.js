@@ -12,7 +12,7 @@ window.JOGO = (function () {
   const chips = (e, R, feito) => `<div class="pilulas centro">${joga(e).map((j) => `<span class="pilula ${j.vivo ? "" : "foi"}" ${feito && j.vivo && j.feito ? 'aria-pressed="true"' : ""}>${R.esc(j.nome)}${!j.vivo ? " · " + papel(e, j.papel) : feito && j.feito ? " ✔" : ""}</span>`).join("")}</div>`;
   const quadro = (e, R) => `<div class="saldos">${joga(e).map((j) => `<div class="saldo ${j.papel === "ladrao" ? "lider" : ""}"><span>${R.esc(j.nome)}</span><b>${papel(e, j.papel)}</b></div>`).join("")}</div>`;
   return {
-    id: "cidade", versao: 1, nome: "RMD Cidade Dorme", nomeCurto: "Cidade Dorme", titulo: 'Cidade <em>Dorme</em>', frase: "Neemias, os muros e os infiltrados", minimo: 5,
+    id: "cidade", versao: 2, nome: "RMD Cidade Dorme", nomeCurto: "Cidade Dorme", titulo: 'Cidade <em>Dorme</em>', frase: "Neemias, os muros e os infiltrados", minimo: 5,
     resumo: "Neemias está reconstruindo os muros de Jerusalém, mas há infiltrados querendo parar a obra. Descubram quem são antes que seja tarde!",
     regras: ["Cada um vê o seu papel escondido no celular: infiltrado, profeta, vigia ou construtor.", "À noite, todos escolhem alguém no celular, em silêncio. Os infiltrados tiram uma pessoa da obra, o vigia protege e o profeta investiga.", "De dia, conversem para descobrir quem está fingindo.", "Votem em quem deve sair. O papel da pessoa aparece na tela.", "O povo vence quando todos os infiltrados saem. Eles vencem se ficarem em número igual ao do povo."],
     erros: { PARCEIRO: "Essa pessoa está do seu lado!", REPETIU: "Você não pode proteger a mesma pessoa duas noites seguidas.", VOCE_SAIU: "Você já saiu desta partida." },

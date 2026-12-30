@@ -5,7 +5,7 @@ window.JOGO = (function () {
   const chips = (e, R) => `<div class="pilulas centro">${joga(e).map((j) => `<span class="pilula" ${j.feito ? 'aria-pressed="true"' : ""}>${R.esc(j.nome)}${j.feito ? " ✔" : ""}</span>`).join("")}</div>`;
   const tema = (e, R) => `<span class="selo-tema">Tema: ${R.esc(e.tema)}</span>`;
   return {
-    id: "impostor", versao: 1, nome: "RMD Impostor", nomeCurto: "Impostor", titulo: 'Quem é o <em>Impostor</em>?', frase: "Descubra quem está fingindo", minimo: 3,
+    id: "impostor", versao: 2, nome: "RMD Impostor", nomeCurto: "Impostor", titulo: 'Quem é o <em>Impostor</em>?', frase: "Descubra quem está fingindo", minimo: 3,
     resumo: "Todo mundo recebe a mesma palavra no celular, menos uma pessoa. Dê a sua dica, desconfie de todos e descubra quem está fingindo.",
     regras: ["Cada um vê a palavra escondida no próprio celular. O impostor só sabe o tema.", "Na sua vez, diga em voz alta uma dica curta sobre a palavra.", "Conversem e votem no celular em quem parece estar fingindo.", "Se pegarem o impostor, ele ainda pode tentar adivinhar a palavra.", "Turma certa ganha 2 pontos, e 3 para quem votou certo. Impostor que escapa ganha 3."],
     opcoes: [

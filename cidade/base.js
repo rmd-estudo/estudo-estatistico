@@ -38,7 +38,7 @@
   function telaInicio() {
     const meus = minhas();
     app.innerHTML = `${topo()}<section class="heroi">${JOGO.desenho()}<h1>${JOGO.titulo}</h1><p class="suave">${JOGO.resumo}</p></section>
-    <div class="menu-inicio"><button class="opcao" data-acao="ir" data-h="#criar"><span class="ic">📺</span><b>Começar um jogo</b><span>Este aparelho vira a tela da turma: ligue na TV e no alto-falante.</span></button>
+    ${RMDVideo.botao()}<div class="menu-inicio"><button class="opcao" data-acao="ir" data-h="#criar"><span class="ic">📺</span><b>Começar um jogo</b><span>Este aparelho vira a tela da turma: ligue na TV e no alto-falante.</span></button>
       <button class="opcao" data-acao="ir" data-h="#entrar"><span class="ic">🙋</span><b>Entrar num jogo</b><span>Leia o QR Code com a câmera do celular ou digite o código da sala.</span></button></div>
     <div class="card"><h3>Como se joga</h3><p class="suave">${JOGO.regras.map((r, i) => `${i + 1}. ${r}`).join("<br>")}</p></div>
     ${meus.length ? `<div class="card"><h3>Suas salas abertas</h3>${meus.map((h) => `<a class="btn cheio" style="margin-top:10px" href="#sala/${h.codigo}">Sala ${esc(h.codigo)}${h.nome ? " · " + esc(h.nome) : ""}</a>`).join("")}</div>` : ""}
@@ -73,7 +73,7 @@
     app.innerHTML = `${topo("Entrar no jogo", "#inicio")}<h1 style="margin-top:6px">Entrar num jogo</h1><form class="card" id="fEntrar"><p class="suave" style="margin:0">Digite o código que aparece na tela da turma e o seu nome.</p>
       <label class="campo">Código da sala<input name="cod" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(cod || "")}" placeholder="Ex.: K7QPX" style="letter-spacing:.2em;text-transform:uppercase"></label>
       <label class="campo">Seu nome<input name="nome" maxlength="24" autocomplete="given-name" value="${esc(ler("nome") || "")}" required></label>
-      <button class="btn ciano cheio grande" style="margin-top:16px" type="submit">Entrar</button><p class="mini" id="erro" style="color:var(--perigo)">${esc(msg || "")}</p></form>`;
+      <button class="btn ciano cheio grande" style="margin-top:16px" type="submit">Entrar</button>${RMDVideo.botao()}<p class="mini" id="erro" style="color:var(--perigo)">${esc(msg || "")}</p></form>`;
     $("#fEntrar").addEventListener("submit", async (ev) => {
       ev.preventDefault(); const f = ev.target, bt = f.querySelector("button"); bt.disabled = true;
       try { const r = await rpc("jogo_entrar", { p_jogo: JOGO.id, p_codigo: f.cod.value.trim().toUpperCase(), p_nome: f.nome.value }); gravar("nome", f.nome.value.trim()); gravar("jog_" + r.sala, { token: r.token, nome: r.nome }); if (location.hash === "#jogar/" + r.sala) render(); else location.hash = "#jogar/" + r.sala; }
@@ -95,7 +95,7 @@
     try {
       const t0 = Date.now(), e = await rpc(JOGO.id + "_estado", { p_codigo: cod }), ant = H.est; if (H.cod !== cod) return;
       if (!e) { app.innerHTML = `${topo("", "#inicio")}<div class="faixa alerta">Essa sala não existe mais.</div>`; H.cod = null; return; }
-      H.est = e; if (e.falta_ms != null) H.fim = (t0 + Date.now()) / 2 + e.falta_ms; if (ant && ant.versao === e.versao) return;
+      H.est = e; if (e.estado !== "aberta") RMDVideo.comecou(); if (e.falta_ms != null) H.fim = (t0 + Date.now()) / 2 + e.falta_ms; if (ant && ant.versao === e.versao) return;
       const mudou = !ant || ant.estado !== e.estado || ant.rodada !== e.rodada; if (mudou) { H.desde = Date.now(); H.dez = false; }
       const susp = mudou && ant && JOGO.suspense && JOGO.suspense(e, ant);
       if (susp) { H.ocupado = true; desenharSuspense(susp); tambor(3); await falar(susp.voz, susp.texto); await espera(500); H.ocupado = false; if (H.cod !== cod || !naSala()) return; }
@@ -111,7 +111,7 @@
     const falta = JOGO.minimo - e.jogadores.length;
     corpo.innerHTML = `<h1 style="margin-top:6px">${esc(e.nome || JOGO.nomeCurto)}: chamem a turma!</h1>
       <div class="card qr-caixa"><div><div class="qr" id="qr"></div></div><div><p class="suave" style="margin:0">Aponte a <b>câmera do celular</b> para o QR Code, ou entre no jogo e digite:</p><div class="codigo-sala">${esc(e.codigo)}</div><p class="mini suave">${esc(JOGO.resumoSala(e))}</p>
-        <div class="compartilhar"><button class="btn zap" data-acao="compartilhar">Mandar o convite pelo WhatsApp</button></div></div></div>
+        <div class="compartilhar"><button class="btn zap" data-acao="compartilhar">Mandar o convite pelo WhatsApp</button></div>${RMDVideo.botao()}</div></div>
       <div class="card"><h3>${e.jogadores.length ? vezes(e.jogadores.length, "pessoa já entrou", "pessoas já entraram") : "Quem já entrou"}</h3><div class="pilulas" style="margin-top:12px">${e.jogadores.map((j) => `<span class="pilula" style="cursor:default">${esc(j.nome)}</span>`).join("") || '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div></div>`;
     acoes([{ c: "comecar", t: falta > 0 ? (falta === 1 ? "Falta 1 pessoa" : `Faltam ${falta} pessoas`) : "Começar o jogo", off: falta > 0 }]);
     const q = Math.round(Math.max(230, Math.min(innerWidth >= 900 ? innerWidth * .32 : innerWidth - 100, innerHeight * .55, 560))); $("#qr").style.width = $("#qr").style.height = q + 28 + "px";
@@ -143,13 +143,13 @@
       if (!e) { app.innerHTML = `${topo("", "#inicio")}<div class="faixa alerta">Essa sala não existe mais.</div>`; J.cod = null; return; }
       if (e.falta_ms != null) J.fim = (t0 + Date.now()) / 2 + e.falta_ms;
       if (ant && ant.estado !== e.estado) { if (JOGO.suspense && JOGO.suspense(e, ant)) J.segura = Date.now() + 5500; if (navigator.vibrate && JOGO.vibra(e)) navigator.vibrate([120, 80, 120]); window.scrollTo(0, 0); }
-      J.est = e; desenharJogo();
+      J.est = e; if (e.estado !== "aberta") RMDVideo.comecou(); desenharJogo();
     } catch (x) { if (x.cod === "JOGADOR_NAO_EXISTE") { localStorage.removeItem(K + "jog_" + J.cod); telaEntrar(J.cod, "Entre de novo."); } else if (x.cod !== "NET") aviso(x.message); } finally { J.lendo = false; }
   }
   function desenharJogo() {
     const e = J.est, c = $("#corpo"); if (!e || !c) return; document.body.dataset.fase = e.estado;
     const h = Date.now() < J.segura ? '<div class="grande-cartao"><div class="simb pulsa">📺</div><h2>Olhe para a tela da turma…</h2></div>'
-      : e.estado === "aberta" ? `<div class="faixa ok">✔ Você entrou! Olhe para a tela da turma: o jogo já vai começar.</div><div style="text-align:center;margin-top:24px">${JOGO.desenho()}</div>`
+      : e.estado === "aberta" ? `<div class="faixa ok">✔ Você entrou! Olhe para a tela da turma: o jogo já vai começar.</div>${RMDVideo.botao()}<div style="text-align:center;margin-top:24px">${JOGO.desenho()}</div>`
       : !e.eu.joga && e.estado !== "fim" ? '<div class="grande-cartao"><div class="simb">⏳</div><h2>O jogo já começou</h2><p>Você entra na próxima rodada. Enquanto isso, acompanhe na tela da turma.</p></div>' : JOGO.celular(e, R);
     if (h !== J.html) { J.html = h; c.innerHTML = h; } relogio();
   }

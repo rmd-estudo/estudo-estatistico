@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 1, SUSPENSE = 3600; // tempo entre "vendido" e a caixa abrir
+  const VERSAO = 2, SUSPENSE = 3600; // tempo entre "vendido" e a caixa abrir
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -52,7 +52,7 @@
     const meus = (ler("leilao_host_lista") || []).filter((h) => Date.now() - h.em < 3 * 86400000);
     app.innerHTML = `${topo()}
     <section class="heroi">${CAIXA()}<h1>Leilão <em>Maluco</em></h1><p class="suave">A caixa está fechada e só tem uma dica. Pode ser prêmio, virada ou mico. Quem dá mais?</p></section>
-    <div class="menu-inicio">
+    ${RMDVideo.botao()}<div class="menu-inicio">
       <button class="opcao" data-acao="ir" data-h="#criar"><span class="ic">📺</span><b>Começar um leilão</b><span>Este aparelho vira a tela da turma: ligue na TV e no alto-falante.</span></button>
       <button class="opcao" data-acao="ir" data-h="#entrar"><span class="ic">🙋</span><b>Entrar num leilão</b><span>Leia o QR Code com a câmera do celular ou digite o código da sala.</span></button>
     </div>
@@ -98,7 +98,7 @@
     <form class="card" id="fEntrar"><p class="suave" style="margin:0">Digite o código que aparece na tela da turma e o seu nome.</p>
       <label class="campo">Código da sala<input name="cod" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(cod || "")}" placeholder="Ex.: K7QPX" style="letter-spacing:.2em;text-transform:uppercase"></label>
       <label class="campo">Seu nome<input name="nome" maxlength="24" autocomplete="given-name" value="${esc(ler("leilao_nome") || "")}" required></label>
-      <button class="btn ciano cheio grande" style="margin-top:16px" type="submit">Entrar com M$ 1.000 no bolso</button>
+      <button class="btn ciano cheio grande" style="margin-top:16px" type="submit">Entrar com M$ 1.000 no bolso</button>${RMDVideo.botao()}
       <p class="mini" id="erro" style="color:var(--perigo)">${esc(msg || "")}</p></form>`;
     $("#fEntrar").addEventListener("submit", async (ev) => {
       ev.preventDefault(); const f = ev.target, bt = f.querySelector("button"); bt.disabled = true;
@@ -141,7 +141,7 @@
     try {
       const t0 = Date.now(), e = await rpc("leilao_estado", { p_codigo: H.cod }), ant = H.est;
       if (!e) { app.innerHTML = `${topo("", "#inicio")}<div class="faixa alerta">Essa sala não existe mais.</div>`; H.cod = null; return; }
-      H.est = e; if (e.estado === "leilao") H.fim = (t0 + Date.now()) / 2 + e.falta_ms;
+      H.est = e; if (e.estado !== "aberta") RMDVideo.comecou(); if (e.estado === "leilao") H.fim = (t0 + Date.now()) / 2 + e.falta_ms;
       if (ant && ant.versao === e.versao) return;
       const caixaNova = e.estado === "leilao" && (!ant || ant.atual !== e.atual || ant.estado !== "leilao");
       if (caixaNova) { H.chamou = 0; H.fechando = false; H.aberta = null; H.frase = ""; if (ant) anunciarCaixa(e); }
@@ -187,7 +187,7 @@
       corpo.innerHTML = `<h1 style="margin-top:6px">${esc(e.nome || "Leilão Maluco")}: chamem a turma!</h1>
         <div class="card qr-caixa"><div><div class="qr" id="qr"></div></div><div><p class="suave" style="margin:0">Aponte a <b>câmera do celular</b> para o QR Code, ou entre no jogo e digite:</p>
           <div class="codigo-sala">${esc(e.codigo)}</div><p class="mini suave">${esc(TURMAS[e.publico])} · ${e.qtd} caixas · todos começam com ${din(e.saldo_inicial)}</p>
-          <div class="compartilhar"><button class="btn zap" data-acao="compartilhar">Mandar o convite pelo WhatsApp</button></div></div></div>
+          <div class="compartilhar"><button class="btn zap" data-acao="compartilhar">Mandar o convite pelo WhatsApp</button></div>${RMDVideo.botao()}</div></div>
         <div class="card"><h3>${e.jogadores.length ? vezes(e.jogadores.length, "pessoa já entrou", "pessoas já entraram") : "Quem já entrou"}</h3><div class="pilulas" style="margin-top:12px">${e.jogadores.map((j) => `<span class="pilula" style="cursor:default">${esc(j.nome)}</span>`).join("") || '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div></div>`;
       acoes(`<button class="btn rosa grande" data-acao="cmd" data-c="comecar" ${e.jogadores.length < 2 ? "disabled" : ""}>${e.jogadores.length < 2 ? "Esperando pelo menos 2 pessoas" : "Começar o leilão"}</button>`);
       const tq = Math.round(Math.max(230, Math.min(innerWidth >= 900 ? innerWidth * .32 : innerWidth - 100, innerHeight * .55, 560))); $("#qr").style.width = $("#qr").style.height = tq + 28 + "px";
@@ -246,7 +246,7 @@
     try {
       const t0 = Date.now(), e = await rpc("leilao_estado", { p_codigo: J.cod, p_token: J.tok });
       if (!e) { app.innerHTML = `${topo("", "#inicio")}<div class="faixa alerta">Esse leilão não existe mais.</div>`; J.cod = null; return; }
-      const ant = J.est; J.est = e; if (e.estado === "leilao") J.fim = (t0 + Date.now()) / 2 + e.falta_ms;
+      const ant = J.est; J.est = e; if (e.estado !== "aberta") RMDVideo.comecou(); if (e.estado === "leilao") J.fim = (t0 + Date.now()) / 2 + e.falta_ms;
       if (ant && ant.lider_id === e.eu.id && e.estado === "leilao" && e.lider_id !== e.eu.id && ant.atual === e.atual && navigator.vibrate) navigator.vibrate([80, 60, 80]);
       const segredo = e.estado === "revelada" && e.revelou_ha_ms < SUSPENSE + 600, vis = e.versao + "|" + segredo;
       if (vis !== J.vis) { J.vis = vis; desenharJogo(e, segredo); }
@@ -258,7 +258,7 @@
     const lista = compras.length ? `<div class="card"><h3 style="margin-bottom:6px">O que eu já arrematei</h3>${compras.map((c) => `<div class="compra"><span>${esc(c.icone)} ${esc(c.titulo)}</span><b class="t-${c.tipo}">${c.valor ? "vale " + din(c.valor) : tit[c.tipo]}</b></div>`).join("")}</div>` : "";
     const bolso = `<div class="card meu-topo"><span class="suave">Você tem</span><b>${segredo ? "…" : din(eu.saldo)}</b></div>`;
     let h = "";
-    if (e.estado === "aberta") h = `${bolso}<div class="faixa">✔ Você entrou! Olhe para a tela da turma: o leilão já vai começar.</div><div style="text-align:center;margin-top:24px">${CAIXA()}</div>`;
+    if (e.estado === "aberta") h = `${bolso}<div class="faixa">✔ Você entrou! Olhe para a tela da turma: o leilão já vai começar.</div>${RMDVideo.botao()}<div style="text-align:center;margin-top:24px">${CAIXA()}</div>`;
     else if (e.estado === "leilao") {
       const bt = (v, cls, t) => `<button class="btn ${cls}" data-acao="lance" data-v="${v}" ${meu || v > eu.saldo ? "disabled" : ""}>${t || din(v)}</button>`, b = e.lance;
       h = `${bolso}<div class="leilao" style="min-height:0;display:block"><div class="placa"><span class="suave">${b ? "Maior lance: " + (meu ? "você!" : esc(e.lider)) : "Caixa " + e.atual + " de " + e.qtd}</span><div class="valor" style="font-size:58px">${din(b)}</div><b id="chamada" class="chamada calma" style="min-height:0;font-size:20px;padding:8px 18px">Quem dá mais?</b><div class="tempo"><i id="tempo"></i></div><b id="seg">&nbsp;</b></div></div>

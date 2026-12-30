@@ -313,3 +313,11 @@ body.tela-palco .zoeira p, body.tela-sala .zoeira p { font-size: clamp(16px, 2vw
   .podio .lugar b { font-size: clamp(26px, 2.8vw, 54px); }
 }
 @media (prefers-reduced-motion: reduce) { .caixa-svg, .surpresa .coisa { animation: none; } }
+
+/* vídeo "Como se joga" */
+.btn-video { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; min-height: 60px; font-size: 18px; border: 2px solid var(--amarelo); color: var(--amarelo); background: transparent; }
+.btn-video i { font-style: normal; display: grid; place-items: center; width: 34px; height: 34px; padding-left: 3px; border-radius: 50%; background: var(--amarelo); color: #1A1030; font-size: 15px; }
+.video-caixa { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); background: rgba(5, 2, 15, .96); }
+.video-caixa video { flex: 1 1 auto; min-height: 0; max-width: 100%; border-radius: 18px; background: #0B0620; }
+.video-caixa .btn { flex: none; min-height: 52px; min-width: 240px; }
+html[data-tema="claro"] .btn-video { color: var(--texto); }
