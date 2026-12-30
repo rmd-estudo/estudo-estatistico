@@ -21,6 +21,7 @@ corpo='''    CH=800 if VID else 844; D=f'/home/claude/video/telas/{G}-' if VID e
         if G=='verdade':
             v=db.execute('select verdade from verdade_frases where id=%s',[d['id']]).fetchone()[0]
             if e=='pergunta':
+                if VID and r==1: cel[2].wait_for_timeout(500); cel[2].screenshot(path=D+'cel-antes1.png'); cel[2].click('.mi'); cel[2].wait_for_timeout(500); cel[2].screenshot(path=D+'cel-antes2.png'); cel[2].click('.mv'); cel[2].wait_for_timeout(500); cel[2].screenshot(path=D+'cel-antes3.png')
                 for k,c in enumerate(cel): c.click('.mv' if v==(k==0 or (k+r)%3!=0) else '.mi')
                 tv.wait_for_timeout(1400); foto('pergunta'); esp('resposta'); tv.wait_for_timeout(900); foto('resposta',1)
             else: tv.click('[data-c=avancar]')
@@ -28,6 +29,7 @@ corpo='''    CH=800 if VID else 844; D=f'/home/claude/video/telas/{G}-' if VID e
             nome=db.execute('select nome from quemsou_pessoas where id=%s',[d['id']]).fetchone()[0]
             if e=='pista':
                 n=d['n']
+                if VID and n==1 and r==1: cel[2].wait_for_timeout(500); cel[2].screenshot(path=D+'cel-antes1.png'); D and tv.screenshot(path=D+'tv-antes1.png')
                 for k,c in enumerate(cel):
                     c.wait_for_function("n=>document.querySelectorAll('[data-pista]').length&&document.querySelector('[data-pista]').dataset.pista==n||document.querySelector('.ja')",arg=str(n),timeout=9000)
                     if c.locator('.ja').count(): continue
@@ -41,6 +43,7 @@ corpo='''    CH=800 if VID else 844; D=f'/home/claude/video/telas/{G}-' if VID e
         else:
             if e=='volta':
                 ce=db.execute('select certa from jerico_versos where id=%s',[d['id']]).fetchone()[0]
+                if VID and r==1: cel[0].wait_for_timeout(500); cel[0].screenshot(path=D+'cel-antes1.png'); tv.screenshot(path=D+'tv-antes1.png')
                 for k,c in enumerate(cel):
                     if (k+r)%5: c.locator('.op').get_by_text(ce,exact=True).click()
                     else: c.locator('.op').filter(has_not_text=ce).first.click()
