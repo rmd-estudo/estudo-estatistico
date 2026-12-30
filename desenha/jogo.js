@@ -22,7 +22,7 @@ window.JOGO = (function () {
   });
   const marca = () => { const D = QUADRO.D; document.querySelectorAll("[data-giz]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.giz === D.cor)); document.querySelectorAll("[data-esp]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.esp === D.esp)); };
   return {
-    id: "desenha", versao: 1, nome: "RMD Desenha, Irmão!", nomeCurto: "Desenha, Irmão!", titulo: "Desenha, <em>Irmão!</em>", frase: "Desenhe, adivinhe e dê risada", minimo: 3,
+    id: "desenha", versao: 1, video: false, /* trocar para true quando o vídeo estiver na pasta */ nome: "RMD Desenha, Irmão!", nomeCurto: "Desenha, Irmão!", titulo: "Desenha, <em>Irmão!</em>", frase: "Desenhe, adivinhe e dê risada", minimo: 3,
     erros: { ESPERE: "Calma! Espere um pouquinho para tentar de novo.", PALPITE: "Escreva o seu palpite.", PALAVRA: "Essa palavra não pode.", VOTO: "Escolha uma das opções.", GRANDE: "O desenho ficou grande demais." },
     resumo: "Uma pessoa desenha com o dedo no celular, o desenho aparece na TV na mesma hora, e a turma tenta adivinhar.",
     regras: ["Na sua vez, escolha uma das duas histórias que aparecem só no seu celular.", "Desenhe com o dedo. Não vale escrever letras nem números.", "Os outros olham para a TV e mandam o palpite pelo celular.", "Quem acerta primeiro ganha 5 pontos, o segundo ganha 4, o terceiro 3 e os outros 2.", "Quem desenhou ganha 1 ponto por pessoa que acertar, até 5.", "No final, a TV mostra a exposição com todos os desenhos."],

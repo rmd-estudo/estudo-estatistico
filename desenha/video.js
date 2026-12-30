@@ -13,7 +13,7 @@
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") fechar(); });
   window.addEventListener("hashchange", fechar);
   window.RMDVideo = {
-    botao: (extra) => `<button class="btn cheio btn-video" type="button" data-video="abrir" ${extra || ""}><i aria-hidden="true">▶</i> Ver como se joga (vídeo)</button>`,
+    botao: (extra) => (window.JOGO || {}).video === false ? "" : `<button class="btn cheio btn-video" type="button" data-video="abrir" ${extra || ""}><i aria-hidden="true">▶</i> Ver como se joga (vídeo)</button>`,
     comecou: () => { if (caixa && daEspera) fechar(); } // o jogo começou: o vídeo sai da frente
   };
 })();
