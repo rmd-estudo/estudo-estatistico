@@ -10,7 +10,7 @@ const fala = (t) => { const f = $('#fala'); if (f.textContent !== t) f.textConte
 let selo = ''; const pontos = (t) => { selo = t; if (!X.grupo) pinta(t); }; let pintado = ''; const pinta = (t) => { if (t !== pintado) { pintado = t; $('#pontos').innerHTML = t; } };
 function grito(t, cor = '#fff') { const g = $('#grito'); g.textContent = t; g.style.color = cor; g.classList.remove('vai'); void g.offsetWidth; g.classList.add('vai'); }
 const vibra = (p) => { try { som.on && navigator.vibrate && navigator.vibrate(p); } catch {} };
-const vozes = new Set(), tocador = new Audio(); function voz(...ids) { if (!som.on || (Q && Q.est?.config.tv === 'sim' && !Q.tv)) return; const l = ids.filter((i) => vozes.has(i + '.mp3')); if (l.length) try { tocador.src = 'voz/' + de(l) + '.mp3'; tocador.play().catch(() => {}); } catch {} }
+const vozes = new Set(), tocador = new Audio(); function voz(...ids) { if (!som.on || (Q && Q.est?.config.tv === 'sim' && !Q.tv)) return; const l = [...vozes].map((v) => v.replace('.mp3', '')).filter((v) => ids.includes(v.replace(/-\d+$/, ''))); if (l.length) try { tocador.src = 'voz/' + de(l) + '.mp3'; tocador.play().catch(() => {}); } catch {} }
 const C = { p: V(0, 6, 14), a: V(), pp: V(0, 6, 14), aa: V(), k: 4, tremor: 0 }; const treme = (v) => { if (!calmo) C.tremor = Math.max(C.tremor, v); };
 const pe = () => innerWidth < innerHeight, telas = ['menu', 'solo', 'criar', 'entrar', 'sala', 'ajuda', 'jogo', 'fim'], abre = (id) => { telas.forEach((t) => { $('#' + t).hidden = t !== id; }); document.body.classList.toggle('jogando', id === 'jogo' || id === 'fim'); tamanho(); };
 const raio = new THREE.Raycaster(), plano = new THREE.Plane(), ponto = V();
