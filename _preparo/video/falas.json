@@ -1,0 +1,349 @@
+{
+"I06": {
+"texto": "Depois, a turma conversa. Quem deu uma dica estranha? Quem ficou nervoso?",
+"fala": 5.045521
+},
+"I07": {
+"texto": "Então, todos votam no celular em quem parece ser o impostor.",
+"fala": 4.762729
+},
+"I08": {
+"texto": "Se a turma acertar, o impostor ainda tem uma última chance: adivinhar a palavra. Se conseguir, ele vira o jogo!",
+"fala": 7.810438
+},
+"I09": {
+"texto": "Quando a turma vence, cada um ganha dois pontos, e quem votou certo ganha três. Se o impostor escapar, os três pontos são dele.",
+"fala": 9.369083
+},
+"I10": {
+"texto": "Tem palavras da Bíblia, da vida na igreja, e um nível fácil para crianças. Chame a turma e descubra: quem é o impostor?",
+"fala": 9.098542
+},
+"L01": {
+"texto": "Você já deu um lance sem saber o que estava comprando? Bem-vindos ao Leilão Maluco!",
+"fala": 5.819021
+},
+"L02": {
+"texto": "Uma pessoa abre o jogo na TV. Os outros apontam a câmera do celular para o QR Code e colocam o nome.",
+"fala": 6.99075
+},
+"L03": {
+"texto": "Todo mundo começa com mil malucos, que é o nosso dinheiro de mentira.",
+"fala": 5.080188
+},
+"L04": {
+"texto": "Na TV aparece uma caixa fechada, só com uma dica. E cuidado: a dica pode enganar!",
+"fala": 6.088042
+},
+"L05": {
+"texto": "Quer a caixa? Dê o seu lance no celular. Toque em cobrir, escolha um valor maior, ou aposte tudo!",
+"fala": 7.732771
+},
+"L06": {
+"texto": "Dou-lhe uma, dou-lhe duas, vendido! Quem deu o maior lance leva a caixa.",
+"fala": 5.937813
+},
+"L07": {
+"texto": "Aí vem a surpresa. Se for prêmio, ele vale dinheiro no final.",
+"fala": 4.5075
+},
+"L08": {
+"texto": "Se for virada, o jogo muda! Você pode, por exemplo, trocar todo o seu dinheiro com outra pessoa.",
+"fala": 6.326125
+},
+"L09": {
+"texto": "E se for mico, tem que cumprir! Cantar, imitar um pregador, ser Noé chamando os bichos. Quem cumpre ganha dinheiro. E se o mico não servir, é só trocar.",
+"fala": 12.565458
+},
+"L10": {
+"texto": "No fim, vence quem juntar a maior fortuna, somando o dinheiro e os prêmios. Chame a turma, e bom leilão!",
+"fala": 7.67275
+},
+"C01": {
+"texto": "Neemias está reconstruindo os muros de Jerusalém. Mas há infiltrados no meio do povo, querendo parar a obra! Este é o Cidade Dorme.",
+"fala": 13.099063
+},
+"C02": {
+"texto": "São pelo menos cinco pessoas, e com oito fica melhor ainda. Uma abre o jogo na TV, e os outros entram pelo QR Code.",
+"fala": 8.304958
+},
+"C03": {
+"texto": "Segure o dedo no cartão para ver o seu papel. E não conte para ninguém!",
+"fala": 5.193938
+},
+"C04": {
+"texto": "Os construtores precisam descobrir os infiltrados. O profeta investiga uma pessoa por noite. O vigia protege alguém. E os infiltrados tentam tirar gente da obra.",
+"fala": 11.284313
+},
+"C05": {
+"texto": "Quando chega a noite, todos ficam em silêncio e escolhem uma pessoa no celular. Como todo mundo mexe ao mesmo tempo, ninguém descobre o papel de ninguém.",
+"fala": 10.641229
+},
+"C06": {
+"texto": "Amanheceu! A TV mostra se alguém foi tirado da obra, ou se o vigia protegeu a pessoa certa.",
+"fala": 9.033604
+},
+"C07": {
+"texto": "De dia, o povo conversa. Quem está trabalhando de verdade, e quem está só fingindo?",
+"fala": 6.486979
+},
+"C08": {
+"texto": "Depois vem a votação. A pessoa mais votada sai, e o papel dela aparece na tela. Quem sai não pode contar nada!",
+"fala": 8.913604
+},
+"C09": {
+"texto": "O povo vence quando todos os infiltrados são descobertos. Mas se eles ficarem em número igual ao do povo, a obra para.",
+"fala": 8.749896
+},
+"C10": {
+"texto": "Reúna a turma, fique de olho, e ajude Neemias a levantar os muros!",
+"fala": 5.891354
+},
+"I01": {
+"texto": "Tem alguém fingindo aqui no meio. Será que você descobre? Este é o jogo do Impostor!",
+"fala": 7.076125
+},
+"I02": {
+"texto": "Uma pessoa abre o jogo na TV, e os outros entram pelo QR Code, com a câmera do celular. Com três pessoas já dá para jogar.",
+"fala": 9.637438
+},
+"I03": {
+"texto": "Cada um segura o dedo no cartão para ver a palavra secreta. Todos recebem a mesma palavra. Por exemplo: Arca de Noé.",
+"fala": 7.93425
+},
+"I04": {
+"texto": "Todos, menos uma pessoa: o impostor! Ele só sabe o tema, e precisa fingir que conhece a palavra.",
+"fala": 8.679563
+},
+"I05": {
+"texto": "Na sua vez, diga em voz alta uma dica curta. Se a palavra é Arca de Noé, você pode dizer: chuva. Mas não entregue demais, porque o impostor está ouvindo!",
+"fala": 11.652813
+},
+"A07": {
+"texto": "A cada pergunta, a água vai subindo.",
+"fala": 3.236354
+},
+"A02": {
+"texto": "Uma pessoa abre o jogo na TV. Os outros apontam a câmera do celular para o QR Code e colocam o nome.",
+"fala": 7.32725
+},
+"A03": {
+"texto": "O jogo divide a turma em equipes, e cada equipe tem a sua arca. Quer mudar de time? É só tocar no nome da outra equipe.",
+"fala": 8.988521
+},
+"A01": {
+"texto": "A Arca de Noé vai zarpar! Um jogo de perguntas da Bíblia, em equipes.",
+"fala": 5.156646
+},
+"A08": {
+"texto": "As duas últimas perguntas valem o dobro. Dá tempo de virar o jogo!",
+"fala": 5.004979
+},
+"A10": {
+"texto": "Chame a família, os jovens e as crianças, e bom jogo!",
+"fala": 4.73475
+},
+"A09": {
+"texto": "No fim, a chuva para, o arco-íris aparece, e vence a arca que tiver mais bichos.",
+"fala": 6.805938
+},
+"A06": {
+"texto": "Acertou? Um casal de bichos entra na arca da sua equipe! E a TV mostra onde ler a resposta na Bíblia.",
+"fala": 8.531458
+},
+"A04": {
+"texto": "A pergunta aparece na TV e no celular. Tem pergunta fácil para as crianças, e pergunta difícil para os adultos.",
+"fala": 7.989938
+},
+"A05": {
+"texto": "Combinem a resposta e toquem no celular. Se a equipe se dividir, vale a resposta mais votada.",
+"fala": 7.680438
+},
+"D02": {
+"texto": "Uma pessoa abre o jogo na TV. Os outros apontam a câmera do celular para o QR Code e colocam o nome.",
+"fala": 7.32725
+},
+"D01": {
+"texto": "Desenha, Irmão! O jogo em que uma pessoa desenha, e a turma adivinha.",
+"fala": 5.3076923076923075
+},
+"D03": {
+"texto": "Na sua vez, o celular mostra duas histórias da Bíblia. Escolha uma, e não conte para ninguém!",
+"fala": 7.153846153846154
+},
+"D04": {
+"texto": "Agora, desenhe com o dedo! O desenho aparece na TV na mesma hora. Só não vale escrever letras nem números.",
+"fala": 8.153846153846153
+},
+"D05": {
+"texto": "Os outros olham para a TV e escrevem o palpite no celular. Vale até com errinho de digitação.",
+"fala": 7.153846153846154
+},
+"D06": {
+"texto": "Chegou perto? O jogo avisa que está quente! Acertou? O seu palpite fica em segredo, para ninguém copiar.",
+"fala": 8.0
+},
+"D07": {
+"texto": "Quem acerta primeiro ganha mais pontos. E quem desenhou também ganha, a cada pessoa que acertar.",
+"fala": 7.384615384615385
+},
+"D08": {
+"texto": "Tem criança que ainda não escreve? Escolha o modo com respostas prontas: é só tocar.",
+"fala": 6.461538461538462
+},
+"D09": {
+"texto": "No final, a TV mostra a exposição com todos os desenhos da turma!",
+"fala": 5.0
+},
+"D10": {
+"texto": "Nem precisa desenhar bem. Quanto mais torto, mais engraçado! Bom jogo!",
+"fala": 5.384615384615385
+},
+"V01": {
+"fala": 4.77,
+"texto": "Verdade ou Invenção? O jogo que descobre quem conhece a Bíblia de verdade.",
+"estimada": true
+},
+"V03": {
+"fala": 4.32,
+"texto": "A TV mostra uma frase. Será que está na Bíblia, ou alguém inventou?",
+"estimada": true
+},
+"V04": {
+"fala": 3.87,
+"texto": "No celular, é só tocar: em cima, Verdade. Embaixo, Invenção.",
+"estimada": true
+},
+"V05": {
+"fala": 2.71,
+"texto": "Dá para mudar de ideia até o tempo acabar.",
+"estimada": true
+},
+"V06": {
+"fala": 4.13,
+"texto": "Aí a TV revela a resposta, explica, e mostra onde ler na Bíblia.",
+"estimada": true
+},
+"V07": {
+"fala": 4.32,
+"texto": "E cada um aparece do lado que escolheu. Ninguém consegue disfarçar!",
+"estimada": true
+},
+"V08": {
+"fala": 4.84,
+"texto": "Cada acerto vale dez pontos. Três acertos seguidos? Mais cinco de presente!",
+"estimada": true
+},
+"V09": {
+"fala": 5.16,
+"texto": "Cuidado com os ditados populares. Tem frase que todo mundo jura que é versículo!",
+"estimada": true
+},
+"V10": {
+"fala": 3.42,
+"texto": "Junte a família, os jovens e as crianças, e bom jogo!",
+"estimada": true
+},
+"J01": {
+"fala": 4.39,
+"texto": "Muralhas de Jericó! Aqui, a turma inteira joga junta, contra o muro.",
+"estimada": true
+},
+"J03": {
+"fala": 4.32,
+"texto": "São sete voltas. Em cada uma, a TV mostra um versículo sem o final.",
+"estimada": true
+},
+"J04": {
+"fala": 4.06,
+"texto": "No celular, cada um escolhe a palavra que completa o versículo.",
+"estimada": true
+},
+"J05": {
+"fala": 3.35,
+"texto": "Quanto mais gente acertar, mais blocos caem do muro!",
+"estimada": true
+},
+"J06": {
+"fala": 2.9,
+"texto": "A TV mostra a resposta, e onde ler na Bíblia.",
+"estimada": true
+},
+"J07": {
+"fala": 2.84,
+"texto": "Depois da sétima volta, vem a hora do grito!",
+"estimada": true
+},
+"J08": {
+"fala": 4.19,
+"texto": "Todo mundo toca no botão do celular, o mais rápido que conseguir!",
+"estimada": true
+},
+"J09": {
+"fala": 4.26,
+"texto": "Se a força do muro chegar a zero, ele cai, e a vitória é de todos!",
+"estimada": true
+},
+"J10": {
+"fala": 2.97,
+"texto": "Chame a turma, prepare a trombeta, e bom jogo!",
+"estimada": true
+},
+"Q01": {
+"fala": 4.39,
+"texto": "Quem Sou Eu? Tem um personagem da Bíblia escondido atrás da cortina!",
+"estimada": true
+},
+"Q03": {
+"fala": 5.1,
+"texto": "Ele vai dando cinco pistas, uma de cada vez, da mais difícil para a mais fácil.",
+"estimada": true
+},
+"Q04": {
+"fala": 4.0,
+"texto": "No celular aparecem seis nomes. Achou que sabe? Toque no nome!",
+"estimada": true
+},
+"Q05": {
+"fala": 5.87,
+"texto": "Quanto antes você acertar, mais pontos ganha: cinquenta na primeira pista, e dez na última.",
+"estimada": true
+},
+"Q06": {
+"fala": 4.13,
+"texto": "Mas pense bem! Se errar, você só tenta de novo na próxima pista.",
+"estimada": true
+},
+"Q07": {
+"fala": 3.61,
+"texto": "Quem acerta fica quietinho, para não entregar o segredo.",
+"estimada": true
+},
+"Q08": {
+"fala": 5.03,
+"texto": "No final, a cortina se ilumina, e a TV mostra quem era, e onde ler a história.",
+"estimada": true
+},
+"Q09": {
+"fala": 4.52,
+"texto": "Dá para jogar com crianças, jovens e adultos. É só escolher no começo.",
+"estimada": true
+},
+"Q10": {
+"fala": 1.68,
+"texto": "Junte a turma, e bom jogo!",
+"estimada": true
+},
+"V02": {
+"texto": "Uma pessoa abre o jogo na TV. Os outros apontam a câmera do celular para o QR Code e colocam o nome.",
+"fala": 7.32725
+},
+"Q02": {
+"texto": "Uma pessoa abre o jogo na TV. Os outros apontam a câmera do celular para o QR Code e colocam o nome.",
+"fala": 7.32725
+},
+"J02": {
+"texto": "Uma pessoa abre o jogo na TV. Os outros apontam a câmera do celular para o QR Code e colocam o nome.",
+"fala": 7.32725
+}
+}

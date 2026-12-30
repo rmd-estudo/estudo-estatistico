@@ -1,0 +1,16 @@
+.fundo-img{inset:0;width:100%;height:100%;object-fit:cover}
+[data-j=verdade]{background:#F6E3B4!important;color:#3B1D12;font-family:Outfit}
+[data-j=verdade] h1{font:400 96px/1.08 Shrikhand;letter-spacing:0;color:#3B1D12}[data-j=verdade] h1 em{color:#A8321C}[data-j=verdade] .topo{font:400 40px Shrikhand;color:#3B1D12}
+[data-j=verdade] :is(.nota,.papel){background:#FFF8E6;border:6px solid #3B1D12;border-radius:40px;box-shadow:0 11px 0 rgba(59,29,18,.4);font:800 41px/1.12 Outfit}[data-j=verdade] .disp{border-color:#3B1D12;box-shadow:0 16px 0 rgba(59,29,18,.4)}
+[data-j=verdade] :is(.sub,.end){font:400 56px Shrikhand;color:#3B1D12}[data-j=verdade] .end{font-size:42px}[data-j=verdade] .end b{background:#0E5A52;color:#FFF8E6;font:800 36px Outfit}[data-j=verdade] .chip{background:#FFF8E6;border:5px solid #3B1D12;font:800 42px Outfit}
+[data-j=verdade] .leg{font:800 47px/1.22 Outfit}[data-j=verdade] .leg span{background:#3B1D12;color:#FFF8E6;border-radius:36px}[data-j=verdade] .barra{background:#A8321C}
+[data-j=quemsou]{background:#22100A!important;color:#FFF0D6;font-family:Rubik}
+[data-j=quemsou] h1{font:400 80px/1.12 "Bowlby One";letter-spacing:0;color:#FFF0D6}[data-j=quemsou] h1 em{color:#FBB13C}[data-j=quemsou] .topo{font:400 34px "Bowlby One";color:#FBB13C}
+[data-j=quemsou] :is(.nota,.papel){background:#3A1D10;border:4px solid #FBB13C;border-radius:18px;font:700 41px/1.15 Rubik}[data-j=quemsou] .disp{border-color:#0D0604;box-shadow:0 0 0 5px #FBB13C,0 0 100px rgba(251,177,60,.4)}
+[data-j=quemsou] :is(.sub,.end){font:400 44px "Bowlby One";color:#FFF0D6}[data-j=quemsou] .end{font-size:34px}[data-j=quemsou] .end b{background:#FBB13C;color:#22100A;font:700 36px Rubik}[data-j=quemsou] .chip{background:#3A1D10;font:700 42px Rubik}
+[data-j=quemsou] .leg{font:700 46px/1.24 Rubik}[data-j=quemsou] .leg span{background:#FBB13C;color:#22100A;border-radius:16px}[data-j=quemsou] .barra{background:#FBB13C}
+[data-j=jerico]{background:#3B1F6B!important;color:#fff;font-family:VT323}
+[data-j=jerico] h1{font:400 62px/1.35 "Press Start 2P";letter-spacing:0;color:#fff;text-shadow:7px 7px 0 #111133}[data-j=jerico] h1 em{color:#FFE14A}[data-j=jerico] .topo{font:400 27px "Press Start 2P";color:#FFE14A;text-shadow:4px 4px 0 #111133}
+[data-j=jerico] :is(.nota,.papel){background:#1B1B4B;border:0;border-radius:0;box-shadow:inset 0 0 0 7px #fff,0 0 0 7px #111133;font:400 54px/1 VT323!important}[data-j=jerico] .disp{border-color:#111133;border-radius:0!important;box-shadow:0 0 0 7px #fff,0 0 0 14px #111133}
+[data-j=jerico] :is(.sub,.end){font:400 38px "Press Start 2P";color:#fff;text-shadow:5px 5px 0 #111133}[data-j=jerico] .end{font-size:28px}[data-j=jerico] .end b{background:#FFE14A;color:#14143C;border-radius:0;box-shadow:0 0 0 7px #111133;text-shadow:none;font:400 42px VT323}[data-j=jerico] .chip{background:#1B1B4B;border:6px solid #fff;border-radius:0;font:400 56px VT323}
+[data-j=jerico] .leg{font:400 62px/1.05 VT323}[data-j=jerico] .leg span{background:#111133;color:#fff;border-radius:0;box-shadow:0 0 0 5px #FFE14A}[data-j=jerico] .barra{background:#FFE14A}
