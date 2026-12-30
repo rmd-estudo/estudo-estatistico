@@ -1,0 +1,17 @@
+{
+  "name": "RMD Leilão Maluco",
+  "short_name": "Leilão Maluco",
+  "id": "/estudo-estatistico/leilao/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B0620",
+  "theme_color": "#0B0620",
+  "description": "Leilão de caixas surpresa com lances pelo celular.",
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icones/icone-mascaravel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
