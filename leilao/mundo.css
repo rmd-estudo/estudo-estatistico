@@ -108,3 +108,5 @@ body.tela-palco .topo, body.tela-sala .topo { padding-left: clamp(12px, 2.4vw, 4
 .dica-papel span { display: block; text-wrap: balance; } .pedestal::after { box-shadow: 0 8px 0 #8E5A10; margin-bottom: 14px; }
 @media (min-width: 900px) { .leilao { min-height: calc(100vh - 172px); } .aberta-caixa { min-height: calc(100vh - 400px); } }
 @media (min-width: 900px) { .leilao { min-height: calc(100vh - 198px); } }
+/* tablet em pé: o QR Code fica em cima e o código embaixo */
+@media (max-width: 899px) { body.tela-sala .qr-caixa { grid-template-columns: 1fr; text-align: center; } }

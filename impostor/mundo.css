@@ -59,3 +59,5 @@ h1, h2, h3, .btn, .pilula, .codigo-sala, .topo .nomes b, .opcao b, .podio .lugar
 @media (min-width: 900px) { .bum { flex-basis: min(44vw, 82vh); } .lado { gap: 2.2vh 1vw; } .dupla .card .saldos { display: grid; grid-template-columns: 1fr 1fr; } .dupla .grande-cartao { gap: 8px; padding: 18px 30px; } .dupla .card { margin-top: 18px !important; } .dupla > div:last-child .card:first-child { margin-top: 0 !important; } .dupla .saldo { padding: 7px 12px; } }
 @media (max-width: 899px) { .bum { order: -1; } }
 @media (min-width: 900px) { .mural { height: calc(100vh - 214px - clamp(64px, 8vh, 96px)); min-height: 340px; } }
+/* tablet em pé: o QR Code fica em cima e o código embaixo */
+@media (max-width: 899px) { body.tela-sala .qr-caixa { grid-template-columns: 1fr; text-align: center; } }
