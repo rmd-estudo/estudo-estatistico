@@ -1,0 +1,30 @@
+{
+ "name": "RMD Davi e Golias",
+ "short_name": "Davi e Golias",
+ "id": "/estudo-estatistico/davi/",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#2c7d2f",
+ "theme_color": "#2c7d2f",
+ "description": "Gire a funda e acerte o gigante Golias, sozinho ou com a turma.",
+ "icons": [
+  {
+   "src": "icones/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-mascaravel-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

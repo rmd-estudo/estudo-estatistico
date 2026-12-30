@@ -1,0 +1,30 @@
+{
+ "name": "RMD Jogos",
+ "short_name": "RMD Jogos",
+ "id": "/estudo-estatistico/jogos/",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#ffd21f",
+ "theme_color": "#ffd21f",
+ "description": "Todos os jogos da RMD num lugar só.",
+ "icons": [
+  {
+   "src": "icones/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-mascaravel-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

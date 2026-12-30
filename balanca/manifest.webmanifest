@@ -1,0 +1,30 @@
+{
+ "name": "RMD Arca Balança",
+ "short_name": "Arca Balança",
+ "id": "/estudo-estatistico/balanca/",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0a76c2",
+ "theme_color": "#0a76c2",
+ "description": "Equilibre os bichos na arca, sozinho ou com a turma.",
+ "icons": [
+  {
+   "src": "icones/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-mascaravel-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

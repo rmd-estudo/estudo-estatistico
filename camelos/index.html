@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>RMD Corrida de Camelos</title>
+<meta name="description" content="Corrida de camelos em 3D: toque rápido e chegue primeiro.">
+<meta name="theme-color" content="#c4501a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Corrida de Camelos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/apple-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Titulo;src:url(../jogos/motor/titulo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Texto;src:url(../jogos/motor/texto.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--fundo,#0a76c2);color:#0b2a55;font:700 18px/1.28 Texto,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}.papel :focus-visible{outline-color:#2f7bff}
+h1,h2,.t{font-family:Titulo,Impact,sans-serif;font-weight:400;line-height:1;margin:0}
+.borda{color:#fff;text-shadow:0 .05em 0 #0b2a55,.045em .045em 0 #0b2a55,-.045em .045em 0 #0b2a55,.045em -.045em 0 #0b2a55,-.045em -.045em 0 #0b2a55,0 .13em 0 #0b2a55}
+#mundo{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+.gordo{font-family:Titulo,Impact,sans-serif;font-weight:400;font-size:27px;line-height:1;min-height:66px;width:100%;padding:8px 14px;border-radius:22px;border:4px solid #0b2a55;background:#fff;box-shadow:inset 0 5px 0 rgba(255,255,255,.5),inset 0 -8px 0 rgba(0,0,0,.16),0 6px 0 #0b2a55;transition:transform .08s,box-shadow .08s}
+.gordo:active{transform:translateY(5px);box-shadow:inset 0 5px 0 rgba(255,255,255,.4),0 1px 0 #0b2a55}
+.gordo:disabled{filter:grayscale(.8);opacity:.6}
+.gordo.vai{background:#ff4d3d;color:#fff;text-shadow:0 2px 0 #0b2a55}.gordo.roxo{background:#7a3df0;color:#fff;text-shadow:0 2px 0 #0b2a55}.gordo.menor{font:inherit;font-size:19px;min-height:52px}
+.tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));overflow:auto}
+#menu{pointer-events:none}#menu>*{pointer-events:auto}
+.todos{align-self:flex-start;display:flex;align-items:center;gap:6px;min-height:46px;color:#0b2a55;text-decoration:none;background:#fff;border:4px solid #0b2a55;border-radius:23px;padding:2px 16px 2px 8px;box-shadow:0 4px 0 #0b2a55}
+#menu h1{font-size:clamp(44px,14vw,100px);line-height:.92;text-align:center;transform:rotate(-3deg);margin:14px 0 6px;animation:pula .7s cubic-bezier(.2,1.6,.4,1)}#menu h1 span{display:block;color:var(--cor)}
+@keyframes pula{0%{transform:scale(.3) rotate(-14deg)}}
+.frase{margin:4px 0;background:#fff;border:3px solid #0b2a55;border-radius:14px;padding:4px 14px;text-align:center}
+.baixo{margin-top:auto;width:min(430px,100%);display:grid;gap:12px;padding-top:16px}
+.escolha{border:4px solid #0b2a55;border-radius:20px;background:#fff;margin:0;padding:4px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.escolha legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.escolha button{min-height:46px;border-radius:13px;background:none}.escolha button[aria-pressed=true]{background:#0b2a55;color:#fff}
+.folha{background:rgba(6,30,70,.5)}.papel{margin:auto;width:min(460px,100%);background:#fff;border:5px solid #0b2a55;border-radius:28px;box-shadow:0 9px 0 #0b2a55;padding:16px 16px 20px;display:grid;gap:14px}
+.papel header{display:flex;align-items:center;gap:12px}.papel header button,#topo button{pointer-events:auto;flex:none;width:48px;height:48px;padding:0;border-radius:50%;border:4px solid #0b2a55;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 #0b2a55}.papel h2{font-size:29px}.papel p{margin:0}
+form{display:grid;gap:12px}label{display:grid;gap:4px}input{width:100%;min-height:54px;border:4px solid #0b2a55;border-radius:16px;padding:6px 14px;font-size:21px;background:#f2f7ff;user-select:text;-webkit-user-select:text}#codigo{text-transform:uppercase;letter-spacing:.2em;font-size:27px;text-align:center}
+.miolo{display:grid;gap:14px}.convite{display:grid;grid-template-columns:minmax(120px,40%) 1fr;gap:14px;align-items:center}.qr{border:4px solid #0b2a55;border-radius:16px;padding:10px;background:#fff}.qr svg{display:block;width:100%;height:auto}
+.convite>div:last-child{display:grid;gap:6px;font-size:16px}.convite strong{font:400 38px/1 Titulo,Impact,sans-serif;letter-spacing:.06em}#chamar{min-height:46px;border:3px solid #0b2a55;border-radius:14px;background:#ffe04a}
+.gente{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:7px}.gente li{background:var(--c);color:#fff;border:3px solid #0b2a55;border-radius:13px;padding:3px 12px;overflow-wrap:anywhere}.gente .vazio{background:#e8eef8;color:#0b2a55}.gente .eu{outline:3px solid #ffe04a}
+#ajuda ol{list-style:none;margin:0;padding:0;display:grid;gap:11px}#ajuda li{display:grid;grid-template-columns:38px 1fr;gap:11px;align-items:center}#ajuda i,#lista i{font:400 20px/1 Titulo,sans-serif;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--fundo);color:#fff;border:3px solid #0b2a55}
+#jogo{pointer-events:none}
+#topo{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 0}#nome{font-size:24px;flex:1}
+#pontos{position:fixed;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 58px);display:flex;flex-wrap:wrap;gap:6px;font-size:17px}
+#pontos span{background:#0b2a55;color:#fff;border-radius:13px;padding:3px 11px;border:3px solid #0b2a55;text-shadow:0 1px 2px rgba(11,42,85,.7);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pontos .eu{outline:3px solid #fff}
+#fala{position:fixed;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + var(--f,0px));transform:translateX(-50%);background:#fff;border:4px solid #0b2a55;border-radius:18px;padding:8px 16px;text-align:center;width:max-content;max-width:calc(100% - 24px)}
+#grito{position:fixed;left:0;right:0;top:26%;text-align:center;font-size:clamp(46px,14vw,110px);line-height:.95;opacity:0;padding:0 10px;overflow-wrap:anywhere}
+#grito.vai{animation:grito 1.05s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes grito{0%{opacity:0;transform:scale(.2) rotate(-10deg)}22%{opacity:1;transform:scale(1.12) rotate(-5deg)}34%,72%{opacity:1;transform:scale(1) rotate(-4deg)}100%{opacity:0;transform:scale(1.15) translateY(-50px) rotate(-4deg)}}
+#acao{pointer-events:auto;position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(300px,76%);min-height:92px;border-radius:28px;border:5px solid #0b2a55;background:#ff4d3d;color:#fff;font:400 38px/1 Titulo,Impact,sans-serif;text-shadow:0 3px 0 #0b2a55;box-shadow:inset 0 6px 0 rgba(255,255,255,.5),inset 0 -9px 0 rgba(0,0,0,.18),0 7px 0 #0b2a55;touch-action:none}
+#acao:active{transform:translateX(-50%) translateY(6px);box-shadow:inset 0 6px 0 rgba(255,255,255,.4),0 1px 0 #0b2a55}
+#barra{position:fixed;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 4px);transform:translateX(-50%);width:min(360px,86%);height:34px;border:4px solid #0b2a55;border-radius:17px;background:linear-gradient(90deg,#ff7a5c 0 62%,#3fd65a 62% 86%,#ff7a5c 86%)}
+#barra i{position:absolute;top:-11px;width:12px;height:48px;margin-left:-6px;background:#fff;border:4px solid #0b2a55;border-radius:7px}
+[data-jogo=camelos]{--f:128px}[data-jogo=davi]{--f:56px}
+#fim .papel{text-align:center}#fim h2{font-size:42px}#fim p{font-size:20px}#estrelas:empty,#lista:empty{display:none}#estrelas{display:flex;justify-content:center;gap:4px}
+#lista ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}#lista li{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;border-radius:14px;padding:3px 10px 3px 3px;background:#eef4ff}#lista li.eu{background:#ffe88a}#lista b{overflow-wrap:anywhere}
+#recado,#erro{position:fixed;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;background:#0b2a55;color:#fff;border:3px solid #fff;border-radius:16px;padding:10px 18px;text-align:center;z-index:9}
+@media (orientation:landscape) and (max-height:560px){#menu{display:grid;grid-template-columns:1fr minmax(280px,42%);grid-template-rows:auto auto 1fr;column-gap:18px;justify-items:center}#menu h1{font-size:13vh;font-size:min(9vw,20vh);grid-column:1}.todos{grid-column:1;justify-self:start}.frase{grid-column:1}.baixo{grid-column:2;grid-row:1/4;margin:auto 0;gap:9px;padding:0}.gordo{min-height:52px}.gordo.menor,.escolha button{min-height:42px}#acao{left:auto;right:20px;transform:none;width:190px}#acao:active{transform:translateY(6px)}[data-jogo=camelos]{--f:0px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#grito.vai{animation:sogrito 1.05s both!important}}@keyframes sogrito{0%,80%{opacity:1}100%{opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="mundo" tabindex="0" aria-label="Corrida de Camelos em 3D. No computador, use as setas e a barra de espaço."></canvas>
+<div id="casca"></div>
+<p id="erro" hidden>Este aparelho não conseguiu abrir o jogo em 3D. Tente em outro celular ou atualize o navegador.</p>
+<script src="../jogos/motor/qrcode.js"></script>
+<script type="module" src="jogo.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
