@@ -25,7 +25,7 @@ window.JOGO = (function () {
     avisaDez: (e) => e.estado === "dia" || e.estado === "votacao",
     auto(e, falta, desde) {
       const todos = vivos(e).length > 0 && prontos(e) === vivos(e).length;
-      if (e.estado === "papeis") return falta <= 0 || (todos && desde > 8000);
+      if (e.estado === "papeis") return falta <= 0 || (todos && desde > 12500);
       if (e.estado === "noite") return falta <= 0 || (todos && desde > 13000);
       if (e.estado === "votacao") return falta <= 0 || (todos && desde > 4000);
       return e.estado === "dia" && falta <= 0;
