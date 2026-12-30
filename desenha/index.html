@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="medio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RMD Desenha, Irmão!</title>
+<meta name="description" content="Uma pessoa desenha no celular, o desenho aparece na TV e a turma adivinha. Histórias da Bíblia e da igreja.">
+<meta name="theme-color" content="#C22B1D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RMD Desenha, Irmão!">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/apple-180.png">
+<link rel="stylesheet" href="estilo.css?v=1">
+<link rel="stylesheet" href="mundo.css?v=1">
+<script>try{var c=JSON.parse(localStorage.getItem("rmd_desenha_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<div id="aviso" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="cena.js?v=1"></script>
+<script src="video.js?v=1"></script>
+<script src="quadro.js?v=1"></script>
+<script src="jogo.js?v=1"></script>
+<script src="base.js?v=1"></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    var tinha = !!navigator.serviceWorker.controller, recarregou = false;
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) { r.update(); }).catch(function () {});
+    navigator.serviceWorker.addEventListener("controllerchange", function () { if (tinha && !recarregou) { recarregou = true; location.reload(); } });
+  }
+</script>
+</body>
+</html>
