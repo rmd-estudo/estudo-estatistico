@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="pt-BR" data-tema="escuro">
+<html lang="pt-BR" data-tema="medio">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RMD Leilão Maluco</title>
 <meta name="description" content="Leilão de caixas surpresa: a TV mostra, cada um dá o lance no próprio celular.">
-<meta name="theme-color" content="#0B0620">
+<meta name="theme-color" content="#2D0F66">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,17 +13,18 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="mundo.css?v=3">
 <script>try{var c=JSON.parse(localStorage.getItem("leilao_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
 </head>
 <body>
 <div id="app" aria-live="polite"></div>
 <div id="aviso" role="status"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="video.js?v=2"></script>
-<script src="frases.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="cena.js?v=3"></script>
+<script src="video.js?v=3"></script>
+<script src="frases.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script>
   if ("serviceWorker" in navigator) {
     var tinha = !!navigator.serviceWorker.controller, recarregou = false;

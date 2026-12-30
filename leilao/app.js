@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 2, SUSPENSE = 3600; // tempo entre "vendido" e a caixa abrir
+  const VERSAO = 3, SUSPENSE = 3600; // tempo entre "vendido" e a caixa abrir
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -44,8 +44,8 @@
       ${instalado() ? "" : `<button class="ico-btn" data-acao="telaCheia" aria-label="Tela cheia ou mostrar o navegador">${emTelaCheia() ? "⤡" : "⛶"}</button>`}
       <a class="ico-btn" href="#ajustes" aria-label="Ajustes">⚙️</a></header>`;
   }
-  const CAIXA = (cls) => `<svg class="caixa-svg ${cls || ""}" viewBox="0 0 250 240" role="img" aria-label="Caixa surpresa fechada"><ellipse cx="125" cy="226" rx="100" ry="10" fill="#05020F" opacity=".5"/><rect x="32" y="98" width="186" height="126" rx="14" fill="#8B3DFF"/><rect x="18" y="68" width="214" height="44" rx="12" fill="#FF4FD8"/><rect x="107" y="68" width="36" height="156" fill="#FFD84F"/><path d="M125 68C88 8 40 26 58 52 68 66 104 68 125 68Z" fill="#FFD84F"/><path d="M125 68C162 8 210 26 192 52 182 66 146 68 125 68Z" fill="#FFD84F"/><circle cx="125" cy="66" r="13" fill="#FF8A3D"/><text x="70" y="182" fill="#fff" text-anchor="middle">?</text><text x="181" y="182" fill="#fff" text-anchor="middle">?</text></svg>`;
-  const CAIXA_ABERTA = '<svg viewBox="0 0 200 110" aria-hidden="true"><path d="M20 26 0 6 68 0 82 26Z" fill="#C93BAA"/><path d="M180 26 200 6 132 0 118 26Z" fill="#C93BAA"/><rect x="20" y="22" width="160" height="86" rx="12" fill="#8B3DFF"/><rect x="86" y="22" width="28" height="86" fill="#FFD84F"/></svg>';
+  const CAIXA = CENA.caixa, CAIXA_ABERTA = CENA.aberta;
+  const turma = (js) => `<div class="turma">${js.map((j) => `<figure>${CENA.pessoa(j.nome)}<figcaption>${esc(j.nome)}</figcaption></figure>`).join("")}</div>`;
 
   // ---------------- telas simples
   function telaInicio() {
@@ -60,11 +60,11 @@
     ${meus.length ? `<div class="card"><h3>Seus leilões abertos</h3>${meus.map((h) => `<a class="btn cheio" style="margin-top:10px" href="#sala/${h.codigo}">Sala ${esc(h.codigo)}${h.nome ? " · " + esc(h.nome) : ""}</a>`).join("")}</div>` : ""}
     <div class="rodape-rmd">RMD Leilão Maluco · sistema RMD · versão ${VERSAO}</div>`;
   }
-  const chave = (id, txt, on) => `<label style="display:flex;gap:12px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="${id}" ${on ? "checked" : ""} style="width:22px;height:22px;accent-color:#FF4FD8"> ${txt}</label>`;
+  const chave = (id, txt, on) => `<label style="display:flex;gap:12px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="${id}" ${on ? "checked" : ""} style="width:22px;height:22px"> ${txt}</label>`;
   function telaAjustes() {
     const c = cfg();
     app.innerHTML = `${topo("Ajustes", "#inicio")}<h1 style="margin-top:6px">Ajustes</h1>
-    <div class="card"><h3>Aparência</h3><div class="pilulas" style="margin-top:12px">${[["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([k, n]) => `<button class="pilula" data-acao="tema" data-t="${k}" aria-pressed="${(c.tema || "escuro") === k}">${n}</button>`).join("")}</div></div>
+    <div class="card"><h3>Aparência</h3><div class="pilulas" style="margin-top:12px">${[["medio", "Médio (padrão)"], ["escuro", "Escuro"], ["claro", "Claro"]].map(([k, n]) => `<button class="pilula" data-acao="tema" data-t="${k}" aria-pressed="${(c.tema || "medio") === k}">${n}</button>`).join("")}</div></div>
     <div class="card"><h3>Nome da empresa ou do evento</h3><label class="campo">Aparece no alto de todas as telas<input id="cfgEmpresa" maxlength="50" value="${esc(c.empresa || "")}" placeholder="Ex.: Noite da família"></label></div>
     <div class="card"><h3>Som e tela</h3>${chave("cfgVoz", "Voz do leiloeiro (no aparelho da turma)", c.voz !== false)}${chave("cfgEfeitos", "Efeitos: tambor, martelo e festa", c.efeitos !== false)}${chave("cfgZoeira", "Brincadeiras com o nome de quem está jogando", c.brincadeiras !== false)}${chave("cfgTela", "Abrir em tela cheia", c.telaCheia !== false)}</div>
     <button class="btn rosa cheio grande" style="margin-top:16px" data-acao="salvar">Salvar os ajustes</button>
@@ -144,7 +144,7 @@
       H.est = e; if (e.estado !== "aberta") RMDVideo.comecou(); if (e.estado === "leilao") H.fim = (t0 + Date.now()) / 2 + e.falta_ms;
       if (ant && ant.versao === e.versao) return;
       const caixaNova = e.estado === "leilao" && (!ant || ant.atual !== e.atual || ant.estado !== "leilao");
-      if (caixaNova) { H.chamou = 0; H.fechando = false; H.aberta = null; H.frase = ""; if (ant) anunciarCaixa(e); }
+      if (caixaNova) { H.chamou = 0; H.fechando = false; H.aberta = null; H.frase = ""; CENA.abrir(); if (ant) anunciarCaixa(e); }
       else if (e.estado === "leilao" && ant && e.lance > ant.lance) { H.chamou = 0; H.fechando = false; pop(); if (Math.random() < .55) porFrase(criarFrase("lance", e.lider, e.lance)); }
       if (e.estado === "revelada" && H.aberta === null) { H.aberta = e.atual; if (ant && ant.estado === "leilao") { abrirCaixa(e); return; } }
       if (e.estado === "fim" && ant && ant.estado !== "fim") { const v = e.jogadores[0]; confete(); fanfarra(); if (v) { porFrase(criarFrase("fim", v.nome)); } falar("fim", "Fim do leilão!"); }
@@ -157,7 +157,7 @@
   async function abrirCaixa(e) {
     H.ocupado = true; const r = e.resultado, cod = H.cod;
     const c = $("#chamada"); if (c) { c.textContent = r.ninguem ? "Ninguém quis…" : "Vendido!"; c.classList.remove("calma"); }
-    const s = $(".caixa-svg"); if (s) s.classList.add("agita");
+    const s = $(".caixa-svg"); if (s) s.classList.add("agita"); martelar();
     bater(); falar(r.ninguem ? "ninguem" : "vendido", r.ninguem ? "Ninguém quis! Então vamos ver o que era." : "Vendido! Vamos abrir a caixa!");
     await espera(1500); tambor(1.8); await espera(SUSPENSE - 1500);
     H.ocupado = false; if (H.cod !== cod || !naSala()) return;
@@ -176,9 +176,15 @@
   function podio(e) {
     const js = e.jogadores.slice().sort((a, b) => b.total - a.total), meda = ["🥇", "🥈", "🥉"];
     const pos = (j) => js.findIndex((x) => x.total === j.total);
-    return `<div class="podio">${js.slice(0, 3).map((j) => `<div class="lugar"><span style="font-size:46px">${meda[pos(j)]}</span><b>${esc(j.nome)}</b><span class="suave">${din(j.total)}</span></div>`).join("")}</div>
+    return `<div class="podio">${js.slice(0, 3).map((j) => `<div class="lugar"><span style="font-size:40px">${meda[pos(j)]}</span>${CENA.pessoa(j.nome)}<b>${esc(j.nome)}</b><span class="suave">${din(j.total)}</span></div>`).join("")}</div>
       <div class="card"><h3>Fortuna final (dinheiro + prêmios)</h3><div class="saldos" style="margin-top:10px">${js.map((j) => `<div class="saldo"><span>${pos(j) + 1}º ${esc(j.nome)}</span><b>${din(j.total)}</b></div>`).join("")}</div></div>`;
   }
+  // os lugares da plateia não mudam a cada lance; quem está ganhando sempre aparece
+  function naPlateia(e, n) {
+    const l = e.jogadores.slice().sort((a, b) => String(a.id) < String(b.id) ? -1 : 1), v = l.slice(0, n), li = l.find((j) => j.id === e.lider_id);
+    if (li && !v.includes(li)) v[n - 1] = li; return v;
+  }
+  const martelar = () => { const p = $("#placa"); if (p) { p.classList.remove("bate"); void p.offsetWidth; p.classList.add("bate"); } };
   function desenharSala() {
     const e = H.est, corpo = $("#corpo"), barra = $("#barra"); if (!e || !corpo) return;
     document.body.classList.toggle("tela-sala", e.estado === "aberta"); document.body.classList.toggle("tela-palco", e.estado !== "aberta");
@@ -188,9 +194,9 @@
         <div class="card qr-caixa"><div><div class="qr" id="qr"></div></div><div><p class="suave" style="margin:0">Aponte a <b>câmera do celular</b> para o QR Code, ou entre no jogo e digite:</p>
           <div class="codigo-sala">${esc(e.codigo)}</div><p class="mini suave">${esc(TURMAS[e.publico])} · ${e.qtd} caixas · todos começam com ${din(e.saldo_inicial)}</p>
           <div class="compartilhar"><button class="btn zap" data-acao="compartilhar">Mandar o convite pelo WhatsApp</button></div>${RMDVideo.botao()}</div></div>
-        <div class="card"><h3>${e.jogadores.length ? vezes(e.jogadores.length, "pessoa já entrou", "pessoas já entraram") : "Quem já entrou"}</h3><div class="pilulas" style="margin-top:12px">${e.jogadores.map((j) => `<span class="pilula" style="cursor:default">${esc(j.nome)}</span>`).join("") || '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div></div>`;
+        <div class="card"><h3>${e.jogadores.length ? vezes(e.jogadores.length, "pessoa já entrou", "pessoas já entraram") : "Quem já entrou"}</h3>${e.jogadores.length ? turma(e.jogadores) : '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div>`;
       acoes(`<button class="btn rosa grande" data-acao="cmd" data-c="comecar" ${e.jogadores.length < 2 ? "disabled" : ""}>${e.jogadores.length < 2 ? "Esperando pelo menos 2 pessoas" : "Começar o leilão"}</button>`);
-      const tq = Math.round(Math.max(230, Math.min(innerWidth >= 900 ? innerWidth * .32 : innerWidth - 100, innerHeight * .55, 560))); $("#qr").style.width = $("#qr").style.height = tq + 28 + "px";
+      const tq = Math.round(Math.max(230, Math.min(innerWidth >= 900 ? innerWidth * .27 : innerWidth - 100, innerHeight * .55, 560))); $("#qr").style.width = $("#qr").style.height = tq + 28 + "px";
       if (window.QRCode) new QRCode($("#qr"), { text: linkSala(e.codigo), width: tq, height: tq, correctLevel: QRCode.CorrectLevel.M });
       return;
     }
@@ -206,10 +212,10 @@
       return;
     }
     const mostra = 8;
-    corpo.innerHTML = `<div class="leilao"><div class="lote">${CAIXA()}<div><span class="suave">Caixa ${e.atual} de ${e.qtd} · dica</span><p>“${esc(e.dica)}”</p></div></div>
-      <div class="placa"><span class="suave">${e.lance ? "Maior lance" : "Lance inicial"}</span><div class="valor">${din(e.lance || 10)}</div><div class="quem">${e.lider ? esc(e.lider) : "Quem começa?"}</div>
+    corpo.innerHTML = `<div class="leilao"><div class="lote"><div class="dica-papel"><span>Dica da caixa ${e.atual} de ${e.qtd}</span><p>${esc(e.dica)}</p></div><div class="pedestal">${CAIXA()}</div></div>
+      <div class="placa" id="placa">${CENA.martelo}<span class="suave">${e.lance ? "Maior lance" : "Lance inicial"}</span><div class="valor">${din(e.lance || 10)}</div><div class="quem">${e.lider ? esc(e.lider) : "Quem começa?"}</div>
         <div class="chamada calma" id="chamada">${e.lance ? "Quem dá mais?" : "Deem os lances!"}</div><div class="tempo"><i id="tempo"></i></div><b id="seg">&nbsp;</b></div>
-      <div class="saldos"><h3>Dinheiro na mão</h3>${e.jogadores.slice(0, mostra).map((j) => `<div class="saldo ${j.id === e.lider_id ? "lider" : ""}"><span>${esc(j.nome)}</span><b>${din(j.saldo)}</b></div>`).join("")}${e.jogadores.length > mostra ? `<span class="suave">e mais ${vezes(e.jogadores.length - mostra, "pessoa", "pessoas")}</span>` : ""}</div></div>${faixaFrase()}`;
+      <div class="plateia">${naPlateia(e, mostra).map((j) => `<div class="torce ${j.id === e.lider_id ? "lider" : ""}">${CENA.pessoa(j.nome)}<div class="plaquinha"><span>${esc(j.nome)}</span><b>${din(j.saldo)}</b></div></div>`).join("")}${e.jogadores.length > mostra ? `<div class="torce mais"><div class="plaquinha"><span>e mais</span><b>${e.jogadores.length - mostra}</b></div></div>` : ""}</div></div>${faixaFrase()}`;
     acoes(""); relogio();
   }
   function relogio() {
@@ -219,7 +225,7 @@
     const fase = !e.lance ? 0 : falta < 2600 ? 2 : falta < 5200 ? 1 : 0;
     if (c && !H.ocupado) { c.textContent = ["" + (e.lance ? "Quem dá mais?" : "Deem os lances!"), "Dou-lhe uma…", "Dou-lhe duas…"][fase]; c.classList.toggle("calma", !fase); }
     if (!naSala()) return;
-    if (fase > H.chamou) { H.chamou = fase; falar(fase === 1 ? "uma" : "duas", fase === 1 ? "Dou-lhe uma!" : "Dou-lhe duas!"); }
+    if (fase > H.chamou) { H.chamou = fase; martelar(); falar(fase === 1 ? "uma" : "duas", fase === 1 ? "Dou-lhe uma!" : "Dou-lhe duas!"); }
     if (falta <= 0 && !H.fechando) { H.fechando = true; comandar("fechar"); }
   }
   async function comandar(acao) {
@@ -261,9 +267,7 @@
     if (e.estado === "aberta") h = `${bolso}<div class="faixa">✔ Você entrou! Olhe para a tela da turma: o leilão já vai começar.</div>${RMDVideo.botao()}<div style="text-align:center;margin-top:24px">${CAIXA()}</div>`;
     else if (e.estado === "leilao") {
       const bt = (v, cls, t) => `<button class="btn ${cls}" data-acao="lance" data-v="${v}" ${meu || v > eu.saldo ? "disabled" : ""}>${t || din(v)}</button>`, b = e.lance;
-      h = `${bolso}<div class="leilao" style="min-height:0;display:block"><div class="placa"><span class="suave">${b ? "Maior lance: " + (meu ? "você!" : esc(e.lider)) : "Caixa " + e.atual + " de " + e.qtd}</span><div class="valor" style="font-size:58px">${din(b)}</div><b id="chamada" class="chamada calma" style="min-height:0;font-size:20px;padding:8px 18px">Quem dá mais?</b><div class="tempo"><i id="tempo"></i></div><b id="seg">&nbsp;</b></div></div>
-        <p style="text-align:center;font-weight:600;margin:14px 0 0">“${esc(e.dica)}”</p>
-        ${meu ? '<div class="faixa ok" style="text-align:center"><b>O maior lance é seu!</b></div>' : ""}
+      h = `${bolso}<div class="plaquinha-grande ${meu ? "minha" : ""}"><span class="quem2">${b ? (meu ? "O maior lance é seu!" : "Lance de " + esc(e.lider)) : "Caixa " + e.atual + " de " + e.qtd}</span><div class="valor">${din(b)}</div><p class="dica">Dica: ${esc(e.dica)}</p><b id="chamada" class="chamada calma" style="font-size:22px">Quem dá mais?</b><div class="tempo"><i id="tempo"></i></div><b id="seg">&nbsp;</b></div>
         <div class="lances">${bt(b + 10, "rosa", (b ? "Cobrir: " : "Começar: ") + din(b + 10))}${bt(b + 50, "ciano")}${bt(b + 100, "ciano")}${eu.saldo >= b + 10 ? bt(eu.saldo, "amarelo", "Apostar tudo: " + din(eu.saldo)) : '<button class="btn" disabled>Seu dinheiro não dá para este lance</button>'}</div>${lista}`;
     } else if (e.estado === "revelada") {
       const r = e.resultado, sou = r.dono_id === eu.id;
@@ -314,7 +318,7 @@
   function palmas() { const c = som(); if (c) for (let i = 0; i < 60; i++) chiado(c, c.currentTime + Math.random() * 1.8, .05, "bandpass", 1200 + Math.random() * 900, .16); }
   function fanfarra() { const c = som(); if (c) [[523, 0], [659, .12], [784, .24], [1047, .38], [784, .56], [1047, .68]].forEach(([f, t], i) => nota(c, c.currentTime + t, i === 5 ? .7 : .14, "square", f, 0, .1)); }
   function confete() {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const cores = ["#FF4FD8", "#4FE3FF", "#FFD84F", "#3DF29A", "#8B3DFF"];
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const cores = ["#FF5FB2", "#7FD6FF", "#FFD24A", "#3FC47F", "#7B3FF2"];
     for (let i = 0; i < 80; i++) { const c = document.createElement("i"); c.className = "confete"; c.style.left = Math.random() * 100 + "vw"; c.style.background = cores[i % 5]; c.style.animationDuration = 2 + Math.random() * 2.5 + "s"; c.style.animationDelay = Math.random() * .6 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 5500); }
   }
 

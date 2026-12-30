@@ -1,0 +1,110 @@
+/* RMD Leilão Maluco 3 — mundo do teatro de auditório. Vem depois do estilo.css. 30/12/2026.
+   Médio é o visual padrão; escuro apaga as luzes da plateia; claro acende tudo. */
+@font-face { font-family: "Lilita One"; font-display: swap; src: url(fontes/lilita-one-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Nunito; font-weight: 700; font-display: swap; src: url(fontes/nunito-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Nunito; font-weight: 800; font-display: swap; src: url(fontes/nunito-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: Nunito; font-weight: 900; font-display: swap; src: url(fontes/nunito-latin-900-normal.woff2) format("woff2"); }
+:root, [data-tema="medio"] { --v1: #D8443B; --v2: #A3172E; --v3: #4A0718; --pano1: #D42A3C; --pano2: #7A0B22; --piso1: #C9783A; --piso2: #7C3E18; --papel: #FFF4D2; --papel2: #FFE7AE; --tinta: #3A1408; --tinta2: #6E3A1E; --risco: #3A1408; }
+[data-tema="escuro"] { --v1: #7E1A2B; --v2: #4E0A1B; --v3: #1C0209; --pano1: #8C1528; --pano2: #3D0412; --piso1: #6B3818; --piso2: #331506; --papel: #3B1420; --papel2: #54202C; --tinta: #FFEFD0; --tinta2: #E9BFA0; --risco: #12020A; }
+[data-tema="claro"] { --v1: #F0705A; --v2: #C93A44; --v3: #A3203A; --pano1: #EF5160; --pano2: #B31F3C; --piso1: #F0B06A; --piso2: #C07A3C; --papel: #FFFDF4; --papel2: #FFF0C8; --tinta: #3A1408; --tinta2: #7A4526; --risco: #4A1A0C; }
+:root, [data-tema] { --fundo: var(--v2); --fundo2: var(--papel2); --card: var(--papel); --card2: var(--papel2); --borda: var(--risco); --borda2: var(--risco); --texto: #FFF4D2; --suave: #FFDFC0; --rosa: #E8429A; --ciano: #1C62C4; --amarelo: #FFD24A; --verde: #1F8A50; --perigo: #C41F35; --brilho: transparent; --brilho2: transparent; }
+html { background: var(--v3); } body { background: none; }
+html, body { font-family: Nunito, system-ui, sans-serif; font-weight: 700; }
+h1, h2, h3, .btn, .pilula, .placa .valor, .placa .quem, .chamada, .selo, .codigo-sala, .meu-topo b, .podio .lugar b, .opcao b, .topo .nomes b, .ico-btn { font-family: "Lilita One", Nunito, sans-serif !important; font-weight: 400 !important; }
+h1 { text-shadow: 0 4px 0 var(--risco); }
+/* cenário */
+#cena { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(90% 75% at 50% 38%, var(--v1), var(--v2) 55%, var(--v3)); }
+#cena .foco { position: absolute; left: 50%; top: -6%; width: min(70vw, 900px); height: 96%; transform: translateX(-50%); background: linear-gradient(rgba(255, 243, 196, .42), rgba(255, 243, 196, .04)); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); animation: balancaFoco 9s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes balancaFoco { 50% { transform: translateX(-50%) rotate(4deg); } }
+#cena .chao { position: absolute; left: 0; right: 0; bottom: 0; height: 26vh; border-top: 6px solid #FFD98A; background: repeating-linear-gradient(transparent 0 46px, rgba(58, 20, 8, .5) 46px 49px), linear-gradient(var(--piso1), var(--piso2)); }
+#cena .cortina { position: absolute; top: 0; bottom: 0; width: clamp(14px, 9vw, 150px); background: repeating-linear-gradient(90deg, var(--pano2) 0 3px, var(--pano1) 16px, var(--pano2) 34px); box-shadow: 0 0 26px rgba(30, 0, 8, .6); }
+#cena .cortina.e { left: 0; border-radius: 0 0 60% 0 / 0 0 22% 0; } #cena .cortina.d { right: 0; border-radius: 0 0 0 60% / 0 0 0 22%; }
+#cena.abre .cortina { animation: abrePano 1.5s cubic-bezier(.6, 0, .3, 1); }
+@keyframes abrePano { 0%, 12% { width: 51vw; } }
+/* letreiro no alto, com o babado da cortina embaixo */
+.topo { margin: 0 -16px; padding: 10px 16px 14px; background: #2D0F66; border-bottom: 5px solid #F4B02E; z-index: 7; }
+.topo::before { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 8px; background: radial-gradient(circle, #FFF6D0 0 3px, transparent 3.6px) 0 0 / 22px 8px; animation: pisca2 1.4s steps(2) infinite; }
+@keyframes pisca2 { 50% { background-position: 11px 0; } }
+.topo::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% + 5px); height: 34px; pointer-events: none; background: radial-gradient(ellipse 46px 28px at 50% 0, var(--pano1) 0 82%, #F4B02E 84% 98%, transparent 100%) 50% 0 / 92px 34px repeat-x; }
+.topo + * { margin-top: 44px !important; }
+.topo .nomes b { font-size: 23px; color: #FFE48A; text-shadow: 0 2px 0 #D4262F; } .topo .nomes span { color: #E9DCFF; font-weight: 800; } .topo img { box-shadow: none; }
+.ico-btn { background: #4B2399; border: 3px solid #F4B02E; color: #FFE48A; box-shadow: 0 4px 0 #16063A; } .ico-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #16063A; }
+/* papel: tudo que é quadro vira cartaz */
+.card, .zoeira, .faixa, .leilao > div, .aberta-caixa, .podio .lugar, .opcao { --texto: var(--tinta); --suave: var(--tinta2); --amarelo: #B4570A; color: var(--tinta); background: var(--papel); border: 4px solid var(--risco); box-shadow: 0 7px 0 rgba(42, 4, 16, .55); }
+[data-tema="escuro"] :is(.card, .zoeira, .faixa, .leilao > div, .aberta-caixa, .podio .lugar, .opcao) { --amarelo: #FFD24A; --rosa: #FF8CC6; --ciano: #8FC1FF; --verde: #6FE0A2; --perigo: #FF98A2; }
+.card h3 { color: #B3182D; font-size: 23px; } [data-tema="escuro"] .card h3 { color: #FFB38A; }
+.opcao { background: #FFD24A; --tinta: #3A1408; --tinta2: #5B2A10; color: #3A1408; border-radius: 28px; } .opcao:last-child { background: #7FD6FF; } .opcao:hover { box-shadow: 0 9px 0 rgba(42, 4, 16, .6); } .opcao:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(42, 4, 16, .6); } .opcao b { font-size: 26px; } .opcao span { color: #4A200A; }
+[data-tema="escuro"] .opcao { --suave: #4A200A; }
+.campo { font-weight: 800; } .campo input, .campo select { border: 3px solid var(--risco); font: 800 18px Nunito, sans-serif; } .campo input:focus { box-shadow: 0 0 0 4px #FFD24A; border-color: var(--risco); }
+.pilula { border: 3px solid var(--risco); font-size: 17px; } .pilula[aria-pressed="true"] { background: #E8429A; border-color: var(--risco); color: #fff; box-shadow: 0 4px 0 #8E1A58; background: #C92B7F; }
+/* botões grandes de brinquedo */
+.btn { border: 4px solid var(--risco); border-radius: 99px; background: #FFF4D2; color: #8E0F28; font-size: 19px; box-shadow: 0 6px 0 #6E3A1E; overflow: visible; } .btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 #3A1408; } .btn.grande { font-size: 23px; border-radius: 99px; }
+.btn::after { display: none; }
+.btn.rosa { border: 4px solid var(--risco); background: #CF2F84; color: #fff; box-shadow: 0 7px 0 #7C124A; } .btn.ciano { border: 4px solid var(--risco); background: #2469CF; color: #fff; box-shadow: 0 7px 0 #123A78; } .btn.verde, .btn.zap { border: 4px solid var(--risco); background: #1A8A4C; color: #fff; box-shadow: 0 7px 0 #0A4A28; } .btn.amarelo, .btn-video { border: 4px solid var(--risco); background: #FFD24A; color: #3A1408 !important; box-shadow: 0 7px 0 #A8680C; } .btn.perigo { background: #FFF4D2; color: #B3182D; border-color: var(--risco); }
+.btn-video i { background: #B3182D; color: #fff; }
+.btn:disabled { opacity: 1; filter: grayscale(.75) brightness(.86); }
+.heroi h1 { font-size: clamp(46px, 13vw, 84px); line-height: 1; color: #FFE48A; text-shadow: 0 6px 0 #2D0F66; margin-top: 8px; } .heroi h1 em { background: none; color: #FFE48A; } .heroi p { font-size: 18px; font-weight: 800; max-width: 34em; margin: 14px auto 0; }
+.barra-acoes { background: none; padding-bottom: calc(18px + env(safe-area-inset-bottom)); } .rodape-rmd { color: #FFE9CF; }
+.codigo-sala { color: #B3182D; text-shadow: none; letter-spacing: .1em; } [data-tema="escuro"] .codigo-sala { color: #FFD24A; }
+.qr { border: 5px solid var(--risco); box-shadow: none; } #aviso { background: #2D0F66; color: #fff; border: 3px solid #F4B02E; box-shadow: 0 6px 0 rgba(0, 0, 0, .4); }
+.zoeira { border-radius: 30px; justify-content: center; text-align: center; } .zoeira p { font: 800 18px/1.3 Nunito, sans-serif; } .zoeira b { color: #B3182D; } [data-tema="escuro"] .zoeira b { color: #FFD24A; }
+.confete { border-radius: 2px; }
+/* pessoas */
+.turma { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 12px; } .turma figure { margin: 0; width: 84px; text-align: center; } .turma svg { width: 66px; display: block; margin: 0 auto; } .turma figcaption { font: 400 18px/1.1 "Lilita One", sans-serif; overflow-wrap: anywhere; }
+/* palco do leilão */
+.leilao { gap: 14px; } .leilao > .lote { background: none; border: 0; box-shadow: none; padding: 4px 0 0; gap: 10px; }
+.dica-papel { --papel: #FFF4D2; padding: 14px 20px 16px; background: #FFF4D2; color: #3A1408; border: 5px solid #3A1408; border-radius: 10px 26px 26px 10px; box-shadow: 6px 8px 0 rgba(42, 4, 16, .5); transform: rotate(-3deg); max-width: 520px; } .dica-papel span { font: 400 20px "Lilita One", sans-serif; color: #B3182D; } .dica-papel p { margin: 4px 0 0; font: 900 24px/1.2 Nunito, sans-serif; }
+.pedestal { position: relative; display: flex; flex-direction: column; align-items: center; width: min(300px, 74vw); } .pedestal .caixa-svg { width: 74%; margin-bottom: -10px; z-index: 1; } .pedestal::after { content: ""; width: 100%; height: 26px; border-radius: 13px; background: linear-gradient(#FFE48A, #E79A1C); box-shadow: 0 34px 0 -8px #8E0F28; margin-bottom: 30px; }
+.leilao > .placa { position: relative; background: linear-gradient(#B5612C, #8E4419); border: 6px solid #4A200A; border-radius: 14px 14px 30px 30px; box-shadow: inset 0 0 0 10px #C9783A, 0 10px 0 rgba(42, 4, 16, .5); padding: 34px 26px 24px; margin-top: 60px; --texto: #FFF4D2; --suave: #FFE7C4; color: #FFF4D2; }
+.leilao > .placa::before { content: ""; position: absolute; left: -16px; right: -16px; top: -16px; height: 32px; border-radius: 12px; border: 6px solid #4A200A; background: #E09A54; }
+.martelo { position: absolute; right: 8%; top: -86px; width: 110px; overflow: visible; } .martelo g { transform-origin: 75px 126px; transform: rotate(28deg); } .placa.bate .martelo g { animation: bate .5s ease-in 2; } @keyframes bate { 0%, 100% { transform: rotate(28deg); } 55% { transform: rotate(-34deg); } }
+.placa .valor { color: #FFE48A; text-shadow: 0 5px 0 #4A200A; line-height: 1.05; } .placa .quem { color: #fff; }
+.chamada { background: #fff; color: #B3182D; border: 5px solid #3A1408; border-radius: 28px 28px 28px 6px; min-height: 0; padding: 8px 24px; } .chamada.calma { background: #FFF4D2; color: #3A1408; } .chamada:not(.calma) { animation: pula .45s cubic-bezier(.2, 1.8, .4, 1); } @keyframes pula { 0% { transform: scale(.5) rotate(-8deg); } }
+.tempo { height: 20px; border: 4px solid #4A200A; background: #4A200A; } .tempo i { background: linear-gradient(90deg, #FF5F4B, #FFD24A 60%); }
+.leilao > .plateia { background: none; border: 0; box-shadow: none; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+.torce { position: relative; width: 108px; height: 156px; color: #3A1408; } .torce .pessoa { position: absolute; left: 0; bottom: 0; width: 78px; } .torce::before { content: ""; position: absolute; right: 24px; bottom: 6px; width: 10px; height: 92px; background: #C98A4B; border: 3px solid #3A1408; border-radius: 5px; }
+.torce .plaquinha { position: absolute; right: 0; top: 0; width: 96px; min-height: 62px; padding: 7px 4px; border-radius: 18px; border: 4px solid #3A1408; background: #FFF4D2; text-align: center; font: 400 17px/1.1 "Lilita One", sans-serif; overflow: hidden; } .torce .plaquinha b { display: block; font: 900 15px/1.3 Nunito, sans-serif; white-space: nowrap; } .torce .plaquinha span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.torce.lider { transform: translateY(-14px); animation: torcida .7s ease-in-out infinite; } .torce.lider .plaquinha { background: #FFD24A; } @keyframes torcida { 50% { transform: translateY(-22px) rotate(2deg); } }
+.torce.mais .plaquinha { top: 40px; }
+/* celular: a plaquinha da pessoa */
+.meu-topo b { color: #B3182D; font-size: 34px; } [data-tema="escuro"] .meu-topo b { color: #FFD24A; }
+.plaquinha-grande { position: relative; margin-top: 18px; padding: 20px 18px 18px; background: #FFD24A; color: #3A1408; border: 8px solid #3A1408; border-radius: 40px; box-shadow: inset 0 0 0 4px #FFD24A, inset 0 0 0 8px #B3182D; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; } .plaquinha-grande::after { content: ""; position: absolute; left: 50%; top: 100%; width: 30px; height: 330px; margin-left: -15px; background: #C98A4B; border: 6px solid #3A1408; border-top: 0; border-radius: 0 0 12px 12px; z-index: -1; }
+.plaquinha-grande .quem2 { font: 400 23px "Lilita One", sans-serif; color: #8E0F28; } .plaquinha-grande .valor { font: 400 70px/1 "Lilita One", sans-serif; } .plaquinha-grande .dica { margin: 0; font: 900 18px/1.25 Nunito, sans-serif; } .plaquinha-grande.minha { background: #7BE0A5; box-shadow: inset 0 0 0 4px #7BE0A5, inset 0 0 0 8px #0A5A30; } .plaquinha-grande.minha .quem2 { color: #084A27; }
+.lances { margin-top: 26px; gap: 16px 12px; } .lances .btn { border-radius: 99px; font-size: 25px; } .lances .btn:first-child { font-size: 30px; min-height: 80px; } .lances .btn:last-child { min-height: 58px; }
+/* caixa aberta */
+.aberta-caixa { background: var(--papel); border-width: 7px; border-radius: 34px; } .aberta-caixa.premio { box-shadow: 0 0 0 7px #FFD24A, 0 14px 0 7px rgba(42, 4, 16, .5); } .aberta-caixa.mico { box-shadow: 0 0 0 7px #FF5FB2, 0 14px 0 7px rgba(42, 4, 16, .5); } .aberta-caixa.virada { box-shadow: 0 0 0 7px #55C3FF, 0 14px 0 7px rgba(42, 4, 16, .5); }
+.aberta-caixa h2 { color: #B3182D; } [data-tema="escuro"] .aberta-caixa h2 { color: #FFD24A; } .aberta-caixa p { font-weight: 800; }
+.selo { border: 4px solid #3A1408; border-radius: 99px; background: #FF8CC6; color: #3A1408; transform: rotate(-3deg); } .premio .selo { background: #FFD24A; color: #3A1408; } .virada .selo { background: #7FD6FF; color: #3A1408; }
+.podio .lugar { border-radius: 26px 26px 10px 10px; } .podio .lugar:first-child { border-color: var(--risco); background: #FFD24A; --tinta: #3A1408; --tinta2: #5B2A10; color: #3A1408; box-shadow: 0 7px 0 rgba(42, 4, 16, .55); --suave: #5B2A10; } .podio .pessoa { width: 92px; display: block; margin: 0 auto -6px; }
+.saldo { border: 3px solid var(--risco); background: var(--papel2); font-weight: 800; } .saldo b { color: #B3182D; font-weight: 900; } [data-tema="escuro"] .saldo b { color: #FFD24A; } .compra { border-top: 2px dashed var(--tinta2); }
+.video-caixa { background: rgba(28, 2, 9, .95); } .video-caixa video { border: 6px solid #F4B02E; }
+input[type="checkbox"] { accent-color: #C92B7F !important; }
+#app { padding-bottom: 130px; }
+body.tela-palco #app, body.tela-sala #app { padding-bottom: 120px; } body.tela-palco .topo, body.tela-sala .topo { margin: 0 calc(-1 * clamp(12px, 2.4vw, 40px)); padding: 8px clamp(12px, 2.4vw, 40px) 12px; }
+@media (min-width: 900px) {
+  #cena .chao { height: 30vh; }
+  .leilao { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 0 3vw; min-height: calc(100vh - 230px); padding: 0 6vw; margin-top: 0; }
+  .leilao .lote { flex-direction: row; align-items: flex-end; justify-content: center; gap: 1.5vw; } .dica-papel { flex: 1 1 0; align-self: center; max-width: 27vw; text-align: center; transform: rotate(-6deg); margin-bottom: 8vh; } .dica-papel span { font-size: clamp(20px, 1.7vw, 34px); } .dica-papel p { font-size: clamp(20px, 1.9vw, 38px); }
+  .pedestal { width: min(25vw, 48vh); }
+  .leilao > .placa { align-self: end; margin: 80px 0 26px; padding: 30px 20px 18px; gap: 4px; } .martelo { width: min(9vw, 16vh); top: calc(-1 * min(7.4vw, 13.2vh)); }
+  .placa .valor { font-size: min(6.6vw, 13vh); } .placa .quem { font-size: min(2.8vw, 5.4vh); } .chamada { font-size: min(2.5vw, 4.8vh); }
+  .leilao > .plateia { grid-column: 1 / -1; flex-wrap: nowrap; gap: 1vw; margin: 0 -5vw; height: min(13vw, 24vh); align-items: flex-end; } .torce { flex: 0 1 11vw; width: 11vw; height: 100%; } .torce .pessoa { width: 58%; bottom: -6%; } .torce::before { right: 27%; width: 1vw; height: 58%; } .torce .plaquinha { width: 64%; min-height: 40%; font-size: clamp(15px, 1.5vw, 30px); padding: .5vw .3vw; } .torce .plaquinha b { font-size: clamp(14px, 1.25vw, 25px); }
+  body.tela-palco #app:has(.leilao) { padding-bottom: 0; } #app:has(.leilao) .zoeira { position: fixed; left: 50%; top: 116px; transform: translateX(-50%); margin: 0; min-height: 0; padding: 8px 26px; max-width: 64vw; z-index: 4; }
+  .leilao .lote, .leilao > .placa { padding-top: 40px; } .leilao { min-height: calc(100vh - 120px); }
+  .aberta-caixa { min-height: calc(100vh - 380px); margin-top: 18px; } .zoeira p { font-size: clamp(18px, 1.8vw, 32px) !important; }
+}
+@media (prefers-reduced-motion: reduce) { #cena *, .topo::before, .torce, .martelo g { animation: none !important; } }
+/* acertos comuns */
+html { overflow-x: clip; } .topo, body.tela-palco .topo, body.tela-sala .topo { margin: 0 calc(50% - 50vw); padding-left: max(16px, calc(50vw - 490px)); padding-right: max(16px, calc(50vw - 490px)); }
+body.tela-palco .topo, body.tela-sala .topo { padding-left: clamp(12px, 2.4vw, 40px); padding-right: clamp(12px, 2.4vw, 40px); }
+#cena .chao { height: 13vh; } body.tela-palco #cena .chao { height: 30vh; }
+.aberta-caixa.premio, .aberta-caixa.mico, .aberta-caixa.virada { border-color: var(--risco); }
+@media (max-width: 599px) { .topo .nomes b { font-size: 19px; } .topo { gap: 9px; } .meu-topo { padding: 10px 18px; } .plaquinha-grande { margin-top: 14px; padding: 14px 16px; gap: 5px; } .plaquinha-grande .valor { font-size: 60px; } .lances { margin-top: 18px; gap: 13px 10px; } .lances .btn:first-child { min-height: 70px; } .lances .btn { min-height: 58px; } }
+@media (min-width: 900px) {
+  .leilao { min-height: calc(100vh - 146px); }
+  body.tela-sala #corpo { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 0 20px; align-items: stretch; } body.tela-sala #corpo > h1 { grid-column: 1 / -1; } body.tela-sala .codigo-sala { font-size: clamp(44px, 5vw, 96px); } body.tela-sala .qr-caixa { gap: 2vw; }
+  body.tela-sala .turma { max-height: 52vh; overflow: auto; }
+}
+.dica-papel span { display: block; text-wrap: balance; } .pedestal::after { box-shadow: 0 8px 0 #8E5A10; margin-bottom: 14px; }
+@media (min-width: 900px) { .leilao { min-height: calc(100vh - 172px); } .aberta-caixa { min-height: calc(100vh - 400px); } }
+@media (min-width: 900px) { .leilao { min-height: calc(100vh - 198px); } }

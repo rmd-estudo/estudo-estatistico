@@ -6,7 +6,7 @@
   function abrir(b) {
     fechar(); volta = b; daEspera = /^#(sala|jogar)\//.test(location.hash); const f = "video/como-jogar-" + (innerWidth > innerHeight ? "deitado" : "pe");
     caixa = document.createElement("div"); caixa.className = "video-caixa"; caixa.setAttribute("role", "dialog"); caixa.setAttribute("aria-label", "Vídeo: como se joga");
-    caixa.innerHTML = `<video src="${f}.mp4" poster="${f}.jpg" controls playsinline preload="auto"></video><button class="btn rosa" type="button" data-video="fechar">Fechar o vídeo</button>`;
+    caixa.innerHTML = `<video src="${f}.mp4?v=3" poster="${f}.jpg?v=3" controls playsinline preload="auto"></video><button class="btn rosa" type="button" data-video="fechar">Fechar o vídeo</button>`;
     document.body.appendChild(caixa); const v = caixa.querySelector("video"); v.addEventListener("ended", fechar); v.play().catch(() => {}); caixa.querySelector("button").focus({ preventScroll: true });
   }
   document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-video]"); if (b) { if (b.dataset.video === "abrir") abrir(b); else fechar(); } });

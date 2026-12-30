@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const API = { url: "https://cxzzutbijljjteapowuv.supabase.co", chave: "sb_publishable_aMDO3LAivnM7dSonKxzOKg_3eLGaNwy" };
-  const VERSAO = 9;
+  const VERSAO = 10;
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $("#app");
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -19,7 +19,7 @@
 
   // ---------------- configurações (tema e nome da empresa)
   function cfg() { try { return JSON.parse(localStorage.getItem("bingo_cfg")) || {}; } catch (e) { return {}; } }
-  function salvarCfg(c) { try { localStorage.setItem("bingo_cfg", JSON.stringify(c)); } catch (e) {} document.documentElement.dataset.tema = c.tema || "escuro"; }
+  function salvarCfg(c) { try { localStorage.setItem("bingo_cfg", JSON.stringify(c)); } catch (e) {} document.documentElement.dataset.tema = c.tema || "medio"; }
   function ler(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -57,11 +57,16 @@
       <a class="ico-btn" href="#ajustes" aria-label="Ajustes">⚙️</a></header>`;
   }
 
+  // 30/12/2026: dois modos. Quem cria escolhe; a sala guarda e todos os aparelhos ficam iguais.
+  const MODOS = { adulto: "Modo adulto", infantil: "Modo infantil" };
+  function vestir(m) { m = m === "infantil" ? m : "adulto"; if (document.documentElement.dataset.modo === m) return; document.documentElement.dataset.modo = m; const t = document.querySelector("meta[name=theme-color]"); if (t) t.content = m === "infantil" ? "#0C6FB4" : "#0A302D"; }
+  const nl = (n) => "l" + Math.floor((n - 1) / 15); // cor da letra: B, I, N, G ou O
+
   // ---------------- telas
   function telaInicio() {
     const meus = (ler("bingo_host_lista") || []).filter((h) => Date.now() - h.em < 3 * 86400000);
     app.innerHTML = `${topo()}
-    <section class="heroi"><div class="bola-logo"><span>B</span></div>
+    <section class="heroi"><div class="maquina">${CENA.globo()}</div>
       <h1>Bingo no <em>celular</em></h1><p class="suave">Quem cria o bingo sorteia. Os outros leem o QR Code e jogam com a cartela no próprio celular.</p></section>
     <div class="menu-inicio">
       <button class="opcao" data-acao="irCriar"><span class="ic">🎱</span><b>Começar um bingo</b><span>Eu crio a sala e faço o sorteio neste aparelho.</span></button>
@@ -74,33 +79,38 @@
   function telaAjustes() {
     const c = cfg();
     app.innerHTML = `${topo("Ajustes", "#inicio")}<h1 style="margin-top:6px">Ajustes</h1>
-    <div class="card"><h3>Aparência</h3><div class="pilulas" style="margin-top:12px">${[["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([k, n]) => `<button class="pilula" data-acao="tema" data-t="${k}" aria-pressed="${(c.tema || "escuro") === k}">${n}</button>`).join("")}</div></div>
+    <div class="card"><h3>Aparência</h3><div class="pilulas" style="margin-top:12px">${[["medio", "Médio (padrão)"], ["escuro", "Escuro"], ["claro", "Claro"]].map(([k, n]) => `<button class="pilula" data-acao="tema" data-t="${k}" aria-pressed="${(c.tema || "medio") === k}">${n}</button>`).join("")}</div></div>
     <div class="card"><h3>Nome da empresa ou do evento</h3><p class="suave mini">Aparece no alto de todas as telas.</p>
       <label class="campo">Nome<input id="cfgEmpresa" maxlength="50" value="${esc(c.empresa || "")}" placeholder="Ex.: Igreja Central · Festa de fim de ano"></label>
       <button class="btn rosa cheio" style="margin-top:14px" data-acao="salvarEmpresa">Salvar</button></div>
-    <div class="card"><h3>Tela</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgTela" ${c.telaCheia === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Abrir em tela cheia (esconde a barra do navegador)</label>
+    <div class="card"><h3>Tela</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgTela" ${c.telaCheia === false ? "" : "checked"} style="width:22px;height:22px"> Abrir em tela cheia (esconde a barra do navegador)</label>
       <p class="suave mini" style="margin:8px 0 0">Para ver a barra do navegador de novo, toque no botão ⤡ no alto ou use o voltar do celular. Instalando o bingo (menu do navegador › Instalar app), ele já abre como aplicativo.</p></div>
-    <div class="card"><h3>Som</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgVoz" ${c.voz === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Falar a bola sorteada (no aparelho que sorteia)</label>
-      <label style="display:flex;gap:12px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="cfgEfeitos" ${c.efeitos === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Suspense com rufar de tambor antes de cada bola</label></div>
-    <div class="card"><h3>Brincadeiras</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgZoeira" ${c.brincadeiras === false ? "" : "checked"} style="width:22px;height:22px;accent-color:#FF4FD8"> Falar e mostrar brincadeiras com o nome de quem está jogando (no aparelho que sorteia)</label></div>
+    <div class="card"><h3>Som</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgVoz" ${c.voz === false ? "" : "checked"} style="width:22px;height:22px"> Falar a bola sorteada (no aparelho que sorteia)</label>
+      <label style="display:flex;gap:12px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="cfgEfeitos" ${c.efeitos === false ? "" : "checked"} style="width:22px;height:22px"> Suspense com rufar de tambor antes de cada bola</label></div>
+    <div class="card"><h3>Brincadeiras</h3><label style="display:flex;gap:12px;align-items:center;margin-top:10px;font-weight:600"><input type="checkbox" id="cfgZoeira" ${c.brincadeiras === false ? "" : "checked"} style="width:22px;height:22px"> Falar e mostrar brincadeiras com o nome de quem está jogando (no aparelho que sorteia)</label></div>
     <button class="btn rosa cheio" style="margin-top:14px" data-acao="salvarEmpresa">Salvar os ajustes</button>
     <div class="rodape-rmd">RMD Bingo · versão ${VERSAO}</div>`;
   }
-  function telaCriar() {
-    app.innerHTML = `${topo("Novo bingo", "#inicio")}<h1 style="margin-top:6px">Começar um bingo</h1>
+  function telaModo() {
+    app.innerHTML = `<div class="escolha"><section class="meia" data-modo="adulto"><a class="voltar" href="#inicio">← Voltar</a><h1>Quem vai jogar hoje?</h1><div class="tres">${CENA.bola(19)}${CENA.bola(52)}${CENA.bola(7)}</div><p>Adultos, ou adultos com crianças</p><button class="btn rosa grande" data-acao="modoBingo" data-m="adulto">Modo adulto</button></section>
+      <section class="meia" data-modo="infantil">${CENA.bandeiras}<div class="tres">${CENA.bola(19)}${CENA.bola(52)}${CENA.bola(7)}</div><p>Só crianças</p><button class="btn rosa grande" data-acao="modoBingo" data-m="infantil">Modo infantil</button></section></div>`;
+  }
+  function telaCriar(modo) {
+    if (!MODOS[modo]) { telaModo(); return; } vestir(modo);
+    app.innerHTML = `${topo("Novo bingo", "#criar")}<h1 style="margin-top:6px">Começar um bingo</h1><p class="qual-modo"><b>${MODOS[modo]}</b> <a href="#criar">Trocar</a></p>
     <form class="card" id="fCriar">
       <label class="campo">Nome do bingo (opcional)<input name="nome" maxlength="60" placeholder="Ex.: Bingo da família"></label>
       <div class="campo">Como ganha<div class="pilulas" id="padrao"><button type="button" class="pilula" data-p="cheia" aria-pressed="true">🟪 Cartela cheia</button><button type="button" class="pilula" data-p="linha" aria-pressed="false">➖ Uma linha (deitada, em pé ou na diagonal)</button></div></div>
       <label class="campo">Cartelas que cada pessoa pode escolher<select name="max">${[1, 2, 3, 4, 5, 6, 8, 10].map((n) => `<option ${n === 3 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="campo">Quantas cartelas ficam disponíveis na sala<select name="qtd">${[20, 30, 40, 60, 80, 100, 150].map((n) => `<option ${n === 40 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <p class="suave mini" style="margin-top:12px">Bingo de 75 bolas (B-I-N-G-O), cartela 5×5 com o centro livre. Cada cartela é única: quando alguém escolhe, ela some da lista dos outros.</p>
-      <button class="btn rosa cheio grande" style="margin-top:16px" type="submit">🎱 Criar e mostrar o QR Code</button>
+      <button class="btn rosa cheio grande" style="margin-top:16px" type="submit">Criar e mostrar o QR Code</button>
       <p class="mini" id="erro" style="color:var(--perigo)"></p></form>`;
     $("#padrao").addEventListener("click", (ev) => { const b = ev.target.closest("[data-p]"); if (!b) return; $("#padrao").querySelectorAll("[data-p]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
     $("#fCriar").addEventListener("submit", async (ev) => {
       ev.preventDefault(); const f = ev.target, bt = f.querySelector("button[type=submit]"); bt.disabled = true;
       try {
-        const r = await rpc("bingo_criar", { p_nome: f.nome.value, p_padrao: $("#padrao [aria-pressed=true]").dataset.p, p_max: +f.max.value, p_qtd: +f.qtd.value });
+        const r = await rpc("bingo_criar", { p_nome: f.nome.value, p_padrao: $("#padrao [aria-pressed=true]").dataset.p, p_max: +f.max.value, p_qtd: +f.qtd.value, p_modo: modo }); gravar("bingo_modo_visual", modo);
         const lista = (ler("bingo_host_lista") || []).filter((h) => Date.now() - h.em < 3 * 86400000);
         lista.unshift({ codigo: r.codigo, host: r.host, nome: f.nome.value.trim(), em: Date.now() }); gravar("bingo_host_lista", lista.slice(0, 10));
         if (location.hash === "#sala/" + r.codigo) render(); else location.hash = "#sala/" + r.codigo;
@@ -108,12 +118,13 @@
     });
   }
   function telaEntrar(cod, msg) {
+    if (cod) rpc("bingo_estado", { p_codigo: cod }).then((e) => { if (e) vestir(e.modo); }).catch(() => {});
     app.innerHTML = `${topo("Entrar no bingo", "#inicio")}<h1 style="margin-top:6px">Entrar num bingo</h1>
     <form class="card" id="fEntrar">
       <p class="suave" style="margin:0">Leia o QR Code com a <b>câmera do celular</b> (abre direto) ou digite o código que aparece na tela de quem vai sortear.</p>
       <label class="campo">Código da sala<input name="cod" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(cod || "")}" placeholder="Ex.: K7QPX" style="letter-spacing:.2em;text-transform:uppercase"></label>
       <label class="campo">Seu nome<input name="nome" maxlength="30" autocomplete="given-name" value="${esc((ler("bingo_nome") || ""))}" required></label>
-      <button class="btn ciano cheio grande" style="margin-top:16px" type="submit">🎟️ Entrar e escolher cartelas</button>
+      <button class="btn ciano cheio grande" style="margin-top:16px" type="submit">Entrar e escolher cartelas</button>
       <p class="mini" id="erro" style="color:var(--perigo)">${esc(msg || "")}</p></form>`;
     $("#fEntrar").addEventListener("submit", async (ev) => {
       ev.preventDefault(); const f = ev.target, c = f.cod.value.trim().toUpperCase(), bt = f.querySelector("button"); bt.disabled = true;
@@ -149,10 +160,10 @@
           <p class="mini suave">${e.padrao === "linha" ? "➖ Ganha quem completar uma linha" : "🟪 Ganha quem completar a cartela"} · até ${e.max} cartela(s) por pessoa</p>
           <div class="contador-num"><div><b>${e.jogadores}</b><span class="suave mini">pessoas</span></div><div><b>${e.escolhidas}</b><span class="suave mini">cartelas escolhidas de ${e.total_cartelas}</span></div></div>
           </div></div>
-      <div class="card"><h3>Quem já entrou</h3><div class="jogadores">${H.jogs.length ? H.jogs.map((j) => `<div class="jogador"><span class="ava">${esc((j.nome || "?")[0].toUpperCase())}</span><div class="meio"><b>${esc(j.nome)}</b></div><span class="${j.cartelas ? "" : "suave"}">${j.cartelas ? "🎟️ " + j.cartelas + " cartela(s)" : "escolhendo…"}</span></div>`).join("") : '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div></div>`;
+      <div class="card"><h3>Quem já entrou</h3><div class="jogadores">${H.jogs.length ? H.jogs.map((j) => `<div class="jogador">${CENA.pessoa(j.nome)}<div class="meio"><b>${esc(j.nome)}</b></div><span class="${j.cartelas ? "" : "suave"}">${j.cartelas ? "🎟️ " + j.cartelas + " cartela(s)" : "escolhendo…"}</span></div>`).join("") : '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div></div>`;
       barra.innerHTML = `<div class="barra-acoes"><div><button class="btn rosa grande" data-acao="comecar" ${e.escolhidas ? "" : "disabled"}>🔒 Fechar as cartelas e começar o sorteio</button></div></div>`;
       document.body.classList.add("tela-sala"); document.body.classList.remove("tela-palco");
-      const tq = Math.round(Math.max(244, Math.min(window.innerWidth >= 900 ? window.innerWidth * 0.36 : window.innerWidth - 90, window.innerHeight * 0.62, 640)));
+      const tq = Math.round(Math.max(244, Math.min(window.innerWidth >= 900 ? window.innerWidth * 0.27 : window.innerWidth - 90, window.innerHeight * 0.46, 640)));
       $("#qr").style.width = $("#qr").style.height = (tq + 28) + "px";
       if (window.QRCode) new QRCode($("#qr"), { text: linkSala(e.codigo), width: tq, height: tq, correctLevel: QRCode.CorrectLevel.M });
       return;
@@ -160,15 +171,14 @@
     const s = e.sorteados || [], ult = s[s.length - 1];
     const ganh = e.ganhadores || [];
     document.body.classList.add("tela-palco"); document.body.classList.remove("tela-sala");
-    corpo.innerHTML = `${e.estado === "pausa" && ganh.length ? `<div class="ganhador"><div style="font-size:46px">🎉</div><h2>BINGO!</h2><p style="font-size:18px;margin:8px 0 0">${ganh.slice(H.viuGanh >= 0 ? 0 : 0).map((g) => `<b>${esc(g.nome)}</b> · cartela ${g.cartela} · com ${g.bolas} bolas`).join("<br>")}</p><p class="suave mini">A cartela foi conferida pelo sistema.</p></div>` : ""}
+    corpo.innerHTML = `${e.estado === "pausa" && ganh.length ? `<div class="ganhador"><div class="campeao">${CENA.pessoa(ganh[ganh.length - 1].nome)}</div><h2>BINGO!</h2><p style="font-size:18px;margin:8px 0 0">${ganh.slice(H.viuGanh >= 0 ? 0 : 0).map((g) => `<b>${esc(g.nome)}</b> · cartela ${g.cartela} · com ${g.bolas} bolas`).join("<br>")}</p><p class="suave mini">A cartela foi conferida pelo sistema.</p></div>` : ""}
       ${e.estado === "fim" ? `<div class="faixa ok">🏁 Bingo encerrado. ${ganh.length ? "Ganhador(es): " + ganh.map((g) => esc(g.nome)).join(", ") : ""}</div>` : ""}
       <div class="palco"><div class="card lado-bola" style="text-align:center">
-        <div class="bola-grande ${ult ? "" : "vazia"} ${ult && ult !== H.ultimaBola ? "nova" : ""}" id="bolaG"><div class="miolo">${ult ? `<span class="letra">${letra(ult)}</span><span class="numero">${ult}</span>` : "Toque em<br>Sortear"}</div></div>
-        <p class="suave" style="margin:6px 0 0">${s.length} de 75 bolas · ${e.escolhidas} cartelas no jogo</p>
-        <div class="ultimas">${s.slice(-6, -1).reverse().map((n) => `<span>${letra(n)}${n}</span>`).join("")}</div>
-        <label style="display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px;font-weight:600"><input type="checkbox" id="auto" ${H.auto ? "checked" : ""} style="width:22px;height:22px;accent-color:#FF4FD8"> Sortear sozinho a cada 8 segundos</label></div>
-      <div class="card"><h3 style="margin-bottom:10px">Bolas que já saíram</h3><div class="painel-bolas">${LETRAS.map((L, i) => `<span class="l">${L}</span>` + Array.from({ length: 15 }, (_, k) => { const n = i * 15 + k + 1; return `<span class="b ${s.includes(n) ? "saiu" : ""} ${n === ult ? "ultima" : ""}">${n}</span>`; }).join("")).join("")}</div></div></div>`;
-    barra.innerHTML = `<div class="barra-acoes"><div>${e.estado === "jogando" ? `<button class="btn rosa grande" data-acao="sortear" ${s.length >= 75 ? "disabled" : ""}>🎱 Sortear a próxima bola</button>`
+        <div class="maquina">${CENA.globo()}<div class="bola-grande ${ult ? nl(ult) : "vazia"} ${ult && ult !== H.ultimaBola ? "nova" : ""}" id="bolaG"><div class="miolo">${ult ? `<span class="letra">${letra(ult)}</span><span class="numero">${ult}</span>` : "Toque em<br>Sortear"}</div></div></div>
+        </div>
+      <div class="card"><div class="cab-painel"><h3>${s.length} de 75 bolas · ${e.escolhidas === 1 ? "1 cartela" : e.escolhidas + " cartelas"}</h3><div class="ultimas">${s.slice(-6, -1).reverse().map((n) => `<span class="${nl(n)}">${letra(n)}${n}</span>`).join("")}</div>
+        <label class="sozinho"><input type="checkbox" id="auto" ${H.auto ? "checked" : ""}> Sortear sozinho a cada 8 segundos</label></div><div class="painel-bolas">${LETRAS.map((L, i) => `<span class="l l${i}">${L}</span>` + Array.from({ length: 15 }, (_, k) => { const n = i * 15 + k + 1; return `<span class="b l${i} ${s.includes(n) ? "saiu" : ""} ${n === ult ? "ultima" : ""}">${n}</span>`; }).join("")).join("")}</div></div></div>`;
+    barra.innerHTML = `<div class="barra-acoes"><div>${e.estado === "jogando" ? `<button class="btn rosa grande" data-acao="sortear" ${s.length >= 75 ? "disabled" : ""}>Sortear a próxima bola</button>`
       : e.estado === "pausa" ? `<button class="btn verde grande" data-acao="continuar">▶️ Continuar sorteando</button><button class="btn perigo grande" data-acao="encerrar" style="flex:.6">🏁 Encerrar</button>`
       : `<button class="btn rosa grande" data-acao="novaRodada">🔄 Nova rodada (cartelas novas)</button>`}</div></div>`;
     $("#auto").addEventListener("change", (ev) => { H.auto = ev.target.checked; ligarAuto(); });
@@ -188,7 +198,7 @@
       const mudou = !H.est || e.versao !== H.est.versao || e.estado !== H.est.estado || e.jogadores !== H.est.jogadores;
       if (primeira) { H.ultimaBola = (e.sorteados || []).slice(-1)[0] || null; H.nVistos = (e.sorteados || []).length; H.estadoAnt = e.estado; preCarregarVozes(); }
       if (H.suspense) return;
-      H.est = e;
+      H.est = e; vestir(e.modo);
       if (e.estado === "aberta") { try { H.jogs = await rpc("bingo_jogadores", { p_codigo: H.cod, p_host: H.host }); } catch (x) {} }
       if (mudou || primeira) desenharSala();
       if (e.estado !== "jogando") { H.auto = false; ligarAuto(); }
@@ -210,7 +220,7 @@
     const bola = $("#bolaG"), btn = $('[data-acao="sortear"]'); if (btn) btn.disabled = true;
     let t = null;
     if (bola) { bola.classList.remove("nova", "vazia"); bola.classList.add("girando"); const m = bola.querySelector(".miolo");
-      t = setInterval(() => { const n = 1 + Math.floor(Math.random() * 75); m.innerHTML = `<span class="letra">${letra(n)}</span><span class="numero">${n}</span>`; }, 90); }
+      t = setInterval(() => { const n = 1 + Math.floor(Math.random() * 75); bola.className = "bola-grande girando " + nl(n); m.innerHTML = `<span class="letra">${letra(n)}</span><span class="numero">${n}</span>`; }, 90); }
     tambor(1.6);
     const espera = new Promise((r) => setTimeout(r, 1650));
     let erro = null;
@@ -237,7 +247,7 @@
       const e = await rpc("bingo_estado", { p_codigo: J.cod });
       if (!e) { app.innerHTML = `${topo("", "#inicio")}<div class="faixa alerta">Esse bingo não existe mais.</div>`; return; }
       const antes = J.est, mudou = !antes || e.versao !== antes.versao || e.estado !== antes.estado;
-      J.est = e;
+      J.est = e; vestir(e.modo);
       if ((e.estado === "aberta" && (mudou || primeira)) || (antes && antes.estado === "aberta" && e.estado !== "aberta") || primeira) await carregarCartelas();
       if (mudou || primeira) desenharJogo();
     } catch (x) { if (x.cod !== "NET") aviso(x.message); }
@@ -279,8 +289,8 @@
   }
   function grade(nums, s, grande, marcas, numCartela) {
     const toque = marcas && modoManual(), agora = toque && s && s.length ? s[s.length - 1] : null;
-    return `<div class="grade5">${LETRAS.map((L) => `<span class="cab">${L}</span>`).join("")}${nums.map((n, i) => n === 0 ? `<span class="c livre">${grande ? "★ LIVRE" : "★"}</span>`
-      : `<span class="c ${(marcas ? marcas[i] : s && s.includes(n)) ? "marcado" : ""} ${toque ? "toca" : ""} ${n === agora && !(marcas && marcas[i]) ? "saiu-agora" : ""}" ${toque ? `data-acao="marcarCel" data-cart="${numCartela}" data-i="${i}" role="button"` : ""}>${n}</span>`).join("")}</div>`;
+    return `<div class="grade5">${LETRAS.map((L, i) => `<span class="cab l${i}">${L}</span>`).join("")}${nums.map((n, i) => n === 0 ? `<span class="c livre">${grande ? "★ LIVRE" : "★"}</span>`
+      : `<span class="c l${i % 5} ${(marcas ? marcas[i] : s && s.includes(n)) ? "marcado" : ""} ${toque ? "toca" : ""} ${n === agora && !(marcas && marcas[i]) ? "saiu-agora" : ""}" ${toque ? `data-acao="marcarCel" data-cart="${numCartela}" data-i="${i}" role="button"` : ""}>${n}</span>`).join("")}</div>`;
   }
   function desenharJogo() {
     const e = J.est, corpo = $("#corpo"), barra = $("#barra"); if (!corpo) return;
@@ -299,8 +309,8 @@
       ${ganh.length ? `<div class="ganhador"><div style="font-size:40px">🎉</div><h2>BINGO!</h2><p style="font-size:17px;margin:6px 0 0">${ganh.map((g) => `<b>${esc(g.nome)}</b> · cartela ${g.cartela}`).join("<br>")}</p>${e.estado === "pausa" ? '<p class="suave mini">Aguarde quem sorteia continuar.</p>' : ""}</div>` : ""}
       ${e.estado === "fim" ? '<div class="faixa ok">🏁 Bingo encerrado. Obrigado por jogar!</div>' : ""}
       <div class="card" style="display:flex;align-items:center;gap:16px">
-        <div class="bola-grande ${ult ? "nova" : "vazia"}" style="width:120px;height:120px;margin:0;flex:none"><div class="miolo" style="width:80px;height:80px">${ult ? `<span class="letra" style="font-size:18px">${letra(ult)}</span><span class="numero" style="font-size:38px">${ult}</span>` : "…"}</div></div>
-        <div><b style="font-size:18px">${ult ? "Saiu " + letra(ult) + " " + ult : "Aguardando a primeira bola"}</b><p class="suave" style="margin:4px 0 0">${s.length} de 75 bolas</p><div class="ultimas" style="justify-content:flex-start">${s.slice(-5, -1).reverse().map((n) => `<span>${n}</span>`).join("")}</div></div></div>
+        <div class="bola-grande pequena ${ult ? "nova " + nl(ult) : "vazia"}"><div class="miolo">${ult ? `<span class="letra">${letra(ult)}</span><span class="numero">${ult}</span>` : "…"}</div></div>
+        <div><b style="font-size:18px">${ult ? "Saiu " + letra(ult) + " " + ult : "Aguardando a primeira bola"}</b><p class="suave" style="margin:4px 0 0">${s.length} de 75 bolas</p><div class="ultimas" style="justify-content:flex-start">${s.slice(-5, -1).reverse().map((n) => `<span class="${nl(n)}">${n}</span>`).join("")}</div></div></div>
       <div class="minhas">${minhas.map((c) => { const m = marcasDe(c, s), f = faltaM(m, e.padrao), ok = f === 0;
         return `<div class="cartela-jogo ${ok ? "ganhou" : f === 1 ? "quase" : ""}"><div class="num-cartela" style="display:flex;justify-content:space-between;margin-bottom:8px"><b>Cartela ${c.num}</b><span class="${f === 1 ? "" : "suave"}">${ok ? "🏆 Completou!" : f === 1 ? "⚡ Falta 1!" : "faltam " + f}</span></div>${grade(c.numeros, s, true, m, c.num)}
           <div class="rodape-c"><label class="auto-sw"><input type="checkbox" data-acao="modoAuto" ${modoManual() ? "" : "checked"}><span class="trilho"><i></i></span><span><b>Automático</b><small>${modoManual() ? "Desligado: toque no número que saiu" : "Ligado: marca sozinha"}</small></span></label><button class="btn ${ok ? "verde" : ""}" data-acao="gritar" data-num="${c.num}" ${ok && e.estado !== "fim" ? "" : "disabled"}>📣 BINGO!</button></div></div>`; }).join("")}</div>`;
@@ -445,7 +455,7 @@
     });
   }
   function confete() {
-    const cores = ["#FF4FD8", "#4FE3FF", "#FFD84F", "#3DF29A", "#8B3DFF"];
+    const cores = document.documentElement.dataset.modo === "infantil" ? ["#E5352B", "#FFC91F", "#0E9A56", "#8A35D0", "#F07A00"] : ["#F0D08C", "#C99A4A", "#FBF5E6", "#9C2F2B", "#2E7148"];
     for (let i = 0; i < 90; i++) { const c = document.createElement("i"); c.className = "confete"; c.style.left = Math.random() * 100 + "vw"; c.style.background = cores[i % cores.length]; c.style.animationDuration = 2 + Math.random() * 2.5 + "s"; c.style.animationDelay = Math.random() * .6 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 5500); }
   }
 
@@ -454,6 +464,7 @@
     const b = ev.target.closest("[data-acao]"); if (!b) return;
     const a = b.dataset.acao;
     if (a === "irCriar") location.hash = "#criar";
+    else if (a === "modoBingo") location.hash = "#criar/" + b.dataset.m;
     else if (a === "irEntrar") location.hash = "#entrar";
     else if (a === "tema") { const c = cfg(); c.tema = b.dataset.t; salvarCfg(c); telaAjustes(); }
     else if (a === "salvarEmpresa") { const c = cfg(); c.empresa = $("#cfgEmpresa").value.trim(); c.voz = $("#cfgVoz").checked; c.efeitos = $("#cfgEfeitos").checked; c.telaCheia = $("#cfgTela").checked; c.brincadeiras = $("#cfgZoeira").checked; salvarCfg(c); aviso("Salvo."); telaAjustes(); }
@@ -498,7 +509,8 @@
     document.body.classList.remove("tela-palco", "tela-sala");
     clearInterval(H.tAuto); H.auto = false;
     const h = (location.hash || "#inicio").slice(1).split("/");
-    if (h[0] === "criar") telaCriar();
+    if (h[0] !== "sala" && h[0] !== "jogar") vestir(ler("bingo_modo_visual"));
+    if (h[0] === "criar") telaCriar(h[1]);
     else if (h[0] === "entrar") telaEntrar(h[1] || "");
     else if (h[0] === "ajustes") telaAjustes();
     else if (h[0] === "sala" && h[1]) telaSala(h[1].toUpperCase());

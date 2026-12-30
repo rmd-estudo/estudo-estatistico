@@ -1,0 +1,22 @@
+/* RMD Leilão Maluco — cenário de teatro: cortina, palco, caixa, martelo e plateia. 30/12/2026. */
+(function () {
+  "use strict";
+  // ---------------- a turma: cada nome ganha sempre o mesmo rosto
+  const LONGO = /(a|ã)$|^(raquel|ester|esther|rute|ruth|isabel|isabelle|izabel|miriam|mirian|beatriz|alice|elisabete|elizabete|elizabeth|carol|abigail|noemi|liz|lis|jaqueline|aline|rose|ingrid|karen|thais|taís|thaís|laís|lais|gleice|cleide|neide|marlene|irene|solange|simone|viviane|cristiane|adriane|daiane|tatiane|denise|elaine|rosane|eliane|gisele|michele|michelle|suelen|evelyn|yasmin|jasmim|kelly|nicole|sophie|marli|sueli|iris|inês|ines|lourdes|socorro|carmem|carmen|gabi|bel|mel)$/, CURTO = /^(luca|joshua|josua|noa|jonata|garcia)$/;
+  function pessoa(nome, cor, liso) {
+    const n = String(nome || "?").trim().toLowerCase().split(/\s+/)[0]; let h = 7; for (const c of String(nome || "?").toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const P = ["#E8B184", "#D9A074", "#C98A5C", "#F2C6A0", "#A8704A", "#8D5A3A"][h % 6], K = ["#3A1F12", "#1E120C", "#5A2F16", "#7A3B1A", "#2A1A14"][(h >>> 4) % 5], R = ["#2F7BE8", "#19A974", "#F08A1D", "#E8429A", "#7B3FF2", "#D4262F", "#13A3B5"][(h >>> 8) % 7];
+    const longo = LONGO.test(n) && !CURTO.test(n), cab = longo ? ["M18 100Q8 20 56 20Q104 20 94 100L82 94Q92 48 56 46Q20 48 30 94Z", "M16 92Q4 60 22 40Q30 18 56 18Q84 18 92 42Q108 62 96 92Q86 96 84 84Q92 50 56 46Q20 50 28 84Q26 96 16 92Z"][(h >>> 11) % 2] : ["M20 60Q18 22 56 22Q94 22 92 60Q76 42 56 44Q36 42 20 60Z", "M20 56Q14 26 44 24Q40 10 60 16Q94 18 92 56Q70 36 20 56Z", "M20 58Q12 34 30 28Q40 12 56 20Q74 10 84 28Q100 36 92 58Q82 44 56 42Q30 44 20 58Z"][(h >>> 11) % 3];
+    const L = cor || "#3A1408", w = liso || 5;
+    return `<svg class="pessoa" viewBox="-4 6 120 150" aria-hidden="true"><path d="M4 160Q4 100 56 100Q108 100 108 160Z" fill="${R}" stroke="${L}" stroke-width="${w}"/><circle cx="56" cy="66" r="36" fill="${P}" stroke="${L}" stroke-width="${w}"/><g fill="#1B0F0A"><circle cx="44" cy="67" r="4.5"/><circle cx="68" cy="67" r="4.5"/></g><path d="M44 80Q56 91 68 80" fill="none" stroke="#1B0F0A" stroke-width="4" stroke-linecap="round"/><path d="${cab}" fill="${K}" stroke="${L}" stroke-width="${w}" stroke-linejoin="round"/></svg>`;
+  }
+  // caixa surpresa com carinha
+  const LACO = '<path d="M125 72C88 4 30 24 54 54 68 72 104 74 125 72Z" fill="#FFD24A"/><path d="M125 72C162 4 220 24 196 54 182 72 146 74 125 72Z" fill="#FFD24A"/>';
+  const caixa = (cls) => `<svg class="caixa-svg ${cls || ""}" viewBox="0 0 250 240" role="img" aria-label="Caixa surpresa fechada" stroke="#2D0F66" stroke-width="6" stroke-linejoin="round"><rect x="30" y="104" width="190" height="126" rx="14" fill="#7B3FF2"/><path d="M33 118q0-11 11-11h32v120H44q-11 0-11-11Z" fill="#9A6BFF" stroke="none" opacity=".55"/><rect x="105" y="104" width="40" height="126" fill="#FFD24A"/><rect x="14" y="68" width="222" height="48" rx="13" fill="#FF5FB2"/><rect x="103" y="68" width="44" height="48" fill="#FFD24A"/>${LACO}<g class="olhos"><circle cx="70" cy="156" r="16" fill="#fff" stroke-width="5"/><circle cx="180" cy="156" r="16" fill="#fff" stroke-width="5"/><g fill="#2D0F66" stroke="none"><circle cx="75" cy="158" r="7.5"/><circle cx="175" cy="158" r="7.5"/></g></g><path d="M62 192Q125 226 188 192" fill="none" stroke-width="7" stroke-linecap="round"/></svg>`;
+  const aberta = '<svg viewBox="-6 -8 212 124" aria-hidden="true" stroke="#2D0F66" stroke-width="5" stroke-linejoin="round"><path d="M20 26 0 4 68-2 82 26Z" fill="#D63C8E"/><path d="M180 26 200 4 132-2 118 26Z" fill="#D63C8E"/><rect x="20" y="22" width="160" height="90" rx="12" fill="#7B3FF2"/><rect x="84" y="22" width="32" height="90" fill="#FFD24A"/></svg>';
+  const martelo = '<svg class="martelo" viewBox="0 0 150 130" aria-hidden="true" stroke="#4A200A" stroke-width="6" stroke-linejoin="round"><g><rect x="66" y="46" width="18" height="80" rx="8" fill="#E09A54"/><rect x="22" y="6" width="106" height="50" rx="12" fill="#A65424"/><path d="M46 6V56M104 6V56" stroke="#FFD24A" stroke-width="8"/></g></svg>';
+  const cena = document.createElement("div"); cena.id = "cena"; cena.setAttribute("aria-hidden", "true"); cena.innerHTML = '<div class="foco"></div><div class="chao"></div><div class="cortina e"></div><div class="cortina d"></div>';
+  document.body.prepend(cena);
+  window.CENA = { pessoa, caixa, aberta, martelo, abrir() { cena.classList.remove("abre"); void cena.offsetWidth; cena.classList.add("abre"); } };
+  CENA.abrir();
+})();

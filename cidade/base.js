@@ -14,7 +14,7 @@
   function ler(k) { try { return JSON.parse(localStorage.getItem(K + k)); } catch (e) { return null; } }
   function gravar(k, v) { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} }
   const cfg = () => ler("cfg") || {};
-  document.documentElement.dataset.tema = cfg().tema || "escuro";
+  document.documentElement.dataset.tema = cfg().tema || "medio";
   function aviso(t) { const a = $("#aviso"); a.textContent = t; a.classList.add("ver"); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove("ver"), 2800); }
   async function rpc(nome, args) {
     let r; try { r = await fetch(`${API.url}/rest/v1/rpc/${nome}`, { method: "POST", cache: "no-store", headers: { apikey: API.chave, Authorization: "Bearer " + API.chave, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) }); }
@@ -44,11 +44,11 @@
     ${meus.length ? `<div class="card"><h3>Suas salas abertas</h3>${meus.map((h) => `<a class="btn cheio" style="margin-top:10px" href="#sala/${h.codigo}">Sala ${esc(h.codigo)}${h.nome ? " · " + esc(h.nome) : ""}</a>`).join("")}</div>` : ""}
     <div class="rodape-rmd">${JOGO.nome} · sistema RMD · versão ${JOGO.versao}</div>`;
   }
-  const chave = (id, t, on) => `<label style="display:flex;gap:12px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="${id}" ${on ? "checked" : ""} style="width:22px;height:22px;accent-color:#FF4FD8"> ${t}</label>`;
+  const chave = (id, t, on) => `<label style="display:flex;gap:12px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="${id}" ${on ? "checked" : ""} style="width:22px;height:22px"> ${t}</label>`;
   function telaAjustes() {
     const c = cfg();
     app.innerHTML = `${topo("Ajustes", "#inicio")}<h1 style="margin-top:6px">Ajustes</h1>
-    <div class="card"><h3>Aparência</h3><div class="pilulas" style="margin-top:12px">${[["escuro", "Escuro"], ["medio", "Médio"], ["claro", "Claro"]].map(([k, n]) => `<button class="pilula" data-acao="tema" data-t="${k}" aria-pressed="${(c.tema || "escuro") === k}">${n}</button>`).join("")}</div></div>
+    <div class="card"><h3>Aparência</h3><div class="pilulas" style="margin-top:12px">${[["medio", "Médio (padrão)"], ["escuro", "Escuro"], ["claro", "Claro"]].map(([k, n]) => `<button class="pilula" data-acao="tema" data-t="${k}" aria-pressed="${(c.tema || "medio") === k}">${n}</button>`).join("")}</div></div>
     <div class="card"><h3>Nome da empresa, igreja ou evento</h3><label class="campo">Aparece no alto de todas as telas<input id="cfgEmpresa" maxlength="50" value="${esc(c.empresa || "")}" placeholder="Ex.: Noite dos jovens"></label></div>
     <div class="card"><h3>Som e tela</h3>${chave("cfgVoz", "Voz do narrador (no aparelho da turma)", c.voz !== false)}${chave("cfgEfeitos", "Efeitos sonoros", c.efeitos !== false)}${chave("cfgTela", "Abrir em tela cheia", c.telaCheia !== false)}</div>
     <button class="btn rosa cheio grande" style="margin-top:16px" data-acao="salvar">Salvar os ajustes</button><div class="rodape-rmd">${JOGO.nome} · versão ${JOGO.versao}</div>`;
@@ -102,19 +102,19 @@
       if (!H.ocupado) desenharSala(); if (mudou && ant || ant && JOGO.passo && JOGO.passo(e, ant)) JOGO.aoMudar(e, ant, R);
     } catch (x) { if (x.cod !== "NET") aviso(x.message); } finally { H.lendo = false; }
   }
-  function desenharSuspense(s) { const c = $("#corpo"); if (c) c.innerHTML = `<div class="grande-cartao"><div class="simb pulsa">${s.simbolo}</div><h1>${esc(s.titulo)}</h1></div>`; $("#barra").innerHTML = ""; }
+  function desenharSuspense(s) { const c = $("#corpo"); if (c) c.innerHTML = `<div class="grande-cartao suspense"><div class="simb pulsa">${s.simbolo}</div><h1>${esc(s.titulo)}</h1></div>`; $("#barra").innerHTML = ""; }
   function acoes(l) { $("#barra").innerHTML = l && l.length ? `<div class="barra-acoes"><div>${l.map((a) => `<button class="btn ${a.cls || "rosa"} grande" data-acao="cmd" data-c="${a.c}" ${a.conf ? `data-conf="${esc(a.conf)}"` : ""} ${a.off ? "disabled" : ""} ${a.p ? 'style="flex:.45"' : ""}>${esc(a.t)}</button>`).join("")}</div></div>` : ""; }
   function desenharSala() {
     const e = H.est, corpo = $("#corpo"); if (!e || !corpo) return; const lobby = e.estado === "aberta";
     document.body.classList.toggle("tela-sala", lobby); document.body.classList.toggle("tela-palco", !lobby); document.body.dataset.fase = e.estado;
-    if (!lobby) { const t = JOGO.tv(e, R); corpo.innerHTML = t.html; acoes(t.acoes); relogio(); return; }
+    if (!lobby) { const t = JOGO.tv(e, R); corpo.innerHTML = t.html; acoes(t.acoes); if (JOGO.depois) JOGO.depois(corpo); relogio(); return; }
     const falta = JOGO.minimo - e.jogadores.length;
     corpo.innerHTML = `<h1 style="margin-top:6px">${esc(e.nome || JOGO.nomeCurto)}: chamem a turma!</h1>
       <div class="card qr-caixa"><div><div class="qr" id="qr"></div></div><div><p class="suave" style="margin:0">Aponte a <b>câmera do celular</b> para o QR Code, ou entre no jogo e digite:</p><div class="codigo-sala">${esc(e.codigo)}</div><p class="mini suave">${esc(JOGO.resumoSala(e))}</p>
         <div class="compartilhar"><button class="btn zap" data-acao="compartilhar">Mandar o convite pelo WhatsApp</button></div>${RMDVideo.botao()}</div></div>
-      <div class="card"><h3>${e.jogadores.length ? vezes(e.jogadores.length, "pessoa já entrou", "pessoas já entraram") : "Quem já entrou"}</h3><div class="pilulas" style="margin-top:12px">${e.jogadores.map((j) => `<span class="pilula" style="cursor:default">${esc(j.nome)}</span>`).join("") || '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div></div>`;
+      <div class="card"><h3>${e.jogadores.length ? vezes(e.jogadores.length, "pessoa já entrou", "pessoas já entraram") : "Quem já entrou"}</h3>${e.jogadores.length ? `<div class="turma">${e.jogadores.map((j) => `<figure>${CENA.pessoa(j.nome)}<figcaption>${esc(j.nome)}</figcaption></figure>`).join("")}</div>` : '<p class="suave">Ninguém ainda. Mostre o QR Code.</p>'}</div>`;
     acoes([{ c: "comecar", t: falta > 0 ? (falta === 1 ? "Falta 1 pessoa" : `Faltam ${falta} pessoas`) : "Começar o jogo", off: falta > 0 }]);
-    const q = Math.round(Math.max(230, Math.min(innerWidth >= 900 ? innerWidth * .32 : innerWidth - 100, innerHeight * .55, 560))); $("#qr").style.width = $("#qr").style.height = q + 28 + "px";
+    const q = Math.round(Math.max(230, Math.min(innerWidth >= 900 ? innerWidth * .27 : innerWidth - 100, innerHeight * .55, 560))); $("#qr").style.width = $("#qr").style.height = q + 28 + "px";
     if (window.QRCode) new QRCode($("#qr"), { text: linkSala(e.codigo), width: q, height: q, correctLevel: QRCode.CorrectLevel.M });
   }
   function relogio() {
@@ -165,8 +165,8 @@
   document.addEventListener("keydown", (ev) => { if ((ev.key === " " || ev.key === "Enter") && ev.target.classList && ev.target.classList.contains("segredo")) { ev.preventDefault(); mostrar(true); } });
   document.addEventListener("keyup", () => mostrar(false));
   document.addEventListener("contextmenu", (ev) => { if (ev.target.closest(".segredo")) ev.preventDefault(); });
-  const segredo = (icone, titulo, texto) => `<button class="segredo" type="button"><span class="capa"><i>👆</i><b>Segure aqui para ver</b><small>Esconda a tela dos outros</small></span><span class="dentro"><i>${icone}</i><b>${esc(titulo)}</b><small>${texto}</small></span></button>`;
-  const lista = (js, tipo, sel, off) => `<div class="lista-votos">${js.map((j) => `<button class="btn ${sel === j.id ? "rosa" : ""}" data-acao="agir" data-t="${tipo}" data-v="${j.id}" ${off && off(j) ? "disabled" : ""} aria-pressed="${sel === j.id}">${esc(j.nome)}${sel === j.id ? " ✔" : ""}</button>`).join("")}</div>`;
+  const segredo = (icone, titulo, texto) => `<button class="segredo" type="button">${CENA.segredo}<span class="capa"><i>👆</i><b>Segure aqui para ver</b><small>Esconda a tela dos outros</small></span><span class="dentro"><i>${icone}</i><b>${esc(titulo)}</b><small>${texto}</small></span></button>`;
+  const lista = (js, tipo, sel, off) => `<div class="lista-votos">${js.map((j) => `<button class="btn ${sel === j.id ? "rosa" : ""}" data-acao="agir" data-t="${tipo}" data-v="${j.id}" ${off && off(j) ? "disabled" : ""} aria-pressed="${sel === j.id}">${CENA.pessoa(j.nome)}<span>${esc(j.nome)}</span>${sel === j.id ? " ✔" : ""}</button>`).join("")}</div>`;
 
   // ---------------- voz gravada (Kore) e efeitos
   let tocando = null, guardou = false, ctxSom = null; const giro = {};
@@ -186,8 +186,8 @@
   function tambor(seg) { const c = som(); if (c) for (let t = 0; t < seg; t += .06) chiado(c, c.currentTime + t, .07, "bandpass", 900 + t * 300, .05 + .18 * t / seg); }
   function notas(l, tipo, dur, vol) { const c = som(); if (c) l.forEach(([f, t]) => nota(c, c.currentTime + t, dur, tipo, f, vol)); }
   const efeitos = { festa: () => { notas([[523, 0], [659, .12], [784, .24], [1047, .38], [784, .56], [1047, .68]], "square", .22, .1); confete(); }, triste: () => notas([[392, 0], [370, .28], [349, .56], [330, .84]], "triangle", .4, .3), noite: () => notas([[330, 0], [262, .5], [220, 1]], "sine", 1.2, .25), dia: () => notas([[523, 0], [659, .18], [784, .36]], "sine", .5, .25), pop: () => notas([[660, 0]], "sine", .12, .3) };
-  function confete() { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const cor = ["#FF4FD8", "#4FE3FF", "#FFD84F", "#3DF29A", "#8B3DFF"]; for (let i = 0; i < 80; i++) { const c = document.createElement("i"); c.className = "confete"; c.style.left = Math.random() * 100 + "vw"; c.style.background = cor[i % 5]; c.style.animationDuration = 2 + Math.random() * 2.5 + "s"; c.style.animationDelay = Math.random() * .6 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 5500); } }
-  function podio(js) { const o = js.slice().sort((a, b) => b.pontos - a.pontos), pos = (j) => o.findIndex((x) => x.pontos === j.pontos), md = ["🥇", "🥈", "🥉"]; return `<div class="podio">${o.slice(0, 3).map((j) => `<div class="lugar"><span style="font-size:46px">${md[pos(j)]}</span><b>${esc(j.nome)}</b><span class="suave">${vezes(j.pontos, "ponto", "pontos")}</span></div>`).join("")}</div>`; }
+  function confete() { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const cor = CENA.cores; for (let i = 0; i < 80; i++) { const c = document.createElement("i"); c.className = "confete"; c.style.left = Math.random() * 100 + "vw"; c.style.background = cor[i % 5]; c.style.animationDuration = 2 + Math.random() * 2.5 + "s"; c.style.animationDelay = Math.random() * .6 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 5500); } }
+  function podio(js) { const o = js.slice().sort((a, b) => b.pontos - a.pontos), pos = (j) => o.findIndex((x) => x.pontos === j.pontos), md = ["🥇", "🥈", "🥉"]; return `<div class="podio">${o.slice(0, 3).map((j) => `<div class="lugar"><span style="font-size:40px">${md[pos(j)]}</span>${CENA.pessoa(j.nome)}<b>${esc(j.nome)}</b><span class="suave">${vezes(j.pontos, "ponto", "pontos")}</span></div>`).join("")}</div>`; }
   const placar = (js) => `<div class="saldos">${js.slice().sort((a, b) => b.pontos - a.pontos).map((j) => `<div class="saldo"><span>${esc(j.nome)}</span><b>${j.pontos}</b></div>`).join("")}</div>`;
   const votos = (l) => `<div class="saldos">${(l || []).map((v) => `<div class="saldo voto"><span><b class="nm">${esc(v.nome)}</b><small>${esc(v.quem)}</small></span><b>${vezes(v.n, "voto", "votos")}</b></div>`).join("")}</div>`;
   const R = { esc, vezes, falar, variar, efeitos, segredo, lista, podio, placar, votos };
@@ -208,6 +208,7 @@
     if (h[0] === "criar") telaCriar(); else if (h[0] === "entrar") telaEntrar(h[1] || ""); else if (h[0] === "ajustes") telaAjustes(); else if (h[0] === "sala" && h[1]) telaSala(h[1].toUpperCase()); else if (h[0] === "jogar" && h[1]) telaJogar(h[1].toUpperCase()); else telaInicio(); window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", render);
+  window.addEventListener("resize", () => { if (naSala() && JOGO.depois) JOGO.depois($("#corpo")); });
   const m = location.search.match(/[?&]sala=([A-Za-z0-9]{4,8})/); if (m) history.replaceState(null, "", location.pathname + "#jogar/" + m[1].toUpperCase());
   render(); setInterval(() => { if (document.hidden) return; if (naSala()) lerSala(); else { if (J.est && J.segura && Date.now() > J.segura) { J.segura = 0; desenharJogo(); } lerJogo(); } }, 1200); setInterval(relogio, 250);
 })();
