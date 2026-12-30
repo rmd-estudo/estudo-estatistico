@@ -75,6 +75,7 @@
     app.innerHTML = `${topo("Novo leilão", "#inicio")}<h1 style="margin-top:6px">Começar um leilão</h1>
     <form class="card" id="fCriar">
       <div class="campo">Quem vai jogar${pilulas("publico", Object.entries(TURMAS), ler("leilao_publico") || "misto")}<span class="mini suave">Os micos mudam conforme a turma. Todos são leves.</span></div>
+      <div class="campo">Micos de igreja${pilulas("igreja", [["sim", "Incluir"], ["nao", "Sem micos de igreja"]], ler("leilao_igreja") || "sim")}<span class="mini suave">Imitar um pregador, ser Noé chamando os bichos, dar os avisos do culto…</span></div>
       <div class="campo">Quantas caixas${pilulas("qtd", [["6", "6 · rapidinho"], ["10", "10"], ["12", "12"], ["16", "16"], ["20", "20 · noite toda"]], "12")}</div>
       <div class="campo">Tempo depois de cada lance${pilulas("tempo", [["7", "7 s · correria"], ["10", "10 s"], ["15", "15 s · com calma"]], "10")}</div>
       <label class="campo">Nome da noite (opcional)<input name="nome" maxlength="60" placeholder="Ex.: Leilão da família"></label>
@@ -85,8 +86,8 @@
     $("#fCriar").addEventListener("submit", async (ev) => {
       ev.preventDefault(); const f = ev.target, bt = f.querySelector("[type=submit]"); bt.disabled = true;
       try {
-        gravar("leilao_publico", val("publico"));
-        const r = await rpc("leilao_criar", { p_nome: f.nome.value, p_publico: val("publico"), p_qtd: +val("qtd"), p_tempo: +val("tempo") });
+        gravar("leilao_publico", val("publico")); gravar("leilao_igreja", val("igreja"));
+        const r = await rpc("leilao_criar", { p_nome: f.nome.value, p_publico: val("publico"), p_qtd: +val("qtd"), p_tempo: +val("tempo"), p_igreja: val("igreja") === "sim" });
         const l = (ler("leilao_host_lista") || []).filter((h) => Date.now() - h.em < 3 * 86400000); l.unshift({ codigo: r.codigo, host: r.host, nome: f.nome.value.trim(), em: Date.now() }); gravar("leilao_host_lista", l.slice(0, 10));
         location.hash = "#sala/" + r.codigo;
       } catch (e) { $("#erro").textContent = e.message; bt.disabled = false; }
@@ -111,14 +112,14 @@
   const linkSala = (cod) => location.origin + location.pathname + "?sala=" + cod;
 
   // ---------------- tela da turma (TV)
-  const H = { cod: null, host: null, est: null, fim: 0, chamou: 0, fechando: false, aberta: null, frase: "", ocupado: false, sacos: {}, lendo: false, trocas: 0 };
+  const H = { cod: null, host: null, est: null, fim: 0, chamou: 0, fechando: false, aberta: null, frase: "", ocupado: false, sacos: {}, lendo: false };
   const hostDe = (cod) => (ler("leilao_host_lista") || []).find((h) => h.codigo === cod);
   const naSala = () => /^#sala\//.test(location.hash);
   async function telaSala(cod) {
     const h = hostDe(cod); if (!h) { location.hash = "#jogar/" + cod; return; }
-    Object.assign(H, { cod, host: h.host, est: null, fim: 0, chamou: 0, fechando: false, aberta: null, frase: "", ocupado: false, trocas: 0 });
+    Object.assign(H, { cod, host: h.host, est: null, fim: 0, chamou: 0, fechando: false, aberta: null, frase: "", ocupado: false });
     app.innerHTML = `${topo("Tela da turma · sala " + cod, "#inicio")}<div id="corpo"><p class="suave">Carregando…</p></div><div id="barra"></div>`;
-    ["uma", "duas", "vendido", "ninguem"].forEach((x, i) => setTimeout(() => preparar("fixa", x), i * 400));
+    guardarVozes();
     await lerSala();
   }
   function tirar(tipo) {
@@ -130,7 +131,7 @@
     if (cfg().brincadeiras === false || !H.est) return null;
     const outros = H.est.jogadores.filter((j) => j.nome !== n), m = outros.length ? outros[Math.floor(Math.random() * outros.length)].nome : "a turma";
     const t = tirar(tipo); if (!t) return null; const d = { n: n || "", m, v: din(v) };
-    return { html: esc(t).replace(/\{([nmv])\}/g, (_, k) => `<b>${esc(d[k])}</b>`), texto: t.replace(/\{([nmv])\}/g, (_, k) => k === "v" ? Number(v || 0) + " malucos" : d[k]) };
+    return { html: esc(t).replace(/\{([nmv])\}/g, (_, k) => `<b>${esc(d[k])}</b>`) };
   }
   const faixaFrase = () => `<div class="zoeira ${H.frase ? "" : "esconde"}" id="zoeira" aria-live="off"><p>${H.frase}</p></div>`;
   function porFrase(f) { if (!f) return; H.frase = f.html; const z = $("#zoeira"); if (z) { z.innerHTML = `<p>${f.html}</p>`; z.classList.remove("esconde"); } }
@@ -143,29 +144,27 @@
       H.est = e; if (e.estado === "leilao") H.fim = (t0 + Date.now()) / 2 + e.falta_ms;
       if (ant && ant.versao === e.versao) return;
       const caixaNova = e.estado === "leilao" && (!ant || ant.atual !== e.atual || ant.estado !== "leilao");
-      if (caixaNova) { H.chamou = 0; H.fechando = false; H.aberta = null; H.frase = ""; H.trocas = 0; if (ant) anunciarCaixa(e); }
+      if (caixaNova) { H.chamou = 0; H.fechando = false; H.aberta = null; H.frase = ""; if (ant) anunciarCaixa(e); }
       else if (e.estado === "leilao" && ant && e.lance > ant.lance) { H.chamou = 0; H.fechando = false; pop(); if (Math.random() < .55) porFrase(criarFrase("lance", e.lider, e.lance)); }
-      if (e.estado === "leilao") { preparar("revela", e.atual); if (e.atual < e.qtd) preparar("dica", e.atual + 1); }
-      else if (e.estado === "aberta") preparar("dica", 1);
       if (e.estado === "revelada" && H.aberta === null) { H.aberta = e.atual; if (ant && ant.estado === "leilao") { abrirCaixa(e); return; } }
-      if (e.estado === "fim" && ant && ant.estado !== "fim") { const v = e.jogadores[0]; confete(); fanfarra(); if (v) { const f = criarFrase("fim", v.nome); porFrase(f); falarLivre(f, 60000); } }
+      if (e.estado === "fim" && ant && ant.estado !== "fim") { const v = e.jogadores[0]; confete(); fanfarra(); if (v) { porFrase(criarFrase("fim", v.nome)); } falar("fim", "Fim do leilão!"); }
       if (e.estado === "aberta") H.frase = "";
       if (!H.ocupado) desenharSala();
     } catch (x) { if (x.cod !== "NET") aviso(x.message); } finally { H.lendo = false; }
   }
-  async function anunciarCaixa(e) { bater(); await espera(500); if (H.est && H.est.atual === e.atual && H.est.estado === "leilao") falar("dica", e.atual, `Caixa número ${e.atual}. A dica é: ${e.dica}`); }
+  async function anunciarCaixa(e) { bater(); await espera(500); if (e.atual === 1) await falar("comecou", "Vai começar o Leilão Maluco!"); if (H.est && H.est.atual === e.atual && H.est.estado === "leilao" && !H.chamou) falar("dica:" + e.dica, `Atenção para esta caixa! A dica é: ${e.dica}`); }
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   async function abrirCaixa(e) {
     H.ocupado = true; const r = e.resultado, cod = H.cod;
     const c = $("#chamada"); if (c) { c.textContent = r.ninguem ? "Ninguém quis…" : "Vendido!"; c.classList.remove("calma"); }
     const s = $(".caixa-svg"); if (s) s.classList.add("agita");
-    bater(); falar("fixa", r.ninguem ? "ninguem" : "vendido", r.ninguem ? "Ninguém quis! Então vamos ver o que era." : "Vendido! Vamos abrir a caixa!");
+    bater(); falar(r.ninguem ? "ninguem" : "vendido", r.ninguem ? "Ninguém quis! Então vamos ver o que era." : "Vendido! Vamos abrir a caixa!");
     await espera(1500); tambor(1.8); await espera(SUSPENSE - 1500);
     H.ocupado = false; if (H.cod !== cod || !naSala()) return;
     const f = criarFrase(r.ninguem ? "ninguem" : r.tipo, r.dono, r.pago); H.frase = f ? f.html : "";
     desenharSala(); prato(); if (!r.ninguem && r.tipo === "premio") { confete(); fanfarra(); }
-    await espera(700); await falar("revela", e.atual, `${ROTULO[r.tipo]} ${r.titulo}. ${r.detalhe}`);
-    if (!r.ninguem && H.est && H.est.atual === e.atual) falarLivre(f, 40000, () => H.est && H.est.estado === "revelada" && H.est.atual === e.atual);
+    await espera(700); if (!H.est || H.est.atual !== e.atual || H.est.estado !== "revelada") return; await falar("abre:" + r.titulo, `${ROTULO[r.tipo]} ${r.titulo}. ${r.detalhe}`);
+    if (!r.ninguem && H.est && H.est.atual === e.atual && H.est.estado === "revelada" && H.est.resultado.situacao === r.situacao && H.est.resultado.titulo === r.titulo) piada(r.tipo);
   }
   const vezes = (n, a, b) => n + " " + (n === 1 ? a : b);
   function resultadoHtml(r) {
@@ -220,14 +219,14 @@
     const fase = !e.lance ? 0 : falta < 2600 ? 2 : falta < 5200 ? 1 : 0;
     if (c && !H.ocupado) { c.textContent = ["" + (e.lance ? "Quem dá mais?" : "Deem os lances!"), "Dou-lhe uma…", "Dou-lhe duas…"][fase]; c.classList.toggle("calma", !fase); }
     if (!naSala()) return;
-    if (fase > H.chamou) { H.chamou = fase; falar("fixa", fase === 1 ? "uma" : "duas", fase === 1 ? "Dou-lhe uma!" : "Dou-lhe duas!"); }
+    if (fase > H.chamou) { H.chamou = fase; falar(fase === 1 ? "uma" : "duas", fase === 1 ? "Dou-lhe uma!" : "Dou-lhe duas!"); }
     if (falta <= 0 && !H.fechando) { H.fechando = true; comandar("fechar"); }
   }
   async function comandar(acao) {
     try {
       await rpc("leilao_comandar", { p_codigo: H.cod, p_host: H.host, p_acao: acao });
-      if (acao === "trocar_mico") { H.trocas++; const p = H.est.atual; await lerSala(); const r = H.est.resultado; falar("revela", p, `Troca de mico! ${r.titulo}. ${r.detalhe}`); return; }
-      if (acao === "cumpriu" || acao === "fugiu") { const f = criarFrase(acao, H.est.resultado.dono); if (f) H.frase = f.html; if (acao === "cumpriu") { confete(); palmas(); } }
+      if (acao === "trocar_mico") { await lerSala(); const r = H.est.resultado; await falar("trocou", "Troca de mico!"); if (H.est.resultado.titulo === r.titulo && H.est.estado === "revelada") falar("abre:" + r.titulo, `${r.titulo}. ${r.detalhe}`); return; }
+      if (acao === "cumpriu" || acao === "fugiu") { const f = criarFrase(acao, H.est.resultado.dono); if (f) H.frase = f.html; if (acao === "cumpriu") { confete(); palmas(); piada("cumpriu"); } }
       await lerSala();
     } catch (e) {
       if (acao === "fechar") { await lerSala(); setTimeout(() => { H.fechando = false; }, 400); if (e.cod === "AINDA_NAO" || e.cod === "JA_FECHOU" || e.cod === "NET") return; }
@@ -280,30 +279,27 @@
     J.vis = ""; J.lendo = false; await lerJogo(); J.mandando = false;
   }
 
-  // ---------------- voz do leiloeiro (Gemini Kore, gravada antes da hora; sem ela, usa a voz do aparelho)
-  const vozes = {}; let tocando = null, pausaVoz = 0;
-  const idVoz = (tipo, x) => tipo + "-" + x + (tipo === "revela" ? "-" + H.cod + "-" + (H.est ? H.est.saldo_inicial : "") + "-" + H.trocas : tipo === "dica" ? "-" + H.cod : "");
-  function pedirVoz(corpo) {
-    if (cfg().voz === false || Date.now() < pausaVoz) return Promise.resolve(null);
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 60000);
-    return fetch(API.url + "/functions/v1/leilao-voz", { method: "POST", signal: ctl.signal, headers: { apikey: API.chave, "Content-Type": "application/json" }, body: JSON.stringify({ codigo: H.cod, host: H.host, ...corpo }) })
-      .then((r) => { if (r.status === 429) pausaVoz = Date.now() + 60000; if (!r.ok) throw new Error("voz"); return r.blob(); }).then((b) => URL.createObjectURL(b)).catch(() => null).finally(() => clearTimeout(t));
-  }
-  function preparar(tipo, x) {
-    if (cfg().voz === false) return; const id = idVoz(tipo, x); if (vozes[id]) return;
-    const v = vozes[id] = { url: null }; v.p = pedirVoz({ tipo, x: String(x) }).then((u) => { v.url = u; if (!u) setTimeout(() => { if (vozes[id] === v) delete vozes[id]; }, 30000); });
+  // ---------------- voz do leiloeiro: TUDO gravado em arquivos (voz Kore). Não usa a nuvem do Gemini, então não disputa com o Bingo.
+  const VOZ_V = 1; let tocando = null, guardou = false;
+  const arq = (id) => "voz/" + id.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3?v=" + VOZ_V;
+  function guardarVozes() { // baixa todas as falas ao abrir a sala; depois tocam na hora
+    if (guardou || cfg().voz === false) return; guardou = true;
+    fetch("voz/lista.json?v=" + VOZ_V).then((r) => r.json()).then(async (l) => { for (let i = 0; i < l.length; i += 4) await Promise.all(l.slice(i, i + 4).map((f) => fetch("voz/" + f + "?v=" + VOZ_V).then((r) => r.blob()).catch(() => {}))); }).catch(() => { guardou = false; });
   }
   function calar() { try { if (tocando) tocando.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
-  function tocarUrl(u) { return new Promise((ok) => { calar(); const a = tocando = new Audio(u); a.onended = a.onpause = a.onerror = () => ok(); a.play().catch(() => ok()); setTimeout(ok, 15000); }); }
-  function vozAparelho(t) {
+  function vozAparelho(t, ok) {
+    if (!window.speechSynthesis) return ok();
+    try { const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; const v = speechSynthesis.getVoices().find((x) => /pt-BR|pt_BR/i.test(x.lang)); if (v) u.voice = v; u.onend = u.onerror = ok; speechSynthesis.speak(u); } catch (e) { ok(); }
+  }
+  function falar(id, texto) { // só usa a voz do aparelho se o arquivo não abrir
     return new Promise((ok) => {
-      if (!window.speechSynthesis) return ok(); calar();
-      try { const u = new SpeechSynthesisUtterance(t); u.lang = "pt-BR"; const v = speechSynthesis.getVoices().find((x) => /pt-BR|pt_BR/i.test(x.lang)); if (v) u.voice = v; u.onend = u.onerror = () => ok(); speechSynthesis.speak(u); setTimeout(ok, 12000); } catch (e) { ok(); }
+      if (cfg().voz === false || !naSala()) return ok(); calar();
+      const a = tocando = new Audio(arq(id)); let caiu = false; const plano = () => { if (caiu) return; caiu = true; if (tocando === a && texto) vozAparelho(texto, ok); else ok(); };
+      a.onended = ok; a.onpause = () => { caiu = true; ok(); }; a.onerror = plano; a.play().catch(plano); setTimeout(ok, 15000);
     });
   }
-  function falar(tipo, x, texto) { if (cfg().voz === false) return Promise.resolve(); const v = vozes[idVoz(tipo, x)]; return v && v.url ? tocarUrl(v.url) : vozAparelho(texto); }
-  // frase com nome: grava na hora e só fala se ainda fizer sentido
-  async function falarLivre(f, limite, vale) { if (!f || cfg().voz === false) return; const t = Date.now(), u = await pedirVoz({ tipo: "livre", texto: f.texto }); if (u && naSala() && Date.now() - t < limite && (!vale || vale())) await tocarUrl(u); if (u) URL.revokeObjectURL(u); }
+  const PIADAS = { mico: 3, premio: 3, virada: 2, cumpriu: 2 };
+  const piada = (tipo) => { if (cfg().brincadeiras === false || !PIADAS[tipo]) return Promise.resolve(); H.piada = (H.piada || 0) + 1; return falar(tipo + "-" + (1 + H.piada % PIADAS[tipo])); };
 
   // ---------------- efeitos
   let ctxSom = null;
