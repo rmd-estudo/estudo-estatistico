@@ -97,7 +97,12 @@ const d = J[Math.floor(Date.now() / 864e5) % 6]; $('#capa').href = `../${d[0]}/`
 const nome = () => { const n = le('marca') || 'RMD Jogos'; $('#nome').textContent = n; document.title = n; }, tema = (t) => { document.documentElement.dataset.tema = t; $('meta[name=theme-color]').content = { claro: '#ffd21f', medio: '#3f8cf0', escuro: '#101c46' }[t]; document.querySelectorAll('[data-t]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === t)); };
 nome(); tema(le('tema') || 'claro'); document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { grava('tema', b.dataset.t); tema(b.dataset.t); }; }); $('#ajustes').onclick = () => { $('#inome').value = le('marca'); $('#d').showModal(); }; $('#d').onclose = () => { grava('marca', $('#inome').value.trim()); nome(); };
 let pede; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pede = e; $('#instala').hidden = false; }); $('#instala').onclick = () => { $('#instala').hidden = true; if (pede) pede.prompt(); };
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // versão nova: a página percebe sozinha (ao abrir, ao voltar para ela e a cada 5 minutos) e só recarrega fora da partida
+  const sw = navigator.serviceWorker, tinha = !!sw.controller; let nova = false; const livre = () => !$('#d').open, troca = () => { if (nova && livre()) { nova = false; location.reload(); } };
+  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => { const ve = () => r.update().catch(() => {}); ve(); setInterval(ve, 3e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) ve(); }); }).catch(() => {});
+  sw.addEventListener('controllerchange', () => { if (tinha) { nova = true; troca(); } }); setInterval(troca, 2000);
+}
 </script>
 </body>
 </html>

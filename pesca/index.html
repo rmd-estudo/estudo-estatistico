@@ -77,6 +77,13 @@ form{display:grid;gap:12px}label{display:grid;gap:4px}input{width:100%;min-heigh
 <p id="erro" hidden>Este aparelho não conseguiu abrir o jogo em 3D. Tente em outro celular ou atualize o navegador.</p>
 <script src="../jogos/motor/qrcode.js"></script>
 <script type="module" src="jogo.js"></script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // versão nova: a página percebe sozinha (ao abrir, ao voltar para ela e a cada 5 minutos) e só recarrega fora da partida
+  const sw = navigator.serviceWorker, tinha = !!sw.controller; let nova = false; const livre = () => !document.querySelector('#menu').hidden, troca = () => { if (nova && livre()) { nova = false; location.reload(); } };
+  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => { const ve = () => r.update().catch(() => {}); ve(); setInterval(ve, 3e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) ve(); }); }).catch(() => {});
+  sw.addEventListener('controllerchange', () => { if (tinha) { nova = true; troca(); } }); setInterval(troca, 2000);
+}
+</script>
 </body>
 </html>
