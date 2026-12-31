@@ -1,0 +1,379 @@
+diff --git a/arca/index.html b/arca/index.html
+index 61c36ed..5d8327e 100644
+--- a/arca/index.html
++++ b/arca/index.html
+@@ -16,6 +16,7 @@
+ <link rel="stylesheet" href="estilo.css?v=1">
+ <link rel="stylesheet" href="mundo.css?v=1">
+ <script>try{var c=JSON.parse(localStorage.getItem("rmd_arca_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <div id="app" aria-live="polite"></div>
+diff --git a/balanca/index.html b/balanca/index.html
+index 1c07ee0..a11b563 100644
+--- a/balanca/index.html
++++ b/balanca/index.html
+@@ -83,6 +83,7 @@ form{display:grid;gap:12px}label{display:grid;gap:4px}input{width:100%;min-heigh
+ @media (orientation:landscape){#grito{font-size:clamp(21px,2.6vw,40px)}}
+ @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#grito.vai{animation:sogrito 1.25s both!important}}@keyframes sogrito{0%,80%{opacity:1}100%{opacity:0}}
+ </style>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <canvas id="mundo" tabindex="0" aria-label="Arca Balança em 3D. No computador, use as setas e a barra de espaço."></canvas>
+diff --git a/bingo/index.html b/bingo/index.html
+index 8cbe5c6..54290d4 100644
+--- a/bingo/index.html
++++ b/bingo/index.html
+@@ -16,6 +16,7 @@
+ <link rel="stylesheet" href="estilo.css?v=11">
+ <link rel="stylesheet" href="mundo.css?v=11">
+ <script>try{var c=JSON.parse(localStorage.getItem("bingo_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;if(JSON.parse(localStorage.getItem("bingo_modo_visual")||"0")==="infantil")document.documentElement.dataset.modo="infantil";}catch(e){}</script>
++<script src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <div id="app" aria-live="polite"></div>
+diff --git a/camelos/index.html b/camelos/index.html
+index 2e4f052..d4b8d9b 100644
+--- a/camelos/index.html
++++ b/camelos/index.html
+@@ -83,6 +83,7 @@ form{display:grid;gap:12px}label{display:grid;gap:4px}input{width:100%;min-heigh
+ @media (orientation:landscape){#grito{font-size:clamp(21px,2.6vw,40px)}}
+ @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#grito.vai{animation:sogrito 1.25s both!important}}@keyframes sogrito{0%,80%{opacity:1}100%{opacity:0}}
+ </style>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <canvas id="mundo" tabindex="0" aria-label="Corrida de Camelos em 3D. No computador, use as setas e a barra de espaço."></canvas>
+diff --git a/caminho/index.html b/caminho/index.html
+index 43b3d75..24343cc 100644
+--- a/caminho/index.html
++++ b/caminho/index.html
+@@ -14,6 +14,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../memoria/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="caminho">
+ <section class="tela" id="menu" hidden></section>
+diff --git a/canaa/index.html b/canaa/index.html
+index 206eb91..134730d 100644
+--- a/canaa/index.html
++++ b/canaa/index.html
+@@ -17,6 +17,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../tabuleiro/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="canaa">
+ <canvas id="mundo" aria-label="Rumo a Canaã em 3D"></canvas>
+diff --git a/cidade/index.html b/cidade/index.html
+index 4f78248..e736c88 100644
+--- a/cidade/index.html
++++ b/cidade/index.html
+@@ -16,6 +16,7 @@
+ <link rel="stylesheet" href="estilo.css?v=3">
+ <link rel="stylesheet" href="mundo.css?v=4">
+ <script>try{var c=JSON.parse(localStorage.getItem("rmd_cidade_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <div id="app" aria-live="polite"></div>
+diff --git a/dama/index.html b/dama/index.html
+index 725f5cd..74b6af8 100644
+--- a/dama/index.html
++++ b/dama/index.html
+@@ -17,6 +17,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../tabuleiro/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="dama">
+ <canvas id="mundo" aria-label="Dama no Vale de Elá em 3D"></canvas>
+diff --git a/davi/index.html b/davi/index.html
+index 832d71f..1a92a51 100644
+--- a/davi/index.html
++++ b/davi/index.html
+@@ -83,6 +83,7 @@ form{display:grid;gap:12px}label{display:grid;gap:4px}input{width:100%;min-heigh
+ @media (orientation:landscape){#grito{font-size:clamp(21px,2.6vw,40px)}}
+ @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#grito.vai{animation:sogrito 1.25s both!important}}@keyframes sogrito{0%,80%{opacity:1}100%{opacity:0}}
+ </style>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <canvas id="mundo" tabindex="0" aria-label="Davi e Golias em 3D. No computador, use as setas e a barra de espaço."></canvas>
+diff --git a/desenha/index.html b/desenha/index.html
+index 2552ef5..5c294c2 100644
+--- a/desenha/index.html
++++ b/desenha/index.html
+@@ -16,6 +16,7 @@
+ <link rel="stylesheet" href="estilo.css?v=1">
+ <link rel="stylesheet" href="mundo.css?v=1">
+ <script>try{var c=JSON.parse(localStorage.getItem("rmd_desenha_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <div id="app" aria-live="polite"></div>
+diff --git a/domino/index.html b/domino/index.html
+index 896478c..83db904 100644
+--- a/domino/index.html
++++ b/domino/index.html
+@@ -17,6 +17,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../tabuleiro/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="domino">
+ <canvas id="mundo" aria-label="Dominó da Arca em 3D"></canvas>
+diff --git a/feira/index.html b/feira/index.html
+index 61e93bd..a619c9f 100644
+--- a/feira/index.html
++++ b/feira/index.html
+@@ -14,6 +14,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../memoria/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="feira">
+ <section class="tela" id="menu" hidden></section>
+diff --git a/impostor/index.html b/impostor/index.html
+index fd3ace8..b0fd0b7 100644
+--- a/impostor/index.html
++++ b/impostor/index.html
+@@ -16,6 +16,7 @@
+ <link rel="stylesheet" href="estilo.css?v=3">
+ <link rel="stylesheet" href="mundo.css?v=4">
+ <script>try{var c=JSON.parse(localStorage.getItem("rmd_impostor_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <div id="app" aria-live="polite"></div>
+diff --git a/index.html b/index.html
+index 955d371..e6eec92 100644
+--- a/index.html
++++ b/index.html
+@@ -56,6 +56,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px}.temas{d
+ label{display:grid;gap:5px}input{min-height:54px;border:4px solid var(--n);border-radius:16px;padding:6px 14px;background:#f2f7ff;color:#0b2a55;width:100%}
+ @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+ </style>
++<script src="jogos/controle.js"></script>
+ </head>
+ <body>
+ <main class="folga">
+@@ -65,7 +66,7 @@ label{display:grid;gap:5px}input{min-height:54px;border:4px solid var(--n);borde
+   <div class="grade"></div>
+   <button class="instala" id="instala" hidden>Instalar no aparelho</button>
+ </main>
+-<dialog id="d"><form method="dialog"><h2>Ajustes</h2><fieldset><legend>Cores da tela</legend><div class="temas"><button type="button" data-t="claro" style="background:#ffd21f;color:#0b2a55">Claro</button><button type="button" data-t="medio" style="background:#3f8cf0;color:#fff">Médio</button><button type="button" data-t="escuro" style="background:#101c46;color:#fff">Escuro</button></div></fieldset><label>Nome que aparece no topo<input id="inome" maxlength="28" placeholder="RMD Jogos"></label><button class="jogar" value="ok">Pronto</button></form></dialog>
++<dialog id="d"><form method="dialog"><h2>Ajustes</h2><fieldset><legend>Cores da tela</legend><div class="temas"><button type="button" data-t="claro" style="background:#ffd21f;color:#0b2a55">Claro</button><button type="button" data-t="medio" style="background:#3f8cf0;color:#fff">Médio</button><button type="button" data-t="escuro" style="background:#101c46;color:#fff">Escuro</button></div></fieldset><label>Nome que aparece no topo<input id="inome" maxlength="28" placeholder="RMD Jogos"></label><p style="margin:0;font-size:15px;line-height:1.35">Contamos as partidas deste aparelho para saber quais jogos agradam mais. Se você entrou por um link pessoal, quem enviou o link vê essa contagem com o nome que deu a você.</p><button class="jogar" value="ok">Pronto</button><a href="admin/" style="color:inherit;justify-self:center;min-height:44px;display:grid;place-items:center">Entrar como administrador</a></form></dialog>
+ <script>
+ const J = [ // pasta, nome, frase, onde aparece
+   ['mae', 'Mãe de Mão Certeira', 'O chinelo voa, os filhos correm e o pai defende. Eita lapada!', 'so turma 3d'],
+@@ -94,13 +95,17 @@ const J = [ // pasta, nome, frase, onde aparece
+   ['jerico', 'Muralhas de Jericó', 'Complete os versículos e derrube o muro juntos.', 'turma quiz'],
+   ['leilao', 'Leilão Maluco', 'Dê lances em caixas surpresa. Pode vir prêmio ou mico!', 'turma'],
+   ['impostor', 'Impostor', 'Todos sabem a palavra, menos um. Descubra quem é.', 'turma'],
+-  ['cidade', 'Cidade Dorme', 'Ache os infiltrados antes que o muro pare.', 'turma']];
++  ['cidade', 'Cidade Dorme', 'Ache os infiltrados antes que o muro pare.', 'turma'],
++  ['stop', 'Stop Relâmpago', 'Sai a letra, sai o tema. Fale antes de o sino bater!', 'turma 3d novo']];
+ const F = [['', 'Todos'], ['so', 'Jogar sozinho'], ['turma', 'Com a turma'], ['tab', 'Tabuleiro'], ['memo', 'Memória'], ['3d', 'Em 3D'], ['quiz', 'Perguntas da Bíblia']];
+ const $ = (s) => document.querySelector(s), le = (k) => { try { return localStorage.getItem('rmd3d_' + k) || ''; } catch { return ''; } }, grava = (k, v) => { try { localStorage.setItem('rmd3d_' + k, v); } catch {} };
+-const mostra = (f) => { document.querySelectorAll('.filtros button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === f)); $('.grade').innerHTML = J.filter((j) => !f || j[3].split(' ').includes(f)).map(([p, n, t, q]) => `<a class="jogo" href="${p}/"><img src="jogos/fotos/${p}.jpg" alt="" loading="lazy" width="640" height="427"><div><img src="${p}/icones/icone-192.png" alt="" loading="lazy"><b class="t">${n}</b></div><p>${t}</p><div class="pe" style="display:flex"><small>${q.includes('so') ? 'Sozinho ou com a turma' : 'Com a turma'}</small><span class="jogar">Jogar</span></div></a>`).join(''); };
++let L = J; const ctl = () => { const c = window.RMDCTL; L = J.filter(([p, , , q]) => c && c.jogos ? c.jogos.includes(p) : !q.includes('novo')); }; ctl();
++const mostra = (f) => { mostra.f = f;  document.querySelectorAll('.filtros button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === f)); $('.grade').innerHTML = L.filter((j) => !f || j[3].split(' ').includes(f)).map(([p, n, t, q]) => `<a class="jogo" href="${p}/"><img src="jogos/fotos/${p}.jpg" alt="" loading="lazy" width="640" height="427"><div><img src="${p}/icones/icone-192.png" alt="" loading="lazy"><b class="t">${n}</b></div><p>${t}</p><div class="pe" style="display:flex"><small>${q.includes('so') ? 'Sozinho ou com a turma' : 'Com a turma'}</small><span class="jogar">Jogar</span></div></a>`).join(''); };
+ $('.filtros').innerHTML = F.map(([f, n]) => `<button data-f="${f}">${n}</button>`).join(''); $('.filtros').onclick = (e) => { const b = e.target.closest('button'); if (b) mostra(b.dataset.f); }; mostra('');
+-const d = J[Math.floor(Date.now() / 864e5) % 12]; $('#capa').href = `${d[0]}/`; $('#capa img').src = `jogos/fotos/${d[0]}-g.jpg`; $('#capa h2').textContent = d[1];
+-const nome = () => { const n = le('marca') || 'RMD Jogos'; $('#nome').textContent = n; document.title = n; }, tema = (t) => { document.documentElement.dataset.tema = t; $('meta[name=theme-color]').content = { claro: '#ffd21f', medio: '#3f8cf0', escuro: '#101c46' }[t]; document.querySelectorAll('[data-t]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === t)); };
++const capa = () => { const g = L.filter((j) => J.indexOf(j) < 12), l = g.length ? g : L, d = l[Math.floor(Date.now() / 864e5) % l.length]; $('#capa').hidden = !d; if (!d) return; $('#capa').href = `${d[0]}/`; $('#capa img').src = `jogos/fotos/${d[0]}${g.length ? '-g' : ''}.jpg`; $('#capa h2').textContent = d[1]; }; capa();
++addEventListener('rmdctl', () => { const a = L.map((j) => j[0]).join(); ctl(); nome(); if (a !== L.map((j) => j[0]).join()) { if (mostra.f && !L.some((j) => j[3].split(' ').includes(mostra.f))) mostra.f = ''; mostra(mostra.f); capa(); } filtra(); });
++const filtra = () => document.querySelectorAll('.filtros button').forEach((b) => { b.hidden = L.length < 4 || !!b.dataset.f && !L.some((j) => j[3].split(' ').includes(b.dataset.f)); }); filtra();
++const nome = () => { const n = le('marca') || (window.RMDCTL && RMDCTL.nome) || 'RMD Jogos'; $('#nome').textContent = n; document.title = n; }, tema = (t) => { document.documentElement.dataset.tema = t; $('meta[name=theme-color]').content = { claro: '#ffd21f', medio: '#3f8cf0', escuro: '#101c46' }[t]; document.querySelectorAll('[data-t]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === t)); };
+ nome(); tema(le('tema') || 'claro'); document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { grava('tema', b.dataset.t); tema(b.dataset.t); }; }); $('#ajustes').onclick = () => { $('#inome').value = le('marca'); $('#d').showModal(); }; $('#d').onclose = () => { grava('marca', $('#inome').value.trim()); nome(); };
+ let pede; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pede = e; $('#instala').hidden = false; }); $('#instala').onclick = () => { $('#instala').hidden = true; if (pede) pede.prompt(); };
+ if ('serviceWorker' in navigator && location.protocol === 'https:') {
+diff --git a/jerico/index.html b/jerico/index.html
+index 55b4a1f..e227dda 100644
+--- a/jerico/index.html
++++ b/jerico/index.html
+@@ -16,6 +16,7 @@
+ <link rel="stylesheet" href="estilo.css?v=1">
+ <link rel="stylesheet" href="mundo.css?v=1">
+ <script>try{var c=JSON.parse(localStorage.getItem("rmd_jerico_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <div id="app" aria-live="polite"></div>
+diff --git a/leilao/index.html b/leilao/index.html
+index 17fcd25..2a72ad9 100644
+--- a/leilao/index.html
++++ b/leilao/index.html
+@@ -16,6 +16,7 @@
+ <link rel="stylesheet" href="estilo.css?v=3">
+ <link rel="stylesheet" href="mundo.css?v=4">
+ <script>try{var c=JSON.parse(localStorage.getItem("leilao_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
++<script src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <div id="app" aria-live="polite"></div>
+diff --git a/mae/index.html b/mae/index.html
+index 86ec611..52f44b2 100644
+--- a/mae/index.html
++++ b/mae/index.html
+@@ -49,6 +49,7 @@ form{display:grid;gap:8px}input{width:100%;font-size:18px;padding:9px 12px;borde
+ @media (min-width:900px){.painel{position:absolute;right:28px;top:50%;translate:0 -50%;width:470px;border:5px solid var(--n);border-radius:28px;max-height:96%}}
+ @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+ </style>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <canvas id="mundo" aria-label="Quintal em 3D com a família"></canvas>
+diff --git a/mana/index.html b/mana/index.html
+index b901780..f6ccf1b 100644
+--- a/mana/index.html
++++ b/mana/index.html
+@@ -83,6 +83,7 @@ form{display:grid;gap:12px}label{display:grid;gap:4px}input{width:100%;min-heigh
+ @media (orientation:landscape){#grito{font-size:clamp(21px,2.6vw,40px)}}
+ @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#grito.vai{animation:sogrito 1.25s both!important}}@keyframes sogrito{0%,80%{opacity:1}100%{opacity:0}}
+ </style>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <canvas id="mundo" tabindex="0" aria-label="Chuva de Maná em 3D. No computador, use as setas e a barra de espaço."></canvas>
+diff --git a/naval/index.html b/naval/index.html
+index 03387e9..eb61be9 100644
+--- a/naval/index.html
++++ b/naval/index.html
+@@ -29,6 +29,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+ .gordo:active{transform:translateY(5px);box-shadow:inset 0 5px 0 rgba(255,255,255,.45),inset 0 -4px 0 rgba(0,0,0,.18),0 1px 0 #0b2a55}
+ @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+ </style>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <canvas id="mar" tabindex="0" aria-label="Mar em 3D. Use as setas para mirar e Enter para atirar."></canvas>
+diff --git a/ovelhas/index.html b/ovelhas/index.html
+index 043a60f..9536384 100644
+--- a/ovelhas/index.html
++++ b/ovelhas/index.html
+@@ -17,6 +17,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../tabuleiro/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="ovelhas">
+ <canvas id="mundo" aria-label="Ovelhas do Bom Pastor em 3D"></canvas>
+diff --git a/pares/index.html b/pares/index.html
+index 60b6474..b72f902 100644
+--- a/pares/index.html
++++ b/pares/index.html
+@@ -14,6 +14,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../memoria/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="pares">
+ <section class="tela" id="menu" hidden></section>
+diff --git a/pesca/index.html b/pesca/index.html
+index 07201ec..bc85c6c 100644
+--- a/pesca/index.html
++++ b/pesca/index.html
+@@ -83,6 +83,7 @@ form{display:grid;gap:12px}label{display:grid;gap:4px}input{width:100%;min-heigh
+ @media (orientation:landscape){#grito{font-size:clamp(21px,2.6vw,40px)}}
+ @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#grito.vai{animation:sogrito 1.25s both!important}}@keyframes sogrito{0%,80%{opacity:1}100%{opacity:0}}
+ </style>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <canvas id="mundo" tabindex="0" aria-label="Pesca Maravilhosa em 3D. No computador, use as setas e a barra de espaço."></canvas>
+diff --git a/quemsou/index.html b/quemsou/index.html
+index cc490f0..7da812c 100644
+--- a/quemsou/index.html
++++ b/quemsou/index.html
+@@ -16,6 +16,7 @@
+ <link rel="stylesheet" href="estilo.css?v=1">
+ <link rel="stylesheet" href="mundo.css?v=1">
+ <script>try{var c=JSON.parse(localStorage.getItem("rmd_quemsou_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <div id="app" aria-live="polite"></div>
+diff --git a/sinos/index.html b/sinos/index.html
+index 903c96d..96c2eae 100644
+--- a/sinos/index.html
++++ b/sinos/index.html
+@@ -14,6 +14,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../memoria/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="sinos">
+ <section class="tela" id="menu" hidden></section>
+diff --git a/stop/index.html b/stop/index.html
+index fa9af9d..8f2636f 100644
+--- a/stop/index.html
++++ b/stop/index.html
+@@ -49,6 +49,7 @@ form{display:grid;gap:9px}fieldset{border:0;margin:0;padding:0;display:grid;grid
+ @media (orientation:landscape) and (min-height:900px){body{font-size:22px}.bt{font-size:32px;min-height:76px}#qr{width:240px}#oque{font-size:40px}#exemplos{font-size:20px;max-height:none}#quem{font-size:24px}}
+ @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+ </style>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <canvas id="mundo" aria-label="Pátio da igreja em 3D, com o bloco da letra, o sino e as torres das equipes"></canvas>
+diff --git a/sumiu/index.html b/sumiu/index.html
+index af42369..8094476 100644
+--- a/sumiu/index.html
++++ b/sumiu/index.html
+@@ -14,6 +14,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../memoria/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="sumiu">
+ <section class="tela" id="menu" hidden></section>
+diff --git a/travessia/index.html b/travessia/index.html
+index f3b5007..8e53d40 100644
+--- a/travessia/index.html
++++ b/travessia/index.html
+@@ -83,6 +83,7 @@ form{display:grid;gap:12px}label{display:grid;gap:4px}input{width:100%;min-heigh
+ @media (orientation:landscape){#grito{font-size:clamp(21px,2.6vw,40px)}}
+ @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#grito.vai{animation:sogrito 1.25s both!important}}@keyframes sogrito{0%,80%{opacity:1}100%{opacity:0}}
+ </style>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <canvas id="mundo" tabindex="0" aria-label="Travessia do Mar em 3D. No computador, use as setas e a barra de espaço."></canvas>
+diff --git a/verdade/index.html b/verdade/index.html
+index 2155bb7..e53aec9 100644
+--- a/verdade/index.html
++++ b/verdade/index.html
+@@ -16,6 +16,7 @@
+ <link rel="stylesheet" href="estilo.css?v=1">
+ <link rel="stylesheet" href="mundo.css?v=1">
+ <script>try{var c=JSON.parse(localStorage.getItem("rmd_verdade_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body>
+ <div id="app" aria-live="polite"></div>
+diff --git a/verso/index.html b/verso/index.html
+index 6409bdb..36905b0 100644
+--- a/verso/index.html
++++ b/verso/index.html
+@@ -14,6 +14,7 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+ <link rel="stylesheet" href="../memoria/estilo.css">
++<script defer src="../jogos/controle.js"></script>
+ </head>
+ <body data-jogo="verso">
+ <section class="tela" id="menu" hidden></section>
