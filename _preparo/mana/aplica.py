@@ -1,0 +1,37 @@
+import re
+T="""let lw = ''; function tamanho() { // a imagem ocupa a tela toda; o enquadramento do jogo fica no espaço livre entre os botões
+  const v = tela.parentElement.getBoundingClientRect(), t = tela.getBoundingClientRect(), k = [v.left - t.left, v.top - t.top, v.width, v.height, t.width, t.height].map(Math.round); if (!k[2] || !k[3] || k + ',' + dpr === lw) return; lw = k + ',' + dpr; R.setPixelRatio(dpr); R.setSize(k[4], k[5], false); if (k[2] === k[4] && k[3] === k[5]) { cam.clearViewOffset(); cam.aspect = k[2] / k[3]; cam.updateProjectionMatrix(); } else cam.setViewOffset(k[2], k[3], -k[0], -k[1], k[4], k[5]);"""
+CH="""// no celular, ao começar a partida, some também a barra do navegador (onde o aparelho deixa)
+addEventListener('click', (e) => { try { if (e.target.closest('#jogar,#iniciar,#denovo,#fcriar button,#fentrar button' + (document.querySelector('#jogar') ? '' : ',#bsolo')) && matchMedia('(pointer: coarse)').matches && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (x) {} }, true);
+"""
+for f,g in (('plat/casca_v2.js','plat/casca.js'),('memo/src_v2/casca.js','memo/src/casca.js'),('tabu/src_v2/fim.js','tabu/src/fim.js')):
+    s=open(f).read(); i=s.index("let lw = 0, lh = 0, ld = 0; function tamanho() {"); j=s.index("cam.updateProjectionMatrix();",i)+len("cam.updateProjectionMatrix();"); s=s[:i]+CH+T+s[j:]; open(g,'w').write(s)
+BASE="""
+/* ---- 31/12/2026: a imagem do jogo ocupa a tela inteira; nomes e botões ficam pequenos nas beiradas, fora do lugar onde o jogo acontece ---- */
+#jogo{background:none;grid-template:auto minmax(0,1fr) auto/56px minmax(0,1fr) 56px}#topo{display:contents}#nome{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#vjogo{grid-area:2/1/3/4;border:0!important;overflow:visible;background:none;pointer-events:none}#vjogo #mundo{position:fixed;z-index:-1;pointer-events:auto}
+#topo button{width:40px;height:40px;border-width:3px;box-shadow:0 2px 0 #0b2a55;margin-top:max(8px,env(safe-area-inset-top));z-index:1;position:relative}#topo button::after{content:"";position:absolute;inset:-7px}#sair{grid-area:1/1;margin-left:10px}#som{grid-area:1/3;margin-left:6px}
+#pontos{grid-area:1/2;pointer-events:none;justify-content:center;align-content:start;gap:4px;font-size:14px;padding:max(8px,env(safe-area-inset-top)) 2px 4px;margin:0;min-height:44px}#pontos span{border-width:2px;border-radius:99px;padding:2px 9px}
+#pe{grid-area:3/1/4/4;pointer-events:none;gap:7px;padding:0 12px max(12px,env(safe-area-inset-bottom))}#pe button,#pe #mao{pointer-events:auto}
+#linha{height:46px}#fala{font-size:16px;border-width:2px;border-radius:15px;padding:2px 12px;max-height:46px;background:#fffffff0}
+"""
+P=BASE+"""#pontos,[data-modo=grupo] #pontos,[data-modo=tv] #pontos,[data-jogo=camelos] #pontos,[data-jogo=pesca] #pontos{height:auto;min-height:44px;max-height:92px}
+#grito{background:none;overflow:visible;font-size:clamp(28px,8.4vw,42px)}#acao{min-height:70px;width:min(330px,80%);font-size:31px;border-width:4px;border-radius:24px}#barra{margin:0 0 4px;height:28px}#barra i{height:40px}
+"""
+LAND="""@media (orientation:landscape){#jogo{grid-template:auto minmax(0,1fr) auto/56px minmax(0,1fr) %s}#vjogo{grid-area:1/1/4/3}#som{grid-area:1/3;justify-self:end;margin-right:max(12px,env(safe-area-inset-right))}#pontos{grid-area:1/3/3/4;justify-content:flex-start;height:auto!important;max-height:none!important;padding:max(12px,env(safe-area-inset-top)) 60px 4px 6px}#pontos span{max-width:100%%}#pe{grid-area:3/3/4/4;padding-left:6px}#linha{height:84px}#fala{max-height:84px}}
+@media (orientation:landscape) and (min-width:1000px) and (min-height:600px){#topo button{width:52px;height:52px}#pontos{font-size:21px;gap:8px}#pontos span{padding:4px 14px}#fala{font-size:21px;padding:6px 14px}}
+@media (orientation:landscape) and (max-height:560px){#pontos{font-size:13px;gap:4px}#linha{height:62px}#fala{font-size:15px;max-height:62px}%s}
+"""
+c=open('plat/estilo_v2.css').read(); i=c.index('@media (prefers-reduced-motion:reduce)'); open('plat/estilo.css','w').write(c[:i].rstrip()+P+LAND%('clamp(200px,24vw,350px)','#acao{min-height:72px;font-size:26px;width:100%}')+'@media (orientation:landscape){#grito{font-size:clamp(21px,2.6vw,40px)}}\n'+c[i:])
+B=BASE+"""#pontos{max-height:92px}#botoes,[data-jogo=domino] #botoes{height:60px}.bt,[data-jogo=domino] .bt{height:54px;border-width:3px;border-radius:19px;font-size:18px}.bt.vai,[data-jogo=domino] .bt.vai{font-size:25px}#mao{background:#0b2a5566;border-radius:16px}
+@media (orientation:landscape){[data-jogo=domino][data-modo=solo] #vjogo,[data-jogo=domino][data-modo=grupo] #vjogo{grid-area:1/1/3/4!important}[data-jogo=domino][data-modo=solo] #pe,[data-jogo=domino][data-modo=grupo] #pe{grid-area:3/1/4/4!important;grid-template-columns:minmax(0,1fr) minmax(0,240px);align-items:center}[data-jogo=domino][data-modo=solo] #linha,[data-jogo=domino][data-modo=grupo] #linha{height:44px!important}[data-jogo=domino] #botoes{height:46px!important}[data-jogo=domino] .bt{height:42px!important}[data-jogo=domino][data-modo=solo] #mao,[data-jogo=domino][data-modo=grupo] #mao{grid-column:1/-1;width:100%!important;height:auto!important;max-height:104px}#mao{background:none!important}.pedra{width:clamp(24px,calc((100vw - 60px)/var(--n) - 4px),44px)!important}}@media (orientation:landscape) and (min-width:1000px) and (min-height:600px){.pedra{width:clamp(30px,calc((100vw - 80px)/var(--n) - 4px),74px)!important}[data-jogo=domino][data-modo] #mao{max-height:170px}}
+"""
+c=open('tabu/src_v2/estilo.css').read(); i=c.index('[data-tema=escuro] .papel{'); open('tabu/src/estilo.css','w').write(c[:i].rstrip()+B+LAND%('clamp(220px,26vw,380px)','#botoes,[data-jogo=domino] #botoes{height:48px}.bt,[data-jogo=domino] .bt{height:43px;font-size:15px}.bt.vai,[data-jogo=domino] .bt.vai{font-size:20px}')+c[i:])
+M="""/* ---- 31/12/2026: a imagem ocupa a tela inteira; nome do passo, frase e botões ficam nas beiradas ---- */
+#jogo{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);padding:max(6px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom))}#cena{overflow:visible;background:none;pointer-events:none}#cena #mundo{position:fixed;z-index:-1;pointer-events:auto}#cena #lista{pointer-events:auto;margin:4px 12px;border-radius:22px;box-shadow:0 5px 0 var(--bs)}
+#topo{pointer-events:none;padding:2px 12px 4px;gap:10px}#topo button{pointer-events:auto;width:46px;height:46px;position:relative}#topo button::after{content:"";position:absolute;inset:-5px}#nome{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#passo{display:inline-block;background:var(--pp);border-radius:99px;padding:3px 14px;font-size:.86em}#passo:empty{display:none}
+#painel{pointer-events:none;gap:8px;padding:6px 12px 0}#painel button{pointer-events:auto}#fala{height:calc(2.36em + 8px);font-size:1em;border-radius:18px;box-shadow:0 3px 0 var(--bs)}#botoes{--a:calc(50px*var(--z));height:calc(var(--l)*(var(--a) + 11px));gap:8px}#botoes .bt{height:var(--a)}
+"""
+ML="""@media (orientation:landscape){#jogo{grid-template:auto minmax(0,1fr)/minmax(0,1fr) clamp(230px,29%,400px)}#cena{grid-area:1/1/3/2}#topo{grid-area:1/2;justify-content:flex-start}#painel{grid-area:2/2}#botoes{height:auto}#fala{height:auto;min-height:calc(3.5em + 8px)}}
+"""
+c=open('memo/src_v2/estilo.css').read(); i=c.index('@media (prefers-reduced-motion:reduce)'); open('memo/src/estilo.css','w').write(c[:i]+M+ML+c[i:])
