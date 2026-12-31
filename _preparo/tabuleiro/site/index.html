@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Amostras dos jogos de tabuleiro</title>
-<meta name="claude:search" content="Quatro amostras de jogos de tabuleiro em 3D, em português, para jogar contra a máquina: Caminhada até Canaã, Dama, Ludo dos Pastores e Dominó. Cada caixa abre uma partida curta.">
+<meta name="claude:search" content="Quatro amostras de jogos de tabuleiro bíblicos em 3D, em português, para jogar contra a máquina: Rumo a Canaã, Dama no Vale de Elá, Ovelhas do Bom Pastor e Dominó da Arca.">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -29,13 +29,13 @@ h1,h2,p{margin:0}h1,.caixa b,#fim h2{font-family:Titulo,Impact,sans-serif;font-w
 #cena{position:relative;overflow:hidden;background:#3a1218}#mundo{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
 #painel{display:grid;gap:10px;padding:10px 12px max(14px,env(safe-area-inset-bottom))}#fala{display:grid;place-items:center;height:62px;background:var(--c);color:var(--t);border-radius:12px;padding:4px 14px;text-align:center;font-size:20px;line-height:1.16}
 #botoes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;height:66px}.bt{height:60px;border-radius:14px;background:var(--c);color:var(--t);font-size:21px;box-shadow:0 5px 0 #c9b48c}.bt.vai{background:#ffd34d;font:400 27px/1 Titulo,Impact,sans-serif;box-shadow:0 5px 0 #b9811c}.bt:active{transform:translateY(4px)}
-#mao{display:none}[data-jogo=domino] #mao{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:6px;height:164px;overflow:auto;padding:4px 2px}
-.pedra{width:min(12.4%,52px);flex:none;padding:0;border-radius:8px;background:#fffaf0;box-shadow:0 3px 0 #b9a27a;opacity:.62;height:max-content}.pedra svg{display:block;width:100%;height:auto}.pedra.ok{opacity:1;box-shadow:0 0 0 3px #ffd34d,0 6px 0 #b9811c;transform:translateY(-2px)}
+#mao{display:none}[data-jogo=domino] #mao{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:4px;height:118px;overflow:auto;padding:4px}
+.pedra{width:min(calc((100% - 4px*(var(--n) - 1))/var(--n) - .5px),62px);flex:none;padding:3px;border-radius:8px;background:#fffaf0;box-shadow:0 3px 0 #b9a27a;opacity:.62;height:max-content}.pedra img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:7px}.pedra img+img{margin-top:3px}.pedra.ok{opacity:1;box-shadow:0 0 0 3px #ffd34d,0 6px 0 #b9811c;transform:translateY(-2px)}
 #fim{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#7d1f2b}#fim>div{width:min(440px,100%);display:grid;gap:18px;text-align:center}#fim h2{font-size:46px;color:#ffd34d}#fim p{font-size:22px}
 #erro{position:fixed;inset:auto 16px 30%;background:#fff;color:var(--t);border-radius:16px;padding:20px;text-align:center}
 @media (orientation:landscape){#jogo{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) clamp(250px,32vw,420px)}#cena{grid-column:1;grid-row:1/4}#topo,#placar,#painel{grid-column:2}#painel{align-content:end}#fala{height:92px}}
 @media (orientation:landscape){#topo{flex-wrap:wrap}#topo button{flex:1}#nome{order:3;flex:1 0 100%}}
-@media (orientation:landscape) and (max-height:480px){[data-jogo=domino] #mao{height:100px}#fala{height:58px;font-size:16px}#botoes{height:48px}.bt{height:44px;font-size:17px}.bt.vai{font-size:21px}#topo button{min-height:38px;font-size:15px}#nome{font-size:17px}.pedra{width:34px}}
+@media (orientation:landscape) and (max-height:480px){[data-jogo=domino] #mao{height:112px}#fala{height:58px;font-size:16px}#botoes{height:48px}.bt{height:44px;font-size:17px}.bt.vai{font-size:21px}#topo button{min-height:38px;font-size:15px}#nome{font-size:17px}#placar{font-size:13px;gap:5px;padding-bottom:4px}#placar span{padding:2px 7px}.pedra{width:min(calc((100% - 4px*(var(--n) - 1))/var(--n) - .5px),42px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -44,10 +44,10 @@ h1,h2,p{margin:0}h1,.caixa b,#fim h2{font-family:Titulo,Impact,sans-serif;font-w
   <h1>Jogos de tabuleiro para experimentar</h1>
   <p>Abra uma caixa e jogue. Nestas amostras você joga contra a máquina.</p>
   <div class="caixas">
-    <button class="caixa" data-j="canaa" style="--cx:#e0903a"><img src="canaa.jpg" alt="Tabuleiro no deserto com três viajantes e um dado" width="720" height="540"><b>Caminhada até Canaã</b><span>Jogue o dado e vá do Egito à Terra Prometida. O maná adianta, o bezerro de ouro atrasa.</span><em>Jogar a amostra</em></button>
-    <button class="caixa" data-j="dama" style="--cx:#a8502f"><img src="dama.jpg" alt="Tabuleiro de dama com peças claras e vermelhas" width="720" height="540"><b>Dama</b><span>A tradicional, com as regras brasileiras. As peças que podem andar ficam acesas.</span><em>Jogar a amostra</em></button>
-    <button class="caixa" data-j="ludo" style="--cx:#3f8f4a"><img src="ludo.jpg" alt="Tabuleiro de ludo com ovelhas coloridas" width="720" height="540"><b>Ludo dos Pastores</b><span>Leve as suas ovelhas até o curral antes dos outros pastores.</span><em>Jogar a amostra</em></button>
-    <button class="caixa" data-j="domino" style="--cx:#1f7a6a"><img src="domino.jpg" alt="Pedras de dominó encaixadas numa mesa verde" width="720" height="540"><b>Dominó</b><span>As suas pedras ficam embaixo, e a mesa em cima. As que servem ficam acesas.</span><em>Jogar a amostra</em></button>
+    <button class="caixa" data-j="canaa" style="--cx:#d9822f"><img src="canaa.jpg" alt="O Mar Vermelho aberto entre duas paredes de água, com o viajante passando no meio" width="720" height="540"><b>Rumo a Canaã</b><span>Caminhe do Egito à Terra Prometida. O mar se abre, chove maná e as muralhas de Jericó caem.</span><em>Jogar a amostra</em></button>
+    <button class="caixa" data-j="dama" style="--cx:#2f6fc4"><img src="dama.jpg" alt="Soldados de Israel e filisteus frente a frente num tabuleiro no vale" width="720" height="540"><b>Dama no Vale de Elá</b><span>Israel contra os filisteus. Quem chega do outro lado vira o rei Davi ou o gigante Golias.</span><em>Jogar a amostra</em></button>
+    <button class="caixa" data-j="ludo" style="--cx:#3f8f4a"><img src="ludo.jpg" alt="Uma ovelha de lenço vermelho andando pelo caminho em volta do monte" width="720" height="540"><b>Ovelhas do Bom Pastor</b><span>Leve as suas ovelhas até o Bom Pastor. Cuidado com o lobo, que assusta e faz voltar!</span><em>Jogar a amostra</em></button>
+    <button class="caixa" data-j="domino" style="--cx:#1f7a8a"><img src="domino.jpg" alt="Um casal de bichos saindo das pedras de dominó para entrar na arca" width="720" height="540"><b>Dominó da Arca</b><span>Junte dois bichos iguais, e o casal corre para a arca. No fim vem a chuva e o arco-íris.</span><em>Jogar a amostra</em></button>
   </div>
 </main>
 <section id="jogo" hidden>
