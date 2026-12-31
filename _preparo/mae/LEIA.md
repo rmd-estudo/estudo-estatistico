@@ -1,1 +1,2 @@
 # Mãe de Mão Certeira (31/12/2026) — amostra em rmd-jogos.github.io/mae/, fora da lista. Falta: aprovação, ícone/foto/sw, (vozes Gemini já gravadas em 31/12, com licença dele só para este jogo: jogos_falas mae/...). Sala ao vivo pelo Realtime (broadcast) do beta-cloud, sem tabela; cada partida em família usa ~15 mil mensagens do plano grátis (2 milhões/mês).
+PUBLICADO na plataforma em 31/12/2026 com ícone, foto e sw próprios (a cada mudança: novo código no CACHE de mae/sw.js e no ?v= do jogo.js).
