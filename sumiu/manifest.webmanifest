@@ -1,0 +1,30 @@
+{
+ "name": "RMD O Que Sumiu da Mesa?",
+ "short_name": "O Que Sumiu?",
+ "id": "/estudo-estatistico/sumiu/",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#f6e3c4",
+ "theme_color": "#a8643c",
+ "description": "Olhe os objetos e descubra qual sumiu.",
+ "icons": [
+  {
+   "src": "icones/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-mascaravel-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

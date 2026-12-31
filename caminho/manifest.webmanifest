@@ -1,0 +1,30 @@
+{
+ "name": "RMD Caminho de Casa",
+ "short_name": "Caminho de Casa",
+ "id": "/estudo-estatistico/caminho/",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#f6e3c4",
+ "theme_color": "#4f9a3c",
+ "description": "Lembre o caminho e leve o vovô para casa.",
+ "icons": [
+  {
+   "src": "icones/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-mascaravel-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

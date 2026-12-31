@@ -1,0 +1,30 @@
+{
+ "name": "RMD Sinos da Igreja",
+ "short_name": "Sinos da Igreja",
+ "id": "/estudo-estatistico/sinos/",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#f6e3c4",
+ "theme_color": "#6a62c8",
+ "description": "Escute os sinos e toque na mesma ordem.",
+ "icons": [
+  {
+   "src": "icones/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icones/icone-mascaravel-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

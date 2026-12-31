@@ -64,6 +64,12 @@ const J = [ // pasta, nome, frase, onde aparece
   ['pesca', 'Pesca Maravilhosa', 'Jogue a rede e encha o barco em um minuto.', 'so turma 3d'],
   ['travessia', 'Travessia do Mar', 'Corra, desvie e pule entre as paredes de água.', 'so turma 3d'],
   ['naval', 'Batalha Naval', 'Descubra onde o Capitão Polvo escondeu a frota.', 'so turma 3d'],
+  ['pares', 'Pares da Bíblia', 'Vire as cartas e junte quem combina.', 'so turma 3d memo'],
+  ['feira', 'Feira da Vovó', 'Guarde a lista na memória e pegue tudo na feira.', 'so turma 3d memo'],
+  ['verso', 'Versículo na Memória', 'As palavras somem até você saber tudo de cor.', 'so turma 3d memo'],
+  ['sumiu', 'O Que Sumiu da Mesa?', 'A luz apaga, e alguma coisa some!', 'so turma 3d memo'],
+  ['sinos', 'Sinos da Igreja', 'Escute os sinos e toque na mesma ordem.', 'so turma 3d memo'],
+  ['caminho', 'Caminho de Casa', 'Lembre o caminho e leve o vovô para casa.', 'so turma 3d memo'],
   ['bingo', 'Bingo', 'Um sorteia, e cada um marca a cartela no seu celular.', 'turma'],
   ['arca', 'Arca de Noé', 'Acerte as perguntas da Bíblia e encha a arca da equipe.', 'turma quiz'],
   ['desenha', 'Desenha, Irmão!', 'Um desenha no celular, e a turma adivinha.', 'turma quiz'],
@@ -73,7 +79,7 @@ const J = [ // pasta, nome, frase, onde aparece
   ['leilao', 'Leilão Maluco', 'Dê lances em caixas surpresa. Pode vir prêmio ou mico!', 'turma'],
   ['impostor', 'Impostor', 'Todos sabem a palavra, menos um. Descubra quem é.', 'turma'],
   ['cidade', 'Cidade Dorme', 'Ache os infiltrados antes que o muro pare.', 'turma']];
-const F = [['', 'Todos'], ['so', 'Jogar sozinho'], ['turma', 'Com a turma'], ['3d', 'Em 3D'], ['quiz', 'Perguntas da Bíblia']];
+const F = [['', 'Todos'], ['so', 'Jogar sozinho'], ['turma', 'Com a turma'], ['memo', 'Memória'], ['3d', 'Em 3D'], ['quiz', 'Perguntas da Bíblia']];
 const $ = (s) => document.querySelector(s), le = (k) => { try { return localStorage.getItem('rmd3d_' + k) || ''; } catch { return ''; } }, grava = (k, v) => { try { localStorage.setItem('rmd3d_' + k, v); } catch {} };
 const mostra = (f) => { document.querySelectorAll('.filtros button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === f)); $('.grade').innerHTML = J.filter((j) => !f || j[3].split(' ').includes(f)).map(([p, n, t, q]) => `<a class="jogo" href="../${p}/"><img src="fotos/${p}.jpg" alt="" loading="lazy" width="640" height="427"><div><img src="../${p}/icones/icone-192.png" alt="" loading="lazy"><b class="t">${n}</b></div><p>${t}</p><div class="pe" style="display:flex"><small>${q.includes('so') ? 'Sozinho ou com a turma' : 'Com a turma'}</small><span class="jogar">Jogar</span></div></a>`).join(''); };
 $('.filtros').innerHTML = F.map(([f, n]) => `<button data-f="${f}">${n}</button>`).join(''); $('.filtros').onclick = (e) => { const b = e.target.closest('button'); if (b) mostra(b.dataset.f); }; mostra('');

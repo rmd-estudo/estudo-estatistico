@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<title>RMD Feira da Vovó</title>
+<meta name="description" content="Guarde a lista na memória e pegue tudo na feira.">
+<meta name="theme-color" content="#c9503c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Feira da Vovó">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/apple-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
+<link rel="stylesheet" href="../memoria/estilo.css">
+</head>
+<body data-jogo="feira">
+<section class="tela" id="menu" hidden></section>
+<section class="tela" id="ajuda" hidden></section>
+<section class="tela" id="ajustes" hidden></section>
+<section class="tela" id="turma" hidden></section>
+<section class="tela" id="entrar" hidden></section>
+<section class="tela" id="sala" hidden></section>
+<section id="jogo" hidden>
+  <div id="topo"><button class="red" id="sair" aria-label="Sair"></button><div><h2 id="nome"></h2><span id="passo"></span></div></div>
+  <div id="cena"><canvas id="mundo" aria-label="Feira da Vovó em 3D"></canvas><div id="lista" hidden></div></div>
+  <div id="painel"><button id="fala" aria-live="polite"><span></span></button><div id="botoes"></div></div>
+</section>
+<section id="placar" hidden><div class="cab"><button class="red" id="sairtv" aria-label="Sair"></button><h2 id="tvnome"></h2></div><div id="tvcena"></div><div id="tvlado"><div id="tvlista"></div><button class="bt" id="encerrar" hidden>Terminar a partida</button></div></section>
+<section class="tela" id="fim" hidden><svg viewBox="0 0 120 110" aria-hidden="true"><path d="M60 6l16 33 36 5-26 26 6 36-32-17-32 17 6-36L8 44l36-5z" fill="#ffc94a" stroke="#b97f16" stroke-width="5" stroke-linejoin="round"/></svg><h2></h2><p class="p"></p><div id="fimlista"></div><button class="bt vai" id="denovo">Jogar de novo</button><button class="bt" id="sairfim"></button></section>
+<p id="recado" role="alert" hidden></p>
+<p id="erro" hidden>Este aparelho não conseguiu abrir o jogo em 3D. Tente em outro celular ou atualize o navegador.</p>
+<script src="../jogos/motor/qrcode.js"></script>
+<script type="module" src="../memoria/memoria.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
