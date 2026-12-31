@@ -1,0 +1,1 @@
+Amostras dos jogos de tabuleiro (Canaã, Dama, Ludo, Dominó). monta.py junta tudo em site/jogos.js; t.py joga sozinho até o fim; capa.py faz as capas. Faltam aqui os arquivos three*, RoundedBoxGeometry e as letras (iguais aos de memoria/). Ainda não publicadas: esperando Rinaldo escolher.
