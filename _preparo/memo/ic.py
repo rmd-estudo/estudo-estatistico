@@ -8,7 +8,7 @@ def icones(i,D):
     i.resize((180,180),Image.LANCZOS).save(D+'apple-180.png'); i.resize((512,512),Image.LANCZOS).save(D+'icone-mascaravel-512.png')
 PREP={'pares':"J.cartas.forEach(c=>{c.al=0});const a=J.cartas.find(c=>c.c.t==='Davi'),b=J.cartas.find(c=>c.c.t==='Arca');J.cartas.forEach((c,i)=>{c.al=[1,2,3,5,7,8,10].includes(i)?1:0})",'sumiu':'','feira':'','sinos':"J.g[1].osc=1.2;J.g[1].s.rotation.z=.3",'verso':'','caminho':''}
 # (posição, alvo) do ícone
-CAM={'pares':((0,4.6,2.7),(0,.45,.05)),'sumiu':((0,5.4,6.2),(0,.6,0)),'feira':((.2,3.4,9.6),(-.7,1.5,1.5)),'sinos':((0,2.2,6.6),(0,2.15,0)),'verso':((0,.3,7.4),(0,-.1,0)),'caminho':((1.4,2.8,4.4),(-.1,1.3,-3.4))}
+CAM={'pares':((0,4.6,2.7),(0,.45,.05)),'sumiu':((0,5.4,6.2),(0,.6,0)),'feira':((-2.4,2.3,9.4),(-2.75,1.75,0)),'sinos':((0,2.2,6.6),(0,2.15,0)),'verso':((0,.3,7.4),(0,-.1,0)),'caminho':((.9,2.1,3),(-.1,1.45,-4))}
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     for g in (sys.argv[1].split(',') if len(sys.argv)>1 else PREP):
