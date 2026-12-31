@@ -1,108 +1,19 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-tema="claro">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <title>RMD Jogos</title>
-<meta name="description" content="Todos os jogos da RMD num lugar só: escolha, toque e jogue, sozinho ou com a turma.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffd21f">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="RMD Jogos">
-<meta property="og:title" content="RMD Jogos">
-<meta property="og:description" content="21 jogos para brincar sozinho ou com a turma. É só abrir, escolher e jogar.">
-<meta property="og:url" content="https://rmd-estudo.github.io/estudo-estatistico/jogos/">
-<meta property="og:image" content="https://rmd-estudo.github.io/estudo-estatistico/jogos/cartao.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:locale" content="pt_BR">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="RMD Jogos">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
-<link rel="apple-touch-icon" href="icones/apple-180.png">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>try{document.documentElement.dataset.tema=localStorage.getItem('rmd3d_tema')||'claro'}catch{}</script>
-<style>
-@font-face{font-family:Titulo;src:url(motor/titulo.woff2) format("woff2");font-display:swap}
-@font-face{font-family:Texto;src:url(motor/texto.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{color-scheme:light;--n:#0b2a55;--bg:#ffd21f;--bola:#ffc400;--tx:#0b2a55;--pp:#fff;--ptx:#0b2a55}
-[data-tema=medio]{--bg:#3f8cf0;--bola:#5a9ef5;--tx:#fff}
-[data-tema=escuro]{color-scheme:dark;--bg:#101c46;--bola:#182860;--tx:#fff;--pp:#22357a;--ptx:#fff;--n:#050d28}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;color:var(--tx);font:700 18px/1.3 Texto,system-ui,sans-serif;background:radial-gradient(circle at 0 120px,var(--bola) 0 190px,transparent 191px),radial-gradient(circle at 100% 620px,var(--bola) 0 240px,transparent 241px),var(--bg)}
-[hidden]{display:none!important}button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:4px solid #2f7bff;outline-offset:3px}
-h1,h2,.t{font-family:Titulo,Impact,sans-serif;font-weight:400;line-height:1;margin:0}
-.borda{color:#fff;text-shadow:0 .05em 0 #0b2a55,.045em .045em 0 #0b2a55,-.045em .045em 0 #0b2a55,.045em -.045em 0 #0b2a55,-.045em -.045em 0 #0b2a55,0 .13em 0 #0b2a55}
-.folga{max-width:1180px;margin:auto;padding:max(14px,env(safe-area-inset-top)) 16px max(36px,env(safe-area-inset-bottom))}
-.topo{display:flex;align-items:center;gap:12px}.topo img{width:58px;height:58px;border-radius:15px;flex:none}.topo h1{flex:1;font-size:clamp(25px,7vw,42px);overflow-wrap:anywhere}
-.redondo{flex:none;width:50px;height:50px;padding:0;border-radius:50%;border:4px solid var(--n);background:var(--pp);color:var(--ptx);display:grid;place-items:center;box-shadow:0 4px 0 var(--n)}
-.capa{position:relative;display:block;margin:20px 0 18px;border:5px solid var(--n);border-radius:30px;overflow:hidden;box-shadow:0 9px 0 var(--n);color:#fff;text-decoration:none;aspect-ratio:16/11;background:#0a76c2}
-.capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.capa::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,rgba(5,20,55,.82))}
-.capa div{position:absolute;z-index:1;left:16px;right:16px;bottom:16px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px}.capa h2{font-size:clamp(33px,9vw,64px)}
-@media(min-width:760px){.capa{aspect-ratio:5/2}}
-.jogar{font:400 23px/1 Titulo,Impact,sans-serif;background:#ff4d3d;color:#fff;text-shadow:0 2px 0 #0b2a55;border:4px solid #0b2a55;border-radius:18px;padding:12px 24px;box-shadow:inset 0 4px 0 rgba(255,255,255,.5),inset 0 -6px 0 rgba(0,0,0,.16),0 5px 0 #0b2a55}
-.filtros{display:flex;flex-wrap:wrap;gap:9px;margin:0 0 18px}.filtros button,.instala{min-height:46px;padding:4px 17px;border-radius:23px;border:4px solid var(--n);background:var(--pp);color:var(--ptx)}.filtros [aria-pressed=true]{background:#7a3df0;color:#fff}
-.grade{display:grid;gap:22px 18px;grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr))}
-.jogo{display:flex;flex-direction:column;border:5px solid var(--n);border-radius:27px;overflow:hidden;background:var(--pp);color:var(--ptx);text-decoration:none;box-shadow:0 8px 0 var(--n);transition:transform .1s,box-shadow .1s}
-.jogo:active,.capa:active{transform:translateY(6px);box-shadow:0 2px 0 var(--n)}
-.jogo>img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-bottom:5px solid var(--n)}
-.jogo>div{display:grid;grid-template-columns:62px 1fr;gap:4px 12px;padding:13px 14px 8px;align-items:center}.jogo>div img{width:62px;height:62px;border-radius:16px}.jogo .t{font-size:25px}.jogo p{margin:0;padding:0 14px 12px;flex:1}
-.pe{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px 18px}.pe small{font-size:16px}
-.instala{display:block;margin:28px auto 0;background:#4fd65a;color:#0b2a55}
-dialog{border:5px solid var(--n);border-radius:28px;background:var(--pp);color:var(--ptx);padding:20px 18px;width:min(440px,calc(100% - 32px));box-shadow:0 9px 0 var(--n)}dialog::backdrop{background:rgba(5,20,55,.6)}dialog form{display:grid;gap:16px}dialog h2{font-size:30px}
-fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px}.temas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.temas button{min-height:54px;border-radius:16px;border:4px solid var(--n)}.temas [aria-pressed=true]{outline:4px solid #ff4d3d;outline-offset:2px}
-label{display:grid;gap:5px}input{min-height:54px;border:4px solid var(--n);border-radius:16px;padding:6px 14px;background:#f2f7ff;color:#0b2a55;width:100%}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<link rel="canonical" href="https://rmd-jogos.github.io/">
+<meta property="og:title" content="RMD Jogos">
+<meta property="og:description" content="21 jogos para brincar sozinho ou com a turma. É só abrir, escolher e jogar.">
+<meta property="og:image" content="https://rmd-jogos.github.io/jogos/cartao.jpg">
+<script>location.replace('https://rmd-jogos.github.io/' + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://rmd-jogos.github.io/"></noscript>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#ffd21f;color:#0b2a55;font:700 22px/1.4 system-ui,sans-serif;padding:20px}a{color:inherit}</style>
 </head>
-<body>
-<main class="folga">
-  <div class="topo"><img src="icones/icone-192.png" alt=""><h1 class="borda" id="nome">RMD Jogos</h1><button class="redondo" id="ajustes" aria-label="Ajustes"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M3 7h10M20 7h3M3 19h3M13 19h10"/><circle cx="16.5" cy="7" r="3"/><circle cx="9.5" cy="19" r="3"/></svg></button></div>
-  <a class="capa" id="capa"><img alt=""><div><h2 class="borda"></h2><span class="jogar">Jogar</span></div></a>
-  <div class="filtros" role="group" aria-label="Mostrar"></div>
-  <div class="grade"></div>
-  <button class="instala" id="instala" hidden>Instalar no aparelho</button>
-</main>
-<dialog id="d"><form method="dialog"><h2>Ajustes</h2><fieldset><legend>Cores da tela</legend><div class="temas"><button type="button" data-t="claro" style="background:#ffd21f;color:#0b2a55">Claro</button><button type="button" data-t="medio" style="background:#3f8cf0;color:#fff">Médio</button><button type="button" data-t="escuro" style="background:#101c46;color:#fff">Escuro</button></div></fieldset><label>Nome que aparece no topo<input id="inome" maxlength="28" placeholder="RMD Jogos"></label><button class="jogar" value="ok">Pronto</button></form></dialog>
-<script>
-const J = [ // pasta, nome, frase, onde aparece
-  ['camelos', 'Corrida de Camelos', 'Toque rápido, fuja da areia fofa e chegue primeiro.', 'so turma 3d'],
-  ['balanca', 'Arca Balança', 'Ponha os bichos na arca sem deixar virar.', 'so turma 3d'],
-  ['davi', 'Davi e Golias', 'Gire a funda e solte na hora certa.', 'so turma 3d'],
-  ['pesca', 'Pesca Maravilhosa', 'Jogue a rede e encha o barco em um minuto.', 'so turma 3d'],
-  ['travessia', 'Travessia do Mar', 'Corra, desvie e pule entre as paredes de água.', 'so turma 3d'],
-  ['naval', 'Batalha Naval', 'Descubra onde o Capitão Polvo escondeu a frota.', 'so turma 3d'],
-  ['pares', 'Pares da Bíblia', 'Vire as cartas e junte quem combina.', 'so turma 3d memo'],
-  ['feira', 'Feira da Vovó', 'Guarde a lista na memória e pegue tudo na feira.', 'so turma 3d memo'],
-  ['verso', 'Versículo na Memória', 'As palavras somem até você saber tudo de cor.', 'so turma 3d memo'],
-  ['sumiu', 'O Que Sumiu da Mesa?', 'A luz apaga, e alguma coisa some!', 'so turma 3d memo'],
-  ['sinos', 'Sinos da Igreja', 'Escute os sinos e toque na mesma ordem.', 'so turma 3d memo'],
-  ['caminho', 'Caminho de Casa', 'Lembre o caminho e leve o vovô para casa.', 'so turma 3d memo'],
-  ['bingo', 'Bingo', 'Um sorteia, e cada um marca a cartela no seu celular.', 'turma'],
-  ['arca', 'Arca de Noé', 'Acerte as perguntas da Bíblia e encha a arca da equipe.', 'turma quiz'],
-  ['desenha', 'Desenha, Irmão!', 'Um desenha no celular, e a turma adivinha.', 'turma quiz'],
-  ['quemsou', 'Quem Sou Eu?', 'Descubra o personagem da Bíblia pelas pistas.', 'turma quiz'],
-  ['verdade', 'Verdade ou Invenção?', 'Está na Bíblia mesmo ou alguém inventou?', 'turma quiz'],
-  ['jerico', 'Muralhas de Jericó', 'Complete os versículos e derrube o muro juntos.', 'turma quiz'],
-  ['leilao', 'Leilão Maluco', 'Dê lances em caixas surpresa. Pode vir prêmio ou mico!', 'turma'],
-  ['impostor', 'Impostor', 'Todos sabem a palavra, menos um. Descubra quem é.', 'turma'],
-  ['cidade', 'Cidade Dorme', 'Ache os infiltrados antes que o muro pare.', 'turma']];
-const F = [['', 'Todos'], ['so', 'Jogar sozinho'], ['turma', 'Com a turma'], ['memo', 'Memória'], ['3d', 'Em 3D'], ['quiz', 'Perguntas da Bíblia']];
-const $ = (s) => document.querySelector(s), le = (k) => { try { return localStorage.getItem('rmd3d_' + k) || ''; } catch { return ''; } }, grava = (k, v) => { try { localStorage.setItem('rmd3d_' + k, v); } catch {} };
-const mostra = (f) => { document.querySelectorAll('.filtros button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.f === f)); $('.grade').innerHTML = J.filter((j) => !f || j[3].split(' ').includes(f)).map(([p, n, t, q]) => `<a class="jogo" href="../${p}/"><img src="fotos/${p}.jpg" alt="" loading="lazy" width="640" height="427"><div><img src="../${p}/icones/icone-192.png" alt="" loading="lazy"><b class="t">${n}</b></div><p>${t}</p><div class="pe" style="display:flex"><small>${q.includes('so') ? 'Sozinho ou com a turma' : 'Com a turma'}</small><span class="jogar">Jogar</span></div></a>`).join(''); };
-$('.filtros').innerHTML = F.map(([f, n]) => `<button data-f="${f}">${n}</button>`).join(''); $('.filtros').onclick = (e) => { const b = e.target.closest('button'); if (b) mostra(b.dataset.f); }; mostra('');
-const d = J[Math.floor(Date.now() / 864e5) % 6]; $('#capa').href = `../${d[0]}/`; $('#capa img').src = `fotos/${d[0]}-g.jpg`; $('#capa h2').textContent = d[1];
-const nome = () => { const n = le('marca') || 'RMD Jogos'; $('#nome').textContent = n; document.title = n; }, tema = (t) => { document.documentElement.dataset.tema = t; $('meta[name=theme-color]').content = { claro: '#ffd21f', medio: '#3f8cf0', escuro: '#101c46' }[t]; document.querySelectorAll('[data-t]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === t)); };
-nome(); tema(le('tema') || 'claro'); document.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { grava('tema', b.dataset.t); tema(b.dataset.t); }; }); $('#ajustes').onclick = () => { $('#inome').value = le('marca'); $('#d').showModal(); }; $('#d').onclose = () => { grava('marca', $('#inome').value.trim()); nome(); };
-let pede; addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pede = e; $('#instala').hidden = false; }); $('#instala').onclick = () => { $('#instala').hidden = true; if (pede) pede.prompt(); };
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  // versão nova: a página percebe sozinha (ao abrir, ao voltar para ela e a cada 5 minutos) e só recarrega fora da partida
-  const sw = navigator.serviceWorker, tinha = !!sw.controller; let nova = false; const livre = () => !$('#d').open, troca = () => { if (nova && livre()) { nova = false; location.reload(); } };
-  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => { const ve = () => r.update().catch(() => {}); ve(); setInterval(ve, 3e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) ve(); }); }).catch(() => {});
-  sw.addEventListener('controllerchange', () => { if (tinha) { nova = true; troca(); } }); setInterval(troca, 2000);
-}
-</script>
-</body>
+<body><p>Os jogos mudaram de endereço.<br><a href="https://rmd-jogos.github.io/">Toque aqui para abrir</a></p></body>
 </html>

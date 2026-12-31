@@ -1,5 +1,5 @@
 /* RMD Desenha, Irmão!: busca sempre a versão nova com internet; sem internet, usa a cópia guardada. */
-const CACHE = "rmd-desenha-1";
+const CACHE = "rmd-desenha-1-mudou";
 const ARQ = ["./", "index.html", "estilo.css", "mundo.css", "cena.js", "fontes/gochi-hand-latin-400-normal.woff2", "fontes/fredoka-latin-500-normal.woff2", "fontes/fredoka-latin-700-normal.woff2", "base.js", "quadro.js", "jogo.js", "video.js", "manifest.webmanifest", "icones/icone-192.png", "icones/icone-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(ARQ.map((a) => fetch(new Request(a, { cache: "reload" })).then((r) => r.ok && c.put(a, r)).catch(() => {}))))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ns) => Promise.all(ns.filter((n) => n.startsWith("rmd-desenha-") && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())); });

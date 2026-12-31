@@ -1,5 +1,5 @@
 /* RMD Leilão Maluco: busca sempre a versão nova com internet; sem internet, usa a cópia guardada. */
-const CACHE = "rmd-leilao-3";
+const CACHE = "rmd-leilao-3-mudou";
 const ARQ = ["./", "index.html", "estilo.css", "mundo.css", "cena.js", "fontes/lilita-one-latin-400-normal.woff2", "fontes/nunito-latin-700-normal.woff2", "fontes/nunito-latin-800-normal.woff2", "fontes/nunito-latin-900-normal.woff2", "app.js", "frases.js", "video.js", "manifest.webmanifest", "icones/icone-192.png", "icones/icone-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(ARQ.map((a) => fetch(new Request(a, { cache: "reload" })).then((r) => r.ok && c.put(a, r)).catch(() => {}))))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ns) => Promise.all(ns.filter((n) => n.startsWith("rmd-leilao-") && n !== CACHE).map((n) => caches.delete(n)))).then(() => self.clients.claim())); });

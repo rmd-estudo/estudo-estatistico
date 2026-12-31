@@ -1,36 +1,19 @@
-<!doctype html>
-<html lang="pt-BR" data-tema="medio">
+<!DOCTYPE html>
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RMD Leilão Maluco</title>
-<meta name="description" content="Leilão de caixas surpresa: a TV mostra, cada um dá o lance no próprio celular.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2D0F66">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="RMD Leilão Maluco">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
-<link rel="apple-touch-icon" href="icones/apple-180.png">
-<link rel="stylesheet" href="estilo.css?v=3">
-<link rel="stylesheet" href="mundo.css?v=4">
-<script>try{var c=JSON.parse(localStorage.getItem("leilao_cfg")||"{}");if(c.tema)document.documentElement.dataset.tema=c.tema;}catch(e){}</script>
+<link rel="canonical" href="https://rmd-jogos.github.io/leilao/">
+<meta property="og:title" content="RMD Jogos">
+<meta property="og:description" content="21 jogos para brincar sozinho ou com a turma. É só abrir, escolher e jogar.">
+<meta property="og:image" content="https://rmd-jogos.github.io/jogos/cartao.jpg">
+<script>location.replace('https://rmd-jogos.github.io/leilao/' + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://rmd-jogos.github.io/leilao/"></noscript>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#ffd21f;color:#0b2a55;font:700 22px/1.4 system-ui,sans-serif;padding:20px}a{color:inherit}</style>
 </head>
-<body>
-<div id="app" aria-live="polite"></div>
-<div id="aviso" role="status"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="cena.js?v=3"></script>
-<script src="video.js?v=3"></script>
-<script src="frases.js?v=3"></script>
-<script src="app.js?v=3"></script>
-<script>
-  if ("serviceWorker" in navigator) {
-    var tinha = !!navigator.serviceWorker.controller, recarregou = false;
-    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (r) { r.update(); }).catch(function () {});
-    navigator.serviceWorker.addEventListener("controllerchange", function () { if (tinha && !recarregou) { recarregou = true; location.reload(); } });
-  }
-</script>
-</body>
+<body><p>Os jogos mudaram de endereço.<br><a href="https://rmd-jogos.github.io/leilao/">Toque aqui para abrir</a></p></body>
 </html>
