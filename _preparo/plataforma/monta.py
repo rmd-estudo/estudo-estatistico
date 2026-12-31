@@ -16,7 +16,7 @@ r=S+'/jogos/motor/RoundedBoxGeometry.js'; print(re.findall(r"from\s*'[^']+'",ope
 D={'balanca':'Equilibre os bichos na arca, sozinho ou com a turma.','camelos':'Corrida de camelos em 3D: toque rápido e chegue primeiro.','davi':'Gire a funda e acerte o gigante Golias, sozinho ou com a turma.','pesca':'Jogue a rede e encha o barco em um minuto.','travessia':'Corra entre as paredes de água e chegue ao outro lado.'}
 for id,desc in D.items():
     j=open(f'jogos/{id}.js').read(); g=lambda k:re.search(k+r": '([^']+)'",j).group(1); nome,cor,fundo=g('nome'),g('cor'),g('fundo'); d=f'{S}/{id}'; os.makedirs(d+'/icones',exist_ok=True); os.makedirs(d+'/voz',exist_ok=True)
-    top,resto=j.split('\n',1); js=top+'\n'+cab+casca+'\n'+(open('mundo.js').read() if id=='davi' else '')+resto+'\ninicia(jogo);\n'; open(d+'/jogo.js','w').write(js)
+    top,resto=j.split('\n',1); js=top+'\n'+cab+casca+'\n'+open('mundo.js').read()+resto+'\ninicia(jogo);\n'; open(d+'/jogo.js','w').write(js)
     if not os.path.exists(d+'/voz/lista.json'): open(d+'/voz/lista.json','w').write('[]')
     open(d+'/index.html','w').write(f'''<!DOCTYPE html>
 <html lang="pt-BR">
