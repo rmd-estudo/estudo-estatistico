@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Stop Relâmpago</title>
+<meta name="description" content="Sai a letra e o tema da Bíblia, e a equipe responde antes de o sino bater. De 2 a 4 equipes, com um celular só ou na TV.">
+<meta name="theme-color" content="#5b2a9c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stop Relâmpago">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/apple-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Titulo;src:url(titulo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Texto;src:url(texto.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light;--n:#2e1250;--r:#5b2a9c;--a:#ffc52e;--c:#ff4b3e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--r);color:var(--n);font:700 18px/1.25 Texto,system-ui,sans-serif;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:4px solid #fff;outline-offset:2px}
+h1,h2{font-family:Titulo,Impact,sans-serif;font-weight:400;line-height:1;margin:0}
+#mundo{display:block;width:100%;flex:1 1 0;min-height:0}
+.bt{background:var(--b,var(--a));border:4px solid var(--n);border-radius:18px;box-shadow:0 5px 0 var(--n);padding:8px 16px;font:400 24px/1.05 Titulo,Impact,sans-serif;min-height:58px;width:100%;overflow-wrap:anywhere}.bt:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--n)}
+.bt.roxo{--b:#8d4bff;color:#fff}.bt.verde{--b:#27b765;color:#fff}.bt.verm{--b:#ff4b3e;color:#fff}.cinza{--b:#e4dcf0}
+.painel{background:#fff6e4;border-top:5px solid var(--n);padding:14px 16px max(16px,env(safe-area-inset-bottom));overflow:auto;max-height:74%;flex:none}.painel>*{max-width:560px;margin-inline:auto}
+.painel h1{font-size:clamp(36px,11vw,60px);color:var(--r);text-align:center;margin-bottom:4px}.painel h2{font-size:30px;color:var(--r)}.painel p{margin:0 0 10px;text-align:center}
+.pilha{display:grid;gap:12px}.leve{background:none;text-decoration:underline;min-height:44px;padding:0 8px}
+.mini{flex:none;width:42px;height:42px;border-radius:50%;background:#2e1250;display:grid;place-items:center;padding:0;position:relative}.mini::after{content:'';position:absolute;inset:-4px}.mini svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}.som[aria-pressed=true] .o,.som[aria-pressed=false] .x{display:none}
+form{display:grid;gap:9px}fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:104px 1fr;align-items:center;gap:8px}legend{float:left;padding:0}.escolha{display:flex;gap:6px}.escolha button{flex:1;background:#fff;border:3px solid var(--n);border-radius:13px;min-height:46px;padding:2px 4px;font-size:17px;line-height:1.05}.escolha [aria-pressed=true]{background:var(--a)}
+#nomes{display:grid;grid-template-columns:1fr 1fr;gap:8px}input{width:100%;font-size:17px;padding:8px 10px;border:3px solid var(--n);border-radius:13px;background:#fff;min-height:48px}input::placeholder{color:#6d5a85;opacity:1}#nomes input{border-left:14px solid var(--c)}
+#tv1{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}#tv1 input{width:104px;text-transform:uppercase;text-align:center}#tv1 button{background:#e4dcf0;border:3px solid var(--n);border-radius:13px;min-height:48px;padding:0 14px}.erro{color:#b3123a;min-height:0;margin:0!important}.erro:empty{display:none}
+#jogo{flex:none;background:#fff6e4;border-top:7px solid var(--c);padding:9px 14px max(14px,env(safe-area-inset-bottom));display:grid;gap:8px;height:292px;grid-template-rows:42px auto 1fr auto;align-content:start}
+#linha{display:flex;align-items:center;gap:8px}#quem{flex:1;color:var(--n);font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#seg{font:400 30px/1 Titulo,Impact,sans-serif;color:#1c8a4a}#seg.fim{color:#c4182c}
+#oque{font:400 clamp(22px,6.4vw,30px)/1.05 Titulo,Impact,sans-serif;color:var(--r);text-align:center;min-height:32px;display:grid;place-items:center}
+#meio{display:grid;align-items:center;min-height:0}#exemplos{background:#efe4ff;border-radius:13px;padding:5px 12px;width:100%;min-height:44px;max-height:74px;overflow:auto;font-size:16px;line-height:1.2}
+#acoes{display:flex;gap:10px}#roubos{display:flex;gap:8px;flex:1}#roubos .bt{font-size:20px;color:#fff;padding:4px 6px}#roubos .cinza{color:var(--n)}#acoes .bt{min-height:66px}#sortear{font-size:32px}
+#extra{display:flex;justify-content:space-between}#jogo{grid-template-rows:42px auto 1fr auto auto;height:324px}#extra .leve{font-size:16px;min-height:36px}
+#natv{background:#27b765;color:#fff;border-radius:99px;font-size:14px;padding:3px 10px}#natv.caiu{background:#8a8296}
+#espera .dupla{display:flex;gap:18px;align-items:center}#qr{width:190px;flex:none;background:#fff;border:4px solid var(--n);border-radius:14px;overflow:hidden}#qr svg{display:block;width:100%;height:auto}#ecod{font:400 46px/1 Titulo,Impact,sans-serif;color:var(--r);letter-spacing:.06em}#espera p{text-align:left}
+#ajuda ol{margin:8px auto;padding-left:26px;display:grid;gap:7px}
+.canto{display:none}[data-tela=jogo][data-papel=tv] #jogo{display:none}[data-tela=jogo][data-papel=tv] .canto{position:fixed;z-index:3;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;opacity:.55}
+#aviso{position:fixed;z-index:9;left:50%;top:max(12px,env(safe-area-inset-top));translate:-50% 0;background:var(--n);color:#fff;border-radius:14px;padding:10px 18px;width:max-content;max-width:92vw;text-align:center}
+@media (max-height:700px) and (orientation:portrait){#jogo{height:286px;gap:5px}.painel{max-height:80%}.bt{min-height:52px}#acoes .bt{min-height:58px}}
+@media (orientation:landscape){body{flex-direction:row}#mundo{width:auto;height:100%;flex:1 1 0}.painel,#jogo{width:clamp(300px,38vw,520px);height:100%;max-height:none;border-top:0;border-left:6px solid var(--n);display:block}#jogo{display:grid;border-left-color:var(--c);height:100%;padding:14px 16px}[data-papel=tv][data-tela=jogo] #mundo{width:100%}.painel h1{font-size:clamp(30px,4.6vw,64px)}#roubos{flex-wrap:wrap}#roubos .bt{flex:1 1 40%}}
+@media (orientation:landscape) and (max-height:520px){.painel{padding:10px 14px}.pilha{gap:8px}.bt{min-height:48px;font-size:21px}#jogo{padding:9px 12px;gap:5px}#oque{font-size:22px}#roubos .bt{min-height:48px;font-size:18px}.escolha button,input,#tv1 button{min-height:40px;font-size:15px}form{gap:6px}fieldset{grid-template-columns:84px 1fr;font-size:16px}#qr{width:130px}}
+@media (orientation:landscape) and (min-height:900px){body{font-size:22px}.bt{font-size:32px;min-height:76px}#qr{width:240px}#oque{font-size:40px}#exemplos{font-size:20px;max-height:none}#quem{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="mundo" aria-label="Pátio da igreja em 3D, com o bloco da letra, o sino e as torres das equipes"></canvas>
+<div id="aviso" role="status" hidden></div>
+<section id="menu" class="painel"><h1>Stop Relâmpago</h1><p>Sai a letra, sai o tema. Fale antes de o sino bater!</p><div class="pilha"><button class="bt verm" id="bjogar">Jogar</button><button class="bt" id="continuar" hidden>Continuar a partida</button><button class="bt roxo" id="btv">Esta tela é a TV</button><div style="display:flex;justify-content:space-between"><button class="leve" id="bajuda">Como se joga</button><a class="leve" style="color:inherit;display:grid;place-items:center" href="../">Todos os jogos</a></div></div></section>
+<section id="equipes" class="painel" hidden><form id="fequipes" autocomplete="off">
+<fieldset><legend>Equipes</legend><div class="escolha" id="quantas"><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></div></fieldset>
+<div id="nomes"></div>
+<fieldset><legend>Temas</legend><div class="escolha" id="tipo"><button type="button" data-v="1">Fáceis</button><button type="button" data-v="0">Todos</button></div></fieldset>
+<fieldset><legend>Tempo</legend><div class="escolha" id="tempo"><button type="button" data-v="10">10 s</button><button type="button" data-v="15">15 s</button><button type="button" data-v="25">25 s</button></div></fieldset>
+<fieldset><legend>Andares</legend><div class="escolha" id="meta"><button type="button" data-v="5">5</button><button type="button" data-v="7">7</button><button type="button" data-v="10">10</button></div></fieldset>
+<div id="tv1"><label for="cod">Código da TV (se tiver)</label><input id="cod" maxlength="5" autocapitalize="characters" autocomplete="off"><button type="button" id="bcod">Ligar</button></div>
+<p class="erro" id="cerro" role="alert"></p><button class="bt verm">Começar</button><button type="button" class="leve" data-volta>Voltar</button></form></section>
+<section id="jogo" hidden>
+<div id="linha"><button id="sair" class="mini" aria-label="Sair do jogo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span id="quem"></span><span id="natv" hidden>TV</span><span id="seg" role="timer"></span><button class="mini som" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="o" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
+<div id="oque"></div>
+<div id="meio"><button id="exemplos" aria-expanded="false" hidden></button></div>
+<div id="acoes"><button class="bt" id="sortear">Sortear!</button><button class="bt verde" id="certo" hidden>Acertou</button><button class="bt verm" id="errado" hidden>Errou</button><div id="roubos" hidden></div><button class="bt" id="novo" hidden>Jogar de novo</button><button class="bt cinza" id="trocar" hidden>Mudar equipes</button></div>
+<div id="extra"><button class="leve" id="desfaz">Desfazer</button><button class="leve" id="outra">Sortear outra</button></div>
+</section>
+<section id="espera" class="painel" hidden><h2>Esta tela é a TV</h2><p>O juiz aponta a câmera do celular para o quadrado e comanda o jogo por lá.</p><div class="dupla"><div id="qr"></div><div>Ou digite o código<div id="ecod"></div></div></div><p id="epronto" hidden style="margin-top:12px">Celular ligado! Esperando o juiz começar.</p><button class="leve" data-volta>Voltar</button></section>
+<section id="ajuda" class="painel" hidden><h2>Como se joga</h2><ol><li>Separe de 2 a 4 equipes. Uma pessoa fica com o celular: é o juiz.</li><li>O juiz toca em Sortear. Aparecem a letra e o tema.</li><li>A equipe da vez fala uma resposta com aquela letra antes de o sino bater. O juiz marca se acertou.</li><li>Acertou: a torre sobe 1 andar. Se foi nos primeiros 5 segundos, é relâmpago e sobe 2!</li><li>Errou: as outras equipes têm 5 segundos para roubar o andar.</li><li>Quem completar a torre primeiro vence.</li></ol><p>Em dúvida, o juiz toca em “Ver respostas que valem”. São exemplos: outra resposta certa também vale.</p><button class="leve" data-volta>Voltar</button></section>
+<div class="canto"><button id="sairtv" class="mini" aria-label="Sair do jogo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button class="mini som" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="o" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
+<p id="erro" hidden>Este aparelho não conseguiu abrir o jogo em 3D. Tente em outro celular.</p>
+<script src="qrcode.js"></script>
+<script type="module" src="jogo.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // versão nova: a página percebe sozinha (ao abrir, ao voltar para ela e a cada 5 minutos) e só recarrega fora da partida
+  const sw = navigator.serviceWorker, tinha = !!sw.controller; let nova = false; const livre = () => !document.querySelector('#menu').hidden, troca = () => { if (nova && livre()) { nova = false; location.reload(); } };
+  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => { const ve = () => r.update().catch(() => {}); ve(); setInterval(ve, 3e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) ve(); }); }).catch(() => {});
+  sw.addEventListener('controllerchange', () => { if (tinha) { nova = true; troca(); } }); setInterval(troca, 2000);
+}
+</script>
+</body>
+</html>
