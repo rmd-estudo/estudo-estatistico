@@ -41,13 +41,20 @@ for id,desc in D.items():
 <p id="erro" hidden>Este aparelho não conseguiu abrir o jogo em 3D. Tente em outro celular ou atualize o navegador.</p>
 <script src="../jogos/motor/qrcode.js"></script>
 <script type="module" src="jogo.js"></script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{{}});</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {{
+  // versão nova: a página percebe sozinha (ao abrir, ao voltar para ela e a cada 5 minutos) e só recarrega fora da partida
+  const sw = navigator.serviceWorker, tinha = !!sw.controller; let nova = false; const livre = () => !document.querySelector('#menu').hidden, troca = () => {{ if (nova && livre()) {{ nova = false; location.reload(); }} }};
+  sw.register('sw.js', {{ updateViaCache: 'none' }}).then((r) => {{ const ve = () => r.update().catch(() => {{}}); ve(); setInterval(ve, 3e5); document.addEventListener('visibilitychange', () => {{ if (!document.hidden) ve(); }}); }}).catch(() => {{}});
+  sw.addEventListener('controllerchange', () => {{ if (tinha) {{ nova = true; troca(); }} }}); setInterval(troca, 2000);
+}}
+</script>
 </body>
 </html>
 ''')
     ic=lambda n,t,x={}:dict(src=f'icones/{n}.png',sizes=t,type='image/png',**x)
     json.dump(dict(name='RMD '+nome,short_name=nome,id=f'/estudo-estatistico/{id}/',start_url='./index.html',scope='./',display='standalone',orientation='any',background_color=fundo,theme_color=fundo,description=desc,icons=[ic('icone-192','192x192'),ic('icone-512','512x512'),ic('icone-mascaravel-512','512x512',dict(purpose='maskable'))]),open(d+'/manifest.webmanifest','w'),ensure_ascii=False,indent=1)
-    v=hashlib.md5((js+css).encode()).hexdigest()[:6]; sw=open(P+'sw.js').read().replace('Batalha Naval 3D',nome).replace('rmd-naval-1',f'rmd-{id}-{v}').replace('rmd-naval-',f'rmd-{id}-')
+    v=hashlib.md5(('atualiza1'+js+css).encode()).hexdigest()[:6]; sw=open(P+'sw.js').read().replace('Batalha Naval 3D',nome).replace('rmd-naval-1',f'rmd-{id}-{v}').replace('rmd-naval-',f'rmd-{id}-')
     sw=re.sub(r'const ARQ = .*',lambda _:'const ARQ = '+json.dumps(['./','index.html','jogo.js','voz/lista.json','manifest.webmanifest','icones/icone-192.png','icones/icone-512.png']+['../jogos/motor/'+x for x in ('three.module.min.js','three.core.min.js','RoundedBoxGeometry.js','qrcode.js','titulo.woff2','texto.woff2')])+';',sw); open(d+'/sw.js','w').write(sw)
 # plataforma
 h=open('plataforma.html').read(); open(S+'/jogos/index.html','w').write(h); os.makedirs(S+'/jogos/icones',exist_ok=True); os.makedirs(S+'/jogos/fotos',exist_ok=True)
