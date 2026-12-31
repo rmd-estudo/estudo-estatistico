@@ -1,0 +1,9 @@
+do $$ declare g text; r jsonb; tk text[]; e jsonb; begin
+ foreach g in array array['pares','sumiu','feira','sinos','verso','caminho'] loop
+  r := memo_criar(g,'{"tv":"sim","nivel":"x"}'); tk := '{}'; for i in 1..3 loop tk := tk||(memo_entrar(g,r->>'codigo','P'||i)->>'token'); end loop;
+  begin perform memo_criar('naval','{}'); raise 'x'; exception when others then assert sqlerrm='JOGO'; end; begin perform memo_comandar(r->>'codigo','errado','comecar'); raise 'x'; exception when others then assert sqlerrm='SO_QUEM_CRIOU',sqlerrm; end;
+  perform memo_comandar(r->>'codigo',r->>'host','comecar'); e := memo_estado(r->>'codigo',tk[1]); assert e->>'estado'='jogando' and e->'dados' ? 'semente' and e->'config'->>'nivel'='facil';
+  begin perform memo_entrar(g,r->>'codigo','Z'); raise 'x'; exception when others then assert sqlerrm='JA_COMECOU',sqlerrm; end;
+  perform memo_agir(tk[1],'placar','{"p":8,"q":1,"r":1}'); perform memo_agir(tk[1],'placar','{"p":3,"q":1,"r":9}'); assert (select max(pontos) from jogos_jogadores where sala=r->>'codigo')=8;
+  perform memo_agir(tk[1],'placar','{"p":18,"q":2,"f":true,"r":1}'); perform memo_agir(tk[2],'sair'); assert memo_estado(r->>'codigo')->>'estado'='jogando'; perform memo_agir(tk[3],'placar','{"p":999,"f":true,"r":1}'); assert memo_estado(r->>'codigo')->>'estado'='fim'; assert (select max(pontos) from jogos_jogadores where sala=r->>'codigo')=100;
+  perform memo_comandar(r->>'codigo',r->>'host','comecar'); perform memo_comandar(r->>'codigo',r->>'host','encerrar'); assert memo_estado(r->>'codigo')->>'estado'='fim'; perform memo_comandar(r->>'codigo',r->>'host','comecar'); update jogos_salas set fase_fim=now()-interval '1s' where codigo=r->>'codigo'; perform memo_agir(tk[1],'tempo'); assert memo_estado(r->>'codigo')->>'estado'='fim'; end loop; raise notice 'ok'; end $$;
