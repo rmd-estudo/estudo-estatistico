@@ -1,6 +1,6 @@
 import sys,json,threading,http.server,functools,random,time,psycopg
 from playwright.sync_api import sync_playwright
-G=sys.argv[1]; NP=int(sys.argv[2]); TV=sys.argv[3]=='tv'; CEU=sys.argv[4]; T=G+'-'+sys.argv[5]; W,H=1280,720
+G=sys.argv[1]; NP=int(sys.argv[2]); TV=sys.argv[3]=='tv'; CEU=sys.argv[4]; T=G+'-'+sys.argv[5]; W,H=1280,720; DIM=tuple(map(int,sys.argv[6].split('x'))) if len(sys.argv)>6 else (390,844)
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(type('Q',(http.server.SimpleHTTPRequestHandler,),{'log_message':lambda *a:None}),directory='/home/claude/plat/site')); threading.Thread(target=srv.serve_forever,daemon=True).start()
 db=psycopg.connect('host=/tmp/pgt port=5544 user=postgres dbname=postgres',autocommit=True); E=[]; REC=[]
 def rota(r):
@@ -10,7 +10,7 @@ def rota(r):
     except psycopg.Error as e: m=e.diag.message_primary; REC.append(n+':'+m); r.fulfill(status=400,content_type='application/json',body=json.dumps(dict(message=m)))
 # robô que joga dentro da página
 ROBO="""()=>{const v=__v; const ev=(x,y)=>({clientX:x,clientY:y}); setInterval(()=>{const J=v.J(),X=v.X(); if(!J||X.demo||X.tv||v.fim())return; const id=document.body.dataset.jogo;
- const px=(x,y,z)=>{const p=v.cam.position.clone().set(x,y,z).project(v.cam);return ev((p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight)};
+ const px=(x,y,z)=>{const p=v.cam.position.clone().set(x,y,z).project(v.cam);const b=document.querySelector('#mundo').getBoundingClientRect();return ev((p.x+1)/2*b.width+b.left,(1-p.y)/2*b.height+b.top)};
  if(id==='camelos'){J.bate()}
  if(id==='pesca'&&J.pausa<=0){const l=J.peixes.filter(p=>!p.preso&&p.t!=='bota');const p=l[Math.floor(Math.random()*l.length)];J.toque(px(p.x,0,p.z),'baixo')}
  if(id==='davi'){if(!J.carga&&J.pode())J.toque(px(J.x,4.7,-13),'baixo');else if(J.carga){J.toque(px(J.x,4.7,-13),'move');if(J.forca>.64&&J.forca<.84&&J.esc<.3)J.toque(px(J.x,4.7,-13),'cima')}}
@@ -23,7 +23,7 @@ with sync_playwright() as p:
         c=b.new_context(viewport=dict(width=w,height=h),service_workers='block'); x=c.new_page(); x.set_default_timeout(90000); x.on('pageerror',lambda e:E.append(str(e)[:300]+str(getattr(e,'stack',''))[:300])); x.on('console',lambda m:m.type=='error' and E.append(m.text[:200])); x.route('**/rest/v1/rpc/*',rota); x.add_init_script(f"localStorage.setItem('rmd3d_{G}_ceu','{CEU}')"); x.goto(f'http://127.0.0.1:{srv.server_port}/{G}/index.html{q}#teste'); x.wait_for_function('window.__v'); x.evaluate(ROBO); return x
     s=lambda x,n:x.screenshot(path=f'/tmp/p-{T}-{n}.png')
     if NP==0:
-        x=pg(390,844); x.wait_for_timeout(2500); s(x,'menu'); x.click('#bsolo'); x.wait_for_timeout(300); s(x,'solo'); x.click('#jogar'); x.wait_for_timeout(9000); s(x,'jogo'); x.wait_for_selector('#fim:not([hidden])',timeout=170000); x.wait_for_timeout(800); s(x,'fim'); print(G,x.inner_text('#fim h2'),'|',x.inner_text('#fim p'),x.evaluate('__v.info().calls')); x.click('#denovo'); x.wait_for_timeout(1500); assert not x.evaluate('__v.fim()'); x.click('#sair'); x.click('#bajuda'); x.wait_for_timeout(300); s(x,'ajuda')
+        x=pg(*DIM); x.wait_for_timeout(2500); s(x,'menu'); x.click('#bsolo'); x.wait_for_timeout(300); s(x,'solo'); x.click('#jogar'); x.wait_for_timeout(9000); s(x,'jogo'); x.wait_for_selector('#fim:not([hidden])',timeout=170000); x.wait_for_timeout(800); s(x,'fim'); print(G,x.inner_text('#fim h2'),'|',x.inner_text('#fim p'),x.evaluate('__v.info().calls')); x.click('#denovo'); x.wait_for_timeout(1500); assert not x.evaluate('__v.fim()'); x.click('#sair'); x.click('#bajuda'); x.wait_for_timeout(300); s(x,'ajuda')
     else:
         ho=pg(W,H) if TV else pg(390,844); ho.click('#bturma'); ho.wait_for_timeout(300); s(ho,'criar'); ps=[]
         if TV: ho.click('#soutv')

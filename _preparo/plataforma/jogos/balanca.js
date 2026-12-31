@@ -34,5 +34,5 @@ const jogo = { id: 'balanca', nome: 'Arca Balança', titulo: 'Arca <span>Balanç
     if (!this.trava) for (let r = 0; r < 3; r++) for (const p of this.bichos) for (const q of this.bichos) if (p !== q && p.chao && q.chao && p.fila === q.fila) { const d = q.x - p.x, m = (p.l + q.l) * .42; if (d >= 0 && d < m) { const e = (m - d) / 2; p.x -= e; q.x += e; } }
     if (X.grupo && this.ev && !this.relatou && !X.tv) { const q = (performance.now() - this.tev) / 1000, meu = this.ev.q === X.eu.id; if (this.caiu ? meu || q > 7 : q > (meu ? 3.4 : 8) && this.bichos.every((i) => i.chao || i.cai)) { this.relatou = true; age('resultado', this.caiu ? { ok: false, n: this.nv } : { ok: true, n: this.nv, pos: this.bichos.filter((b) => !b.cai).map((b) => +b.x.toFixed(2)) }); } }
     if (X.grupo) { const f = falta(); pontos((Q?.est?.estado === 'jogando' && f !== null ? `<span style="background:#0b2a55">${Math.ceil(f / 1000)}s</span>` : '') + X.gente.map((g) => `<span style="background:${g.cor};${g.vivo ? '' : 'opacity:.35;'}"${g.id === Q?.est?.dados.vez ? ' class="eu"' : ''}>${esc(g.nome)}</span>`).join('')); pinta(selo); }
-    const d = pe() ? 25.5 : 13.5; C.p.set(Math.sin(t * .2) * 1.4, pe() ? 6.6 : 5.6, d); C.a.set(0, pe() ? 2.2 : 3, 0);
+    const d = lim(11.8 / cam.aspect, 13.5, 26); C.p.set(Math.sin(t * .2) * 1.4, pe() ? 6.6 : 5.6, d); C.a.set(0, pe() ? 2.2 : 3, 0);
   } };

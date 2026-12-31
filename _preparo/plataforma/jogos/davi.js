@@ -1,5 +1,5 @@
 /* RMD Davi e Golias: gire a funda e solte na hora certa. */
-const FASES = 5, jogo = { id: 'davi', desvio: -.07, nome: 'Davi e Golias', titulo: 'Davi e <span>Golias</span>', frase: 'Gire a funda e solte na hora certa!', cor: '#ffd21f', fundo: '#2c7d2f', dica: 'Segure para girar a funda. Solte quando a barra estiver no verde!',
+const FASES = 5, jogo = { id: 'davi', nome: 'Davi e Golias', titulo: 'Davi e <span>Golias</span>', frase: 'Gire a funda e solte na hora certa!', cor: '#ffd21f', fundo: '#2c7d2f', dica: 'Segure para girar a funda. Solte quando a barra estiver no verde!',
   soloTexto: 'São cinco fases, com cinco pedras em cada uma. Acerte três para passar. Golias fica mais rápido!', turmaTexto: 'De 2 a 30 pessoas, todas ao mesmo tempo. Quem fizer mais pontos em um minuto vence.', recorde: (r) => `Seu recorde: ${r} ${r === 1 ? 'fase vencida' : 'fases vencidas'}`, mostra: (g) => g.p + ' pontos',
   ajuda: ['Segure o dedo na tela para a funda começar a girar.', 'Mova o dedo para mirar no gigante.', 'Solte quando a barra estiver na parte verde.', 'Cuidado com o escudo: espere ele baixar.', 'Com a turma, cada acerto vale 10 pontos, e acertos seguidos valem mais 5.', 'A história está em 1 Samuel 17.'],
   cria() {
