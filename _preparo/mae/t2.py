@@ -21,7 +21,7 @@ with sync_playwright() as p:
         while True:
             x.evaluate('__roda(4)'); r+=4; s=x.evaluate("()=>{const G=__m.G(),v=__m.voa();return [G.fase,G.rodada,v?v.kit:'',__m.gente().map(f=>f.est),v?v.k:0,document.querySelector('#fala').textContent,document.querySelector('#balao').hidden]}")
             for nome,c in dict(voo=s[2]=='chinelo' and .45<s[4]<.8, laco=s[2]=='laco' and s[4]>.5, mao=s[2]=='mao' and s[4]>.4, pego='pego' in s[3] and not s[6], defesa='defende' in s[3], castigo='castigo' in s[3]).items():
-                if c and nome not in vistos and k[0]<16: vistos.add(nome); f(nome)
+                if c and nome not in vistos and k[0]<15: vistos.add(nome); f(nome)
             if s[0]=='final' or r>30*(12 if len(sys.argv)>4 else 200): break
         s[0]=='final' or x.evaluate('__m.final()'); st(3); f('abraco'); st(2); f('fim'); print(pp,round(r/30),'s',sorted(vistos),x.inner_text('#fim h2'),'|',x.inner_text('#quadro').replace('\n',' ')); x.close()
     b.close()
