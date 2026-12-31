@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mãe de Mão Certeira</title>
+<meta name="claude:search" content="Jogo em 3D em português, em estilo de desenho animado: os filhos aprontam no quintal e correm, a mãe joga o chinelo, laça com o cinto ou pega com a mão, e o pai entra na frente para defender. Dá para ser a mãe, um filho ou o pai, sozinho contra o computador ou com a família, cada um no seu celular.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Titulo;src:url(titulo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Texto;src:url(texto.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light;--n:#4a1330;--r:#d93a7c;--a:#ffd21f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--r);color:var(--n);font:700 18px/1.25 Texto,system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid #fff;outline-offset:2px}
+h1,h2{font-family:Titulo,Impact,sans-serif;font-weight:400;line-height:1;margin:0}
+#mundo{display:block;width:100%;flex:1 1 0;min-height:0;touch-action:none;order:1}
+.bt{background:var(--a);border:4px solid var(--n);border-radius:18px;box-shadow:0 6px 0 var(--n);padding:12px 18px;font-size:20px;min-height:52px}.bt:active{transform:translateY(5px);box-shadow:0 1px 0 var(--n)}
+#jogo{display:contents}
+#alto{order:0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px 10px;padding:8px 12px;color:#fff;text-align:center}#alto button{background:var(--n);color:#fff;border-radius:12px;min-height:44px;padding:6px 12px;font-size:16px}#lista,#quem{display:flex;gap:6px;flex-wrap:wrap}#lista{grid-column:1/-1}#lista span,#quem span{background:var(--c);border:3px solid var(--n);border-radius:99px;padding:3px 11px;font-size:16px;color:#fff}#lista .eu{outline:3px solid var(--a)}
+#baixo{order:2;background:#fff3dc;border-top:5px solid var(--n);padding:0 12px 12px}.trilho{height:9px;background:#eacb97;margin:0 -12px}#relogio{height:100%;width:100%;background:var(--r)}
+#fala{min-height:52px;display:grid;place-items:center;text-align:center;margin:6px 0;font-size:19px}
+#kit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:640px;margin:auto}#kit button{background:#fff;border:4px solid var(--n);border-radius:18px;padding:6px 4px 8px;display:grid;justify-items:center;gap:2px;box-shadow:0 5px 0 var(--n);font-size:18px}#kit svg{width:52px;height:44px}#kit button[aria-pressed=true]{background:var(--a);transform:translateY(4px);box-shadow:0 1px 0 var(--n)}.cena #kit{opacity:.35;pointer-events:none}
+[data-papel=filho] #kit,[data-papel=pai] #kit,[data-papel=mae] #pular,[data-papel=pai] #pular{display:none}#pular{width:100%;max-width:640px;margin:auto;display:block;font-size:26px;min-height:76px;touch-action:none;user-select:none;-webkit-user-select:none}.cena #pular{opacity:.35}
+.painel{order:2;background:#fff3dc;border-top:5px solid var(--n);padding:14px 16px 16px;overflow:auto;max-height:78%;flex:none}.painel>*{max-width:560px;margin-inline:auto}.painel h1,.painel h2{font-size:clamp(28px,8.4vw,48px);color:var(--r);text-align:center;margin-block:0 10px}.painel p{margin-block:0 10px}
+.dois{display:grid;gap:12px}.dois .bt{display:grid;gap:2px;text-align:left}.dois small{font-size:16px}.bt.r{background:var(--r);color:#fff}.bt:disabled{opacity:.45}.larga{width:100%}.volta{background:none;text-decoration:underline;min-height:44px;padding:0 6px}
+form{display:grid;gap:8px}input{width:100%;font-size:18px;padding:9px 12px;border:3px solid var(--n);border-radius:14px;background:#fff;min-height:48px}label{display:grid;gap:3px}
+.linha{display:flex;gap:6px}.linha input{flex:1;border-left:14px solid var(--c)}.linha button,#papeis button{background:#fff;border:3px solid var(--n);border-radius:14px;min-height:46px;font-size:15px;padding:4px 9px}#papeis{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}#papeis button{font-size:17px}[aria-pressed=true]{background:var(--a)!important}.erro{color:#a3123f;min-height:1.2em;margin:0!important}
+#familia{display:grid;gap:8px}#familia>*{width:100%}.ou{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.convite #criar,.convite .linhaou{display:none}
+#sala .topo{display:flex;gap:14px;align-items:center}#qr{width:150px;flex:none;background:#fff;border:4px solid var(--n);border-radius:14px;overflow:hidden}#qr svg{display:block;width:100%;height:auto}#codigo{font:400 40px/1 Titulo,Impact,sans-serif;color:var(--r);letter-spacing:.06em}#quem{margin-block:10px}#zap{display:inline-block;color:var(--n);min-height:44px;padding-top:8px}
+#quadro p{display:flex;justify-content:space-between;gap:10px;border-left:14px solid var(--c);background:#fff;border-radius:12px;padding:7px 12px;margin:0 0 6px;text-align:left}#fim .bt{margin:6px 4px 0}#fim{text-align:center}#aviso{position:fixed;z-index:9;left:50%;top:14px;translate:-50% 0;background:var(--n);color:#fff;border-radius:14px;padding:12px 18px;width:max-content;max-width:92vw}
+#balao{position:fixed;z-index:3;translate:-50% -100%;background:#fff;border:4px solid var(--n);border-radius:20px;padding:7px 15px 9px;font:400 clamp(22px,6vw,34px)/1 Titulo,Impact,sans-serif;color:var(--r);white-space:nowrap;pointer-events:none;animation:pula .3s cubic-bezier(.3,1.7,.5,1)}#balao::after{content:'';position:absolute;left:50%;bottom:-13px;width:16px;height:16px;background:#fff;border:solid var(--n);border-width:0 4px 4px 0;transform:translateX(-50%) rotate(45deg)}@keyframes pula{0%{transform:scale(.2)}}
+@media (orientation:landscape) and (max-height:600px){#fala{min-height:30px;font-size:16px;margin:3px 0}#kit svg{width:34px;height:26px}#kit button{grid-template-columns:auto auto;align-items:center;padding:3px}#baixo{padding-bottom:9px}#alto{padding:4px 12px}}
+@media (min-width:900px){.painel{position:absolute;right:28px;top:50%;translate:0 -50%;width:470px;border:5px solid var(--n);border-radius:28px;max-height:96%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="mundo" aria-label="Quintal em 3D com a família"></canvas>
+<div id="balao" hidden></div><div id="aviso" role="status" hidden></div>
+<section id="menu" class="painel"><h1>Mãe de Mão Certeira</h1><div class="dois"><button class="bt" id="bsoz">Jogar sozinho<small>Você e o computador, neste aparelho</small></button><button class="bt r" id="bfam">Jogar com a família<small>Cada um no seu celular</small></button></div></section>
+<section id="sozinho" class="painel" hidden><form id="fsoz" autocomplete="off"><p>Escreva os nomes. Quem ficar em branco não entra no jogo.</p><div id="linhas" style="display:grid;gap:7px"></div><p class="erro" id="serro" role="alert"></p><button class="bt larga">Começar</button><button type="button" class="volta" data-volta>Voltar</button></form></section>
+<section id="familia" class="painel" hidden><label for="fnome">Seu nome<input id="fnome" maxlength="14" autocomplete="off"></label><div>Quem é você?<div id="papeis"><button data-p="mae" aria-pressed="false">Mãe</button><button data-p="pai" aria-pressed="false">Pai</button><button data-p="filho" aria-pressed="true">Filho</button><button data-p="filha" aria-pressed="false">Filha</button></div></div><button class="bt r larga" id="criar">Criar a sala</button><p class="linhaou" style="text-align:center;margin:0">ou entre numa sala que já existe</p><div class="ou"><label for="fcod">Código da sala<input id="fcod" maxlength="5" autocapitalize="characters" autocomplete="off"></label><button class="bt" id="entrar">Entrar</button></div><p class="erro" id="ferro" role="alert"></p><button class="volta" data-volta>Voltar</button></section>
+<section id="sala" class="painel" hidden><div class="topo"><div id="qr"></div><div>Código da sala<div id="codigo"></div><a id="zap" target="_blank" rel="noopener">Mandar pelo WhatsApp</a></div></div><div id="quem"></div><p id="dicaSala"></p><button class="bt r larga" id="iniciar">Começar</button><button class="volta" data-volta>Sair da sala</button></section>
+<div id="jogo" hidden>
+<div id="alto"><button id="sair">Sair</button><span>Rodada <b id="rod">1/3</b></span><button id="som">Som ligado</button><div id="lista"></div></div>
+<div id="baixo"><div class="trilho"><div id="relogio"></div></div><div id="fala" role="status"></div>
+<div id="kit">
+<button data-k="chinelo" aria-pressed="true"><svg viewBox="0 0 60 50" aria-hidden="true"><g transform="rotate(-28 30 25)"><rect x="6" y="14" width="48" height="22" rx="11" fill="#1f9bd6" stroke="#4a1330" stroke-width="3"/><path d="M42 25L26 16M42 25L26 34" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g></svg>Chinelo</button>
+<button data-k="laco" aria-pressed="false"><svg viewBox="0 0 60 50" aria-hidden="true"><ellipse cx="36" cy="18" rx="19" ry="12" fill="none" stroke="#7a3f1c" stroke-width="6"/><path d="M20 25C10 32 22 40 8 46" fill="none" stroke="#7a3f1c" stroke-width="6" stroke-linecap="round"/><rect x="14" y="19" width="13" height="12" rx="2" fill="#ffd21f" stroke="#4a1330" stroke-width="3"/></svg>Cinto</button>
+<button data-k="mao" aria-pressed="false"><svg viewBox="0 0 60 50" aria-hidden="true"><path d="M20 46V30L11 23q-4-5 2-7l9 6V9q0-4 4-4t4 4v11-14q0-4 4-4t4 4v14-11q0-4 4-4t4 4v13-7q0-4 4-3t3 4v18q0 12-10 12z" fill="#d99a6c" stroke="#4a1330" stroke-width="3" stroke-linejoin="round"/></svg>Mão</button>
+</div><button class="bt" id="pular">Pular!</button></div>
+</div>
+<section id="fim" class="painel" hidden><h2></h2><div id="quadro"></div><p id="esperaFim">Espere quem criou a sala começar outra.</p><button class="bt r" id="outra">Jogar de novo</button> <button class="bt" id="trocar">Menu</button></section>
+<p id="erro" hidden>Este aparelho não conseguiu abrir o jogo em 3D. Tente em outro celular.</p>
+<script src="qrcode.js"></script>
+<script type="module" src="jogo.js"></script>
+</body>
+</html>

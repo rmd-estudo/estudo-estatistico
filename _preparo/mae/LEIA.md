@@ -1,0 +1,1 @@
+# Mãe de Mão Certeira (31/12/2026) — amostra em rmd-jogos.github.io/mae/, fora da lista. Falta: aprovação, ícone/foto/sw, voz Gemini de 'Eita lapada!' e 'Calma, meu bem!' (a partir de 2/1/2027). Sala ao vivo pelo Realtime (broadcast) do beta-cloud, sem tabela; cada partida em família usa ~15 mil mensagens do plano grátis (2 milhões/mês).
