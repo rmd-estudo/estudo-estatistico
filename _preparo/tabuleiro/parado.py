@@ -1,0 +1,4 @@
+src=open('t.py').read(); i=src.index("    for g in JS:"); src=src[:i]+"""    g='domino'; a=pg(g,390,844); a.click('#bturma'); a.fill('#nome1','João'); a.click('#fcriar button'); a.wait_for_selector('.convite strong'); cod=a.inner_text('.convite strong').strip(); c=pg(g,390,844,'?sala='+cod); c.fill('#nome2','Rute'); c.click('#fentrar button'); c.wait_for_selector('.convite strong'); c.evaluate('window.__para=1'); a.wait_for_selector('#iniciar:not([disabled])'); [x.evaluate('__v.vel(3)') for x in (a,c)]; a.click('#iniciar')
+    a.wait_for_function("__v.espera()&&__v.espera().i!==__v.X().meu&&__v.X().total>=0",timeout=60000); a.wait_for_timeout(3000); n=a.evaluate('__v.X().total'); t=time.time(); a.wait_for_function('n=>__v.X().total>n',arg=n,timeout=90000); print('parado: jogou por ela depois de',round(time.time()-t),'s'); print(E,REC); b.close()
+"""
+exec(compile(src,'p','exec'))

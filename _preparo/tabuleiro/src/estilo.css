@@ -1,0 +1,56 @@
+@font-face{font-family:Titulo;src:url(../jogos/motor/titulo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Texto;src:url(../jogos/motor/texto.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--fundo,#0a76c2);color:#0b2a55;font:700 18px/1.28 Texto,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}.papel :focus-visible{outline-color:#2f7bff}
+h1,h2,.t{font-family:Titulo,Impact,sans-serif;font-weight:400;line-height:1;margin:0}
+.borda{color:#fff;text-shadow:0 .05em 0 #0b2a55,.045em .045em 0 #0b2a55,-.045em .045em 0 #0b2a55,.045em -.045em 0 #0b2a55,-.045em -.045em 0 #0b2a55,0 .13em 0 #0b2a55}
+#mundo{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+.gordo{font-family:Titulo,Impact,sans-serif;font-weight:400;font-size:27px;line-height:1;min-height:66px;width:100%;padding:8px 14px;border-radius:22px;border:4px solid #0b2a55;background:#fff;box-shadow:inset 0 5px 0 rgba(255,255,255,.5),inset 0 -8px 0 rgba(0,0,0,.16),0 6px 0 #0b2a55;transition:transform .08s,box-shadow .08s}
+.gordo:active{transform:translateY(5px);box-shadow:inset 0 5px 0 rgba(255,255,255,.4),0 1px 0 #0b2a55}
+.gordo:disabled{filter:grayscale(.8);opacity:.6}
+.gordo.vai{background:#ff4d3d;color:#fff;text-shadow:0 2px 0 #0b2a55}.gordo.roxo{background:#7a3df0;color:#fff;text-shadow:0 2px 0 #0b2a55}.gordo.menor{font:inherit;font-size:19px;min-height:52px}
+.tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));overflow:auto}
+#menu{pointer-events:none}#menu>*{pointer-events:auto}
+.todos{align-self:flex-start;display:flex;align-items:center;gap:6px;min-height:46px;color:#0b2a55;text-decoration:none;background:#fff;border:4px solid #0b2a55;border-radius:23px;padding:2px 16px 2px 8px;box-shadow:0 4px 0 #0b2a55}
+#menu h1{font-size:clamp(44px,14vw,100px);line-height:.92;text-align:center;transform:rotate(-3deg);margin:14px 0 6px;animation:pula .7s cubic-bezier(.2,1.6,.4,1)}#menu h1 span{display:block;color:var(--cor)}
+@keyframes pula{0%{transform:scale(.3) rotate(-14deg)}}
+.frase{margin:4px 0;background:#fff;border:3px solid #0b2a55;border-radius:14px;padding:4px 14px;text-align:center}
+.baixo{margin-top:auto;width:min(430px,100%);display:grid;gap:12px;padding-top:16px}
+.escolha{border:4px solid #0b2a55;border-radius:20px;background:#fff;margin:0;padding:4px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.escolha legend{padding:0 8px;margin-left:8px;background:var(--pl,#fff);border-radius:8px}
+.escolha button{min-height:46px;border-radius:13px;background:none}.escolha button[aria-pressed=true]{background:#0b2a55;color:#fff}
+.folha{background:rgba(6,30,70,.5)}.papel{margin:auto;width:min(460px,100%);background:#fff;border:5px solid #0b2a55;border-radius:28px;box-shadow:0 9px 0 #0b2a55;padding:16px 16px 20px;display:grid;gap:14px}
+.papel header{display:flex;align-items:center;gap:12px}.papel header button,#topo button{pointer-events:auto;flex:none;width:48px;height:48px;padding:0;border-radius:50%;border:4px solid #0b2a55;background:#fff;display:grid;place-items:center;box-shadow:0 4px 0 #0b2a55}.papel h2{font-size:29px}.papel p{margin:0}
+form{display:grid;gap:12px}label{display:grid;gap:4px}input{width:100%;min-height:54px;border:4px solid #0b2a55;border-radius:16px;padding:6px 14px;font-size:21px;background:#f2f7ff;user-select:text;-webkit-user-select:text}#codigo{text-transform:uppercase;letter-spacing:.2em;font-size:27px;text-align:center}
+.miolo{display:grid;gap:14px}.convite{display:grid;grid-template-columns:minmax(120px,40%) 1fr;gap:14px;align-items:center}.qr{border:4px solid #0b2a55;border-radius:16px;padding:10px;background:#fff}.qr svg{display:block;width:100%;height:auto}
+.convite>div:last-child{display:grid;gap:6px;font-size:16px}.convite strong{font:400 38px/1 Titulo,Impact,sans-serif;letter-spacing:.06em}#chamar{min-height:46px;border:3px solid #0b2a55;border-radius:14px;background:#ffe04a}
+.gente{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:7px}.gente li{background:var(--c);color:#fff;border:3px solid #0b2a55;border-radius:13px;padding:3px 12px;overflow-wrap:anywhere}.gente .vazio{background:#e8eef8;color:#0b2a55}.gente .eu{outline:3px solid #ffe04a}
+#ajuda b{color:#c02a1c}#ajuda ol{list-style:none;margin:0;padding:0;display:grid;gap:11px}#ajuda li{display:grid;grid-template-columns:38px 1fr;gap:11px;align-items:center}#ajuda i,#lista i{font:400 20px/1 Titulo,sans-serif;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--fundo);color:#fff;border:3px solid #0b2a55}
+/* o jogo tem um espaço só dele: nome e placar em cima, imagem no meio, avisos embaixo */
+.vaga{position:relative;overflow:hidden;width:100%;background:var(--fundo)}#vmenu{flex:1 1 200px;min-height:180px;max-width:900px;border:5px solid #0b2a55;border-radius:28px;box-shadow:0 7px 0 #0b2a55;margin-top:10px}
+#jogo{position:fixed;inset:0;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);background:var(--fundo)}
+#topo{display:flex;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top)) 12px 8px}#topo button{width:46px;height:46px}#nome{font-size:24px;flex:1}
+#pontos{display:flex;flex-wrap:wrap;gap:6px;font-size:16px;line-height:1.2;padding:3px 14px 9px;min-height:42px}
+#pontos span{color:#fff;border-radius:12px;padding:2px 10px;border:3px solid #0b2a55;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pontos .vez{outline:3px solid #fff}
+#vjogo{border-block:5px solid #0b2a55}
+#pe{display:grid;gap:10px;padding:10px 12px max(12px,env(safe-area-inset-bottom));justify-items:center}
+#linha{position:relative;width:100%;height:62px;display:grid;place-items:center}
+#fala{background:#fff;border:4px solid #0b2a55;border-radius:18px;padding:3px 14px;text-align:center;line-height:1.15;max-width:100%;max-height:62px;overflow:hidden}
+#botoes{width:min(520px,100%);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;height:76px}.bt{height:68px;border-radius:22px;border:4px solid #0b2a55;background:#fff;box-shadow:inset 0 -7px 0 rgba(0,0,0,.14),0 5px 0 #0b2a55;font-size:21px;line-height:1.1}.bt.vai{background:#ff4d3d;color:#fff;font:400 30px/1 Titulo,Impact,sans-serif;text-shadow:0 2px 0 #0b2a55;box-shadow:inset 0 5px 0 rgba(255,255,255,.45),inset 0 -8px 0 rgba(0,0,0,.17),0 5px 0 #0b2a55}.bt:active{transform:translateY(5px)}
+#mao{display:none}[data-jogo=domino][data-modo=solo] #mao,[data-jogo=domino][data-modo=grupo] #mao{display:flex;flex-wrap:wrap;justify-content:center;align-content:start;gap:4px;height:122px;overflow:auto;padding:5px;width:min(520px,100%)}[data-modo=tv] #botoes{display:none}[data-jogo=domino] #botoes{height:62px}[data-jogo=domino] .bt{height:56px;font-size:19px}
+.pedra{width:min(calc((100% - 4px*(var(--n) - 1))/var(--n) - .5px),62px);flex:none;padding:3px;border-radius:10px;background:#fff3d6;box-shadow:0 3px 0 #0b2a55;opacity:.6;height:max-content}.pedra img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:7px}.pedra img+img{margin-top:3px}.pedra.ok{opacity:1;box-shadow:0 0 0 3px #ffe04a,0 6px 0 #0b2a55;transform:translateY(-2px)}
+#fim .papel{text-align:center}#fim h2{font-size:42px}#fim p{font-size:20px}#estrelas:empty,#lista:empty{display:none}#estrelas{display:flex;justify-content:center;gap:4px}
+#lista ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}#lista li{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;border-radius:14px;padding:3px 10px 3px 3px;background:#eef4ff}#lista li.eu{background:#ffe88a}#lista b{overflow-wrap:anywhere}
+#recado,#erro{position:fixed;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 84px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);margin:0;background:#0b2a55;color:#fff;border:3px solid #fff;border-radius:16px;padding:10px 18px;text-align:center;z-index:9}
+@media (orientation:landscape){#jogo{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) clamp(250px,29vw,420px)}#vjogo{grid-column:1;grid-row:1/4;border-block:0;border-right:5px solid #0b2a55}#topo,#pontos,#pe{grid-column:2}#pe{align-content:end}#pontos span{max-width:100%}#linha{height:96px}#fala{max-height:96px}#nome{font-size:clamp(19px,2.1vw,32px)}
+#menu{display:grid;grid-template:auto auto auto 1fr/minmax(0,1.3fr) minmax(280px,1fr);gap:0 22px;justify-items:center}#menu h1{font-size:min(5.4vw,15vh);grid-column:2;grid-row:1/3;margin:4px 0}.todos{grid-column:1;grid-row:1;justify-self:start}.frase{grid-column:2;grid-row:3}#vmenu{grid-column:1;grid-row:2/5;height:100%;max-width:none}.baixo{grid-column:2;grid-row:4;align-self:center;margin:0}}
+@media (orientation:landscape) and (min-width:1000px) and (min-height:600px){#pontos{font-size:23px;gap:10px;padding-top:12px}#pontos span{padding:6px 16px;border-radius:16px}#fala{font-size:22px}}
+@media (orientation:landscape) and (max-height:560px){.gordo{min-height:46px;font-size:22px}.gordo.menor,.escolha button{min-height:38px;font-size:16px}.baixo{gap:8px;padding-top:6px}.frase{font-size:15px}#topo button{width:42px;height:42px}#pontos{font-size:13px;gap:5px;padding-bottom:4px;min-height:0}#pontos span{padding:1px 7px}#pe{gap:6px;padding-top:4px}#linha{height:58px}#fala{font-size:15px;max-height:58px}#botoes,[data-jogo=domino] #botoes{height:52px}.bt,[data-jogo=domino] .bt{height:46px;font-size:16px;border-radius:16px}.bt.vai{font-size:22px}#mao{height:112px!important}.pedra{width:min(calc((100% - 4px*(var(--n) - 1))/var(--n) - .5px),42px)}}
+[data-tema=escuro] .papel{background:#1b2c5e;color:#fff}[data-tema=escuro] .papel .gordo:not(.vai),[data-tema=escuro] .escolha,[data-tema=escuro] input,[data-tema=escuro] #lista li,[data-tema=escuro] #chamar{color:#0b2a55}[data-tema=medio] .papel{background:#dfeaff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[data-jogo=canaa]{--cor:#ffc93a;--fundo:#c2632a}[data-jogo=dama]{--cor:#6fd0ff;--fundo:#2f7a4a}[data-jogo=ovelhas]{--cor:#ffe04a;--fundo:#3f9ad8}[data-jogo=domino]{--cor:#7fe06a;--fundo:#1a5fa8}
+@media (orientation:portrait){#menu h1{font-size:clamp(38px,12vw,88px)}}
